@@ -5,7 +5,12 @@
   "license": "MIT",
   "scripts": {
     "test": "node scripts/test.mjs",
-    "build": "pwsh -NoProfile -NonInteractive -File scripts/build.ps1"
+    "test:language": "npm run test:language:policy && npm run test:language:git",
+    "test:language:policy": "node --test tests/language-policy.test.mjs",
+    "test:language:git": "node --test tests/language-git.test.mjs",
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "check:language": "node scripts/check-language.mjs",
+    "build": "node scripts/check-language.mjs worktree && pwsh -NoProfile -NonInteractive -File scripts/build.ps1"
   },
   "devDependencies": {
     "wasmoon-lua5.1": "1.18.13"

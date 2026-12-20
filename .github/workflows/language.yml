@@ -1,0 +1,37 @@
+name: Repository language
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  language:
+    name: LastCraftCost language
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check with the policy on main
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=$(mktemp -d)
+          for file in check-language.mjs language-policy.mjs; do
+            git show "refs/remotes/origin/main:scripts/$file" > "$base/$file"
+          done
+          node "$base/check-language.mjs" branch "$BRANCH"
+          node "$base/check-language.mjs" history "$GITHUB_SHA"
+      - name: Check with the proposed policy
+        shell: bash
+        run: |
+          node scripts/check-language.mjs branch "$BRANCH"
+          node scripts/check-language.mjs history "$GITHUB_SHA"
+          npm run test:language

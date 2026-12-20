@@ -13,6 +13,6 @@ The addon follows your client language. Translations cover English, Russian, Ger
 
 The fee is always 5%. Results may be wrong at neutral auction houses.
 
-[Cost and saved data](docs/Concept.md) | [Checks](CHECKS.md)
+[Cost and saved data](docs/Concept.md) | [Checks](CHECKS.md) | [Git hooks and language rules](CHECKS.md#repository-language)
 
 🤖 Generated with GPT 6.3 Astra
