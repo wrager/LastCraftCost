@@ -1,0 +1,34 @@
+local _, ns = ...
+Auctionator.Groups = { CallbackRegistry = { TriggerEvent = function() end } }
+Auctionator.Constants = { IsRetail = false }
+loadInstalled("Auctionator/Source/Groups/BagCache.lua")
+loadInstalled("Auctionator/Source/Groups/Utilities.lua")
+
+local cache = AuctionatorBagCacheMixin
+local link = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r"
+local function entry()
+    return {
+        key = "sword", itemID = 2847, itemName = "Copper Shortsword", itemLink = link,
+        itemCount = 1, itemLevel = 11, quality = 2, auctionable = true, location = {},
+    }
+end
+cache:PostUpdate({ entry(), entry() })
+local info = cache:GetByKey("sword")
+assert(info.itemCount == 2 and #info.locations == 2)
+first:SetItemInfo(info)
+form.itemInfo = Auctionator.Groups.Utilities.ToPostingItem(info)
+assert(form.itemInfo.location == info.locations[1] and form.itemInfo.count == 2)
+ns.batches[2847] = { cost = 1450, complete = true }
+prices[link] = 2000
+AuctionatorSellingFrame = tab
+ns.WatchSelling()
+form:UpdateSalesPrice(1450)
+local arrow = assert(first.textures[1])
+assert(not arrow.hidden and arrow.coords[3] == 1 and arrow.color[2] == 1 and first.labels[1].hidden)
+assert(form.TitleArea.labels[4].text == "-<73> / 1 шт.")
+form.Price:input("SilverBox", 2000)
+assert(form.TitleArea.labels[4].text == "+<450> / 1 шт.")
+assert(prices[link] == 2000)
+form.Quantity:input(2)
+assert(form.TitleArea.labels[4].text == "+<900> / 2 шт.")
+assert(form.TitleArea.labels[2].text == "<1450>" and #form.Price.labels == 0)

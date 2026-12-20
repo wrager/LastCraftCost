@@ -1,0 +1,101 @@
+local addonName, ns = ...
+local frame, events, queue, onEvent, onPrice = {}, {}, {}
+local refreshes, reads, price, region = 0, 0, 14000, 3
+local current
+function CreateFrame(kind)
+    assert(kind == "Frame")
+    return frame
+end
+function frame:SetScript(key, fn)
+    assert(key == "OnEvent" and not onEvent)
+    onEvent = fn
+end
+function frame:RegisterEvent(event)
+    assert(not events[event])
+    events[event] = true
+end
+local function fire(event, ...)
+    assert(events[event], event)
+    onEvent(frame, event, ...)
+end
+C_Timer = { After = function(delay, fn)
+    assert(delay == 0)
+    table.insert(queue, fn)
+end }
+local function tick()
+    assert(#queue == 1)
+    table.remove(queue, 1)()
+    assert(#queue == 0)
+end
+function ns.RefreshTooltips()
+    refreshes = refreshes + 1
+end
+
+function GetCurrentRegion() return region end
+local attachments = 0
+function ns.AttachCrafts() attachments = attachments + 1 end
+local sellingReady, sellingRefreshes = false, 0
+function ns.WatchSelling()
+    assert(not sellingReady)
+    sellingReady = true
+end
+function ns.RefreshSelling()
+    assert(sellingReady)
+    current = ns.GetQuote(101)
+    sellingRefreshes = sellingRefreshes + 1
+end
+Auctionator = { State = { CurrentRealm = "Alpha Alliance" }, API = { v1 = {
+    RegisterForDBUpdate = function(caller, fn)
+        assert(caller == addonName and not onPrice)
+        onPrice = fn
+    end,
+    GetAuctionPriceByItemID = function()
+        reads = reads + 1
+        return price
+    end,
+} } }
+loadEvents(addonName, ns)
+assert(not events.ADDON_LOADED and not ns.RefreshBags and not ns.AttachBags)
+assert(not events.TRADE_SKILL_ITEM_CRAFTED_RESULT and not events.CHAT_MSG_LOOT)
+assert(#queue == 0)
+fire("PLAYER_LOGIN")
+fire("PLAYER_ENTERING_WORLD")
+tick()
+assert(not current and reads == 0)
+ns.batches[101] = { complete = true, cost = 15000, date = 1 }
+fire("BAG_UPDATE_DELAYED")
+tick()
+assert(current.profit == -1700 and reads == 1)
+price = 15791
+onPrice()
+fire("ITEM_SEARCH_RESULTS_UPDATED")
+fire("COMMODITY_SEARCH_RESULTS_UPDATED")
+fire("AUCTION_HOUSE_AUCTION_CREATED")
+fire("BAG_UPDATE_DELAYED")
+tick()
+assert(current.mark == "+" and reads == 2 and refreshes == 3)
+region = 1
+fire("PLAYER_ENTERING_WORLD")
+tick()
+assert(not current)
+region, Auctionator.State.CurrentRealm = 3, "Alpha Horde"
+fire("PLAYER_ENTERING_WORLD")
+tick()
+assert(not current)
+Auctionator.State.CurrentRealm = "Alpha Alliance"
+fire("PLAYER_ENTERING_WORLD")
+tick()
+assert(attachments == 1 and current.mark == "+" and reads == 3)
+fire("AUCTION_HOUSE_SHOW")
+fire("BAG_UPDATE_DELAYED")
+tick()
+assert(sellingRefreshes == refreshes)
+
+local previous = refreshes
+fire("MODIFIER_STATE_CHANGED", "LCTRL", 1)
+assert(refreshes == previous)
+fire("MODIFIER_STATE_CHANGED", "RSHIFT", 1)
+fire("MODIFIER_STATE_CHANGED", "RSHIFT", 0)
+fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
+assert(refreshes == previous + 4 and sellingRefreshes == previous and #queue == 0)

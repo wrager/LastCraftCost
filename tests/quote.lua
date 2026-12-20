@@ -1,0 +1,57 @@
+local addonName, ns = ...
+local id, reads, price = 2841, 0, 14000
+local batch = { cost = 15000, complete = true }
+local function quote() return ns.GetQuote(id) end
+
+assert(not quote())
+ns.batches = {}
+assert(not quote())
+ns.batches[id] = batch
+Auctionator = { API = { v1 = {
+    GetAuctionPriceByItemID = function(caller, item)
+        assert(caller == addonName and item == id)
+        reads = reads + 1
+        return price
+    end,
+} } }
+for _, row in ipairs({
+    { 14000, "-", -1700 }, { 15789, "-", -1 }, { 15790, "=", 0 }, { 15791, "+", 1 },
+}) do
+    price = row[1]
+    local q = quote()
+    assert(q.mark == row[2] and q.profit == row[3], price)
+    assert(q.price == price and q.cost == 15000 and q.threshold == 15790)
+end
+batch.cost, price = 19, 21
+assert(quote().threshold == 20 and quote().profit == 0 and quote().mark == "=")
+batch.cost = 20
+assert(quote().threshold == 22 and quote().profit == -1 and quote().mark == "-")
+batch.complete = false
+assert(not quote() and not ns.CostAndThreshold(id))
+batch.complete = true
+
+local secret = {}
+issecretvalue = function(value) return value == secret end
+for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge, secret }) do
+    assert(ns.GetQuote(bad) == nil)
+end
+for _, value in ipairs({ 0, -1, math.huge, 0 / 0, "21", secret }) do
+    price = value
+    assert(not quote())
+end
+price = nil
+local cost, threshold = ns.CostAndThreshold(id)
+assert(not quote() and cost == 20 and threshold == 22)
+price, reads = 23, 0
+local q = quote()
+assert(q.mark == "+" and q.profit == 1 and reads == 1)
+ns.batches[id] = nil
+assert(not quote())
+
+for _, row in ipairs({
+    { 314, 1, 50, "+" }, { 314, 14, 704, "+" }, { 314, 28, 1408, "+" },
+    { 262, 1, 0, "=" }, { 262, 2, 1, "+" }, { 261, 2, -1, "-" },
+}) do
+    local profit, mark = ns.SaleResult(row[1], 248, row[2])
+    assert(profit == row[3] and mark == row[4])
+end

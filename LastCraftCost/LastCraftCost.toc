@@ -1,0 +1,37 @@
+## Interface: 16001
+## Title: LastCraftCost
+## IconTexture: Interface\AddOns\LastCraftCost\Icon
+## Notes: Shows material costs from your last craft and profit per item in Auctionator.
+## Notes-ruRU: Показывает затраты на материалы при последнем изготовлении и прибыль за штуку в Auctionator.
+## Notes-deDE: Zeigt die Materialkosten der letzten Herstellung und den Gewinn pro Stück in Auctionator.
+## Notes-esES: Muestra el coste de los materiales de la última fabricación y el beneficio por unidad en Auctionator.
+## Notes-esMX: Muestra el costo de los materiales de la última fabricación y la ganancia por unidad en Auctionator.
+## Notes-frFR: Affiche le coût des composants de la dernière fabrication et le bénéfice par unité dans Auctionator.
+## Notes-itIT: Mostra il costo dei materiali dell'ultima creazione e il profitto per unità in Auctionator.
+## Notes-ptBR: Mostra o custo dos materiais da última fabricação e o lucro por unidade no Auctionator.
+## Notes-koKR: 마지막 제작에 든 재료비와 Auctionator의 개당 이익을 표시합니다.
+## Notes-zhCN: 显示上次制作的材料成本和 Auctionator 中的单件利润。
+## Notes-zhTW: 顯示上次製作的材料成本和 Auctionator 中的單件利潤。
+## Category: Auctions
+## Category-enUS: Auctions
+## Category-deDE: Auktionen
+## Category-esES: Subastas
+## Category-esMX: Subastas
+## Category-frFR: Ventes
+## Category-itIT: Aste
+## Category-koKR: 경매
+## Category-ptBR: Leilões
+## Category-ruRU: Лоты
+## Category-zhCN: 拍卖
+## Category-zhTW: 拍賣
+## Author: wrager
+## Version: 0.2.0
+## Dependencies: Auctionator
+## SavedVariables: LastCraftCostDB
+
+Locale.lua
+Quote.lua
+Crafts.lua
+Tooltips.lua
+Selling.lua
+Events.lua

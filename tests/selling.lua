@@ -1,0 +1,199 @@
+local _, ns = ...
+ns.WatchSelling()
+ns.RefreshSelling({})
+AuctionatorSellingTabMixin.OnLoad(tab)
+assert(tab.loaded)
+AuctionatorSellingFrame = tab
+ns.RefreshSelling()
+ns.RefreshSelling()
+local labels = {
+    enUS = { "Profit:", " / 1 item" }, ruRU = { "Выгода:", " / 1 шт." },
+    deDE = { "Gewinn:", " / 1 Stk." }, esES = { "Beneficio:", " / 1 ud." },
+    esMX = { "Ganancia:", " / 1 ud." }, frFR = { "Bénéfice :", " / 1 unité" },
+    itIT = { "Profitto:", " / 1 unità" }, ptBR = { "Lucro:", " / 1 un." },
+    koKR = { "이익:", " / 1개" }, zhCN = { "利润:", " / 1件" }, zhTW = { "利潤:", " / 1件" },
+}
+labels.ptPT = labels.ptBR
+local gain, one = unpack(labels[clientLocale] or labels.enUS)
+local function forCount(n) return " " .. string.format(ns.Text.quantity, n) end
+local title = form.TitleArea
+assert(#form.Price.labels == 0 and #title.labels == 4, "Expected two columns next to the title")
+local costLabel, cost, profitLabel, profit = unpack(title.labels)
+for _, label in ipairs(title.labels) do assert(label.font == "GameFontNormalSmall") end
+local function checkColumns()
+    assert(costLabel.point[1] == "RIGHT" and costLabel.point[2] == cost and costLabel.point[3] == "LEFT")
+    assert(profitLabel.point[1] == "RIGHT" and profitLabel.point[2] == profit and profitLabel.point[3] == "LEFT")
+    assert(costLabel.point[4] == profitLabel.point[4] and costLabel.point[4] < 0)
+    for _, value in ipairs({cost, profit}) do
+        assert(value.point[1] == "TOPLEFT" and value.point[2] == title and value.point[3] == "TOPRIGHT")
+        assert(value.point[4] + value:GetStringWidth() <= 70)
+    end
+    assert(cost.point[4] == profit.point[4] and cost.point[5] > profit.point[5])
+end
+local list = assert(first.textures[1], "Missing triangle texture for the indicator")
+local equal = first.labels[1]
+assert(list.path == "Interface\\Buttons\\UI-SortArrow" and list.width > 0 and list.height > 0)
+local function greenUp()
+    return not list.hidden and equal.hidden and list.coords[3] == 1 and list.coords[4] == 0
+        and list.color[2] == 1 and list.color[1] < 0.5
+end
+local function redDown()
+    return not list.hidden and equal.hidden and list.coords[3] == 0 and list.coords[4] == 1
+        and list.color[1] == 1 and list.color[2] < 0.5
+end
+assert(costLabel.hidden and cost.hidden and profitLabel.hidden and profit.hidden and greenUp())
+assert(#title.labels == 4 and #first.labels == 1 and #first.textures == 1)
+assert(first:OnClick() == sword and first:OnEnter() == sword.itemLink)
+Auctionator.Database:SetPrice(sword.itemLink, 900000)
+assert(redDown(), "The indicator missed a delayed price update from Auctionator")
+Auctionator.Database:SetPrice(sword.itemLink, 1100000)
+local slot = {}
+local copper = {
+    itemID = 2847, itemName = "Copper Shortsword", quality = 2, auctionable = true,
+    itemLink = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r",
+    itemCount = 2, locations = { slot, {} },
+}
+ns.batches[2847] = { cost = 1450, complete = true }
+prices[copper.itemLink] = 2000
+first:SetItemInfo(copper)
+form.itemInfo = { itemID = copper.itemID, itemLink = copper.itemLink, location = slot, count = 2 }
+form:UpdateSalesPrice(2000)
+view:UpdateGroupHeights()
+assert(not list.hidden and not profit.hidden, "Expected indicators for a sword with a known price and no auction key")
+assert(greenUp() and profit.text == "+<450>" .. one)
+assert(not cost.hidden and cost.text == "<1450>" and not costLabel.hidden)
+assert(not profitLabel.hidden and profitLabel.text == gain)
+checkColumns()
+form:UpdateSalesPrice(1076)
+assert(profit.text == "-<428>" .. one and profit.color[1] == 1)
+form.Price:input("SilverBox", 2076)
+assert(profit.text == "+<522>" .. one and profit.color[2] == 1)
+GetCoinTextureString, C_CurrencyInfo = C_CurrencyInfo.GetCoinTextureString, nil
+form:Update()
+assert(profit.text == "+<522>" .. one)
+C_CurrencyInfo, GetCoinTextureString = { GetCoinTextureString = GetCoinTextureString }, nil
+Auctionator.Database:SetPrice(copper.itemLink, 1200)
+assert(redDown() and profit.text:sub(1, 1) == "+", "The indicator missed a delayed price update from Auctionator")
+first:SetItemInfo(sword)
+view:UpdateGroupHeights()
+form.itemInfo = sword
+form:UpdateSalesPrice(1100000)
+assert(not profit.hidden and profit.text == "+<45000>" .. one)
+form.Price:input("GoldBox", 1000000)
+assert(profit.text == "-<50000>" .. one)
+assert(greenUp() and prices[sword.itemLink] == 1100000)
+form.Price:input("SilverBox", 1052700)
+assert(profit.text:sub(1, 1) == "+")
+form.Price:input("CopperBox", 1052631)
+assert(profit.text == "-<1>" .. one)
+form.Price:input("GoldBox", 0)
+assert(profit.hidden and greenUp())
+form:UnlockItem()
+assert(profit.hidden)
+form.itemInfo = potion
+form:UpdateSalesPrice(20000)
+assert(profit.text == "+<9000>" .. one)
+form.Quantity:input(30)
+assert(profit.text == "+<270000>" .. forCount(30))
+form.Quantity:SetNumber(1)
+assert(profit.text == "+<9000>" .. one)
+form.itemInfo = sword
+form:UpdateSalesPrice(1000000)
+assert(profit.text == "-<50000>" .. one)
+
+first:SetItemInfo(potion)
+assert(list.hidden and equal.hidden)
+prices[potion.itemLink] = 9900
+view:UpdateGroupHeights()
+assert(redDown() and first:OnEnter() == potion.itemLink)
+first:Hide()
+view:UpdateGroupHeights()
+first:Show()
+assert(redDown())
+first:SetItemInfo({ itemID = 25, auctionable = true, locations = {} })
+view:UpdateGroupHeights()
+assert(list.hidden and equal.hidden)
+first:SetItemInfo(nil)
+view:UpdateGroupHeights()
+assert(list.hidden and equal.hidden)
+first:SetItemInfo(copper)
+form.itemInfo = { itemID = 2847, itemLink = copper.itemLink, count = 1 }
+form:UpdateSalesPrice(2000, 1000)
+ns.RefreshSelling()
+assert(redDown() and profit.text == "+<450>" .. one)
+assert(form.Price:GetAmount() == 2000 and form.BidPrice:GetAmount() == 1000)
+copper.itemCount, form.itemInfo.count = 0, 0
+ns.RefreshSelling()
+assert(list.hidden and equal.hidden and profit.hidden)
+copper.itemCount, form.itemInfo.count = 2, 2
+prices[copper.itemLink] = nil
+ns.RefreshSelling()
+assert(list.hidden and equal.hidden and not profit.hidden)
+prices[copper.itemLink] = 2000
+ns.batches[2847].complete = false
+ns.RefreshSelling()
+assert(list.hidden and equal.hidden and profit.hidden)
+ns.batches[2847] = { cost = 100000, complete = true }
+prices[copper.itemLink] = 110000
+form.Price:input("GoldBox", 100000)
+ns.RefreshSelling()
+assert(greenUp() and profit.text == "-<5000>" .. one)
+assert(profit.color[1] == 1 and form.Price:GetAmount() == 100000)
+ns.batches[2847].cost = 95000
+prices[copper.itemLink] = 100000
+ns.RefreshSelling()
+assert(profit.text == "= <0>" .. one)
+assert(list.hidden and not equal.hidden and equal.text == "=")
+assert(equal.color[1] == equal.color[2] and equal.color[2] == equal.color[3])
+first:SetItemInfo(sword)
+assert(list.hidden and equal.hidden)
+view:UpdateGroupHeights()
+assert(greenUp())
+assert(#first.textures == 1 and #first.labels == 1)
+local currency = C_CurrencyInfo
+C_CurrencyInfo = nil
+form.Price:input("CopperBox", 100001)
+assert(profit.text == "= <fallback:0>" .. one)
+C_CurrencyInfo = currency
+ns.batches[118] = nil
+ns.RefreshSelling()
+assert(second.labels[1].hidden and second.textures[1].hidden)
+ns.RefreshSelling({ SaleItemFrame = { Price = {} }, BagListing = { View = {} } })
+
+ns.batches[2841] = { date = 1800000000, complete = true, cost = 248 }
+form.itemInfo = { itemID = 2841, itemLink = "item:2841", count = 95 }
+form:UpdateSalesPrice(314, 10)
+assert(cost.text == "<248>" and profit.text == "+<50>" .. one)
+if clientLocale == "ruRU" then
+    assert(costLabel.text == "Последнее изготовление:")
+elseif clientLocale == "enUS" or clientLocale == "enGB" or clientLocale == "unknown" then
+    assert(costLabel.text == "Last crafted:")
+end
+form.Quantity:input(95)
+assert(profit.text == "+<4778>" .. forCount(95))
+checkColumns()
+form.Quantity:input(14)
+assert(profit.text == "+<704>" .. forCount(14))
+form.Quantity:SetNumber(28)
+assert(profit.text == "+<1408>" .. forCount(28))
+form.Price:input("CopperBox", 262)
+assert(profit.text == "+<25>" .. forCount(28) and profit.color[2] == 1)
+form.Price:input("CopperBox", 261)
+assert(profit.text == "-<2>" .. forCount(28) and profit.color[1] == 1)
+assert(cost.text == "<248>" and form.Price:GetAmount() == 261 and form.BidPrice:GetAmount() == 10)
+assert(form.Quantity:GetNumber() == 28)
+form.Quantity:input(0)
+assert(not cost.hidden and not costLabel.hidden and profit.hidden and profitLabel.hidden)
+form.Quantity:input(14)
+form.Price:input("CopperBox", 0)
+assert(not cost.hidden and not costLabel.hidden and profit.hidden and profitLabel.hidden)
+form:UpdateSalesPrice(314)
+assert(not profitLabel.hidden and not profit.hidden)
+form:UnlockItem()
+assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden)
+form.itemInfo = sword
+form:UpdateSalesPrice(1000000)
+assert(cost.text == "<1000000>" and not profit.hidden)
+ns.batches[sword.itemID].complete = false
+ns.RefreshSelling()
+assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden)

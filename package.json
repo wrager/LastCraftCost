@@ -1,0 +1,13 @@
+{
+  "name": "LastCraftCost",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node scripts/test.mjs",
+    "build": "pwsh -NoProfile -NonInteractive -File scripts/build.ps1"
+  },
+  "devDependencies": {
+    "wasmoon-lua5.1": "1.18.13"
+  }
+}
