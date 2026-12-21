@@ -33,6 +33,8 @@ const auctionatorFiles = [
   "Auctionator/Source/API/v1/GetVendorPrice.lua",
   "Auctionator/Source_ModernAH/Variables/Main.lua",
   "Auctionator/Source/Database/Mixin.lua",
+  "Auctionator/Source/Utilities/DBKeyFromLink.lua",
+  "Auctionator/Source_ModernAH/Utilities/IsEquipment.lua",
   "Auctionator/Source/Groups/BagCache.lua",
   "Auctionator/Source/Groups/Utilities.lua",
   "Auctionator/Source/Utilities/EventBusMixin.lua",

@@ -50,8 +50,22 @@ assert(not quote())
 
 for _, row in ipairs({
     { 314, 1, 50, "+" }, { 314, 14, 704, "+" }, { 314, 28, 1408, "+" },
-    { 262, 1, 0, "=" }, { 262, 2, 1, "+" }, { 261, 2, -1, "-" },
+    { 262, 1, 0, "=" }, { 262, 2, 1, "+" }, { 261, 2, -1, "-" }, { 240, 1, -20, "-" },
 }) do
     local profit, mark = ns.SaleResult(row[1], 248, row[2])
     assert(profit == row[3] and mark == row[4])
 end
+
+assert(ns.VariantKey(2841, "item:2841") == "2841")
+assert(ns.VariantKey(2841, "|cnIQ1:|Hitem:2841::::::::32:1490:::::::::|h[Bronze Bar]|h|r") == "2841")
+assert(not ns.VariantKey(8211, "item:8212"))
+assert(not ns.VariantKey(8211, secret) and not ns.VariantKey(8211, nil))
+local function variant(link) return ns.VariantKey(8211, link) end
+local key = assert(variant("item:8211::::::-1:123:14:1485::1:2:12722:3524"))
+assert(key == variant("item:8211:0:0:0:0:0:-1:456:21:1490::1:2:3524:12722"))
+assert(key ~= variant("item:8211::::::-2:123:14:1485::1:2:12722:3524"))
+assert(key ~= variant("item:8211::::::-1:123:14:1485::1:2:12718:3524"))
+assert(not variant("item:8211::::::-1:123:14:1485::1:2:12722"))
+local strength = assert(variant("item:8211::::::::::::1:12722:1:29:4"))
+assert(strength ~= variant("item:8211::::::::::::1:12722:1:29:5"))
+assert(strength == variant("item:8211::::::::::::1:12722:2:28:5239:29:4"))

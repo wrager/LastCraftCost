@@ -56,3 +56,62 @@ assert(quote.price == 14000 and quote.cost == 15000 and quote.profit == -1700)
 db:SetPrice(tostring(item), 16000)
 listener:ReceiveEvent("complete")
 assert(quote.price == 16000 and quote.cost == 15000 and quote.profit == 200)
+
+local bear = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
+local eagle = "item:8211::::::::14:1485::1:1:12718:1:28:5239:::::"
+local names = {
+    [8211] = "Wild Leather Vest",
+    [bear] = "Wild Leather Vest of the Bear",
+    [eagle] = "Wild Leather Vest of the Eagle",
+}
+Enum = { ItemClass = { Armor = 4 }, TooltipDataType = { Item = 0 }, BagIndex = { Backpack = 0 } }
+Auctionator.Utilities = { SuffixesToLabel = { ["of the Bear"] = 7, ["of the Eagle"] = 5 } }
+loadInstalled("Auctionator/Source/Utilities/DBKeyFromLink.lua")
+loadInstalled("Auctionator/Source_ModernAH/Utilities/IsEquipment.lua")
+function strsplit(delimiter, text)
+    assert(delimiter == ":")
+    return text:match("^([^:]+):([^:]+)")
+end
+C_Item = {
+    GetItemInfoInstant = function() return 8211, nil, nil, nil, nil, Enum.ItemClass.Armor end,
+    GetItemNameByID = function(key) return names[key] end,
+}
+local loaded = false
+Item = {}
+function Item:CreateFromItemLink() return self end
+function Item:IsItemEmpty() return false end
+function Item:ContinueOnItemLoad(callback)
+    if loaded then callback() end
+end
+db:SetPrice("8211", 900)
+db:SetPrice("gr:8211:7", 1200)
+ns.batches[8211] = { cost = 1000, complete = true }
+assert(ns.GetQuote(8211, bear).profit == -145)
+loaded = true
+assert(ns.GetQuote(8211, bear).profit == 140)
+assert(ns.GetQuote(8211, eagle).profit == -145)
+
+local onItem
+TooltipDataProcessor = { AddTooltipPostCall = function(_, callback) onItem = callback end }
+function IsShiftKeyDown() return true end
+function GetMoneyString(amount) return tostring(amount) end
+NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0
+C_Container = {
+    GetContainerNumSlots = function() return 2 end,
+    GetContainerItemID = function() return 8211 end,
+    GetContainerItemInfo = function(_, slot)
+        return { itemID = 8211, stackCount = 1, hyperlink = slot == 1 and bear or eagle }
+    end,
+}
+local tip = { values = {} }
+function tip:IsForbidden() return false end
+function tip:HookScript(event) assert(event == "OnTooltipCleared") end
+function tip:NumLines() return #self.values end
+function tip:AddDoubleLine(_, value) table.insert(self.values, value) end
+function tip:GetLeftLine(index) return self.values[index] end
+function tip:GetRightLine(index) return self.values[index] end
+function tip:Show() self.shown = true end
+ns.AttachTooltips()
+onItem(tip, { id = 8211, hyperlink = bear })
+assert(tip.values[3] == "+140 " .. ns.Text.unit, "Shift disagrees with the Auctionator marker")
+assert(#tip.values == 3, "Shift counted a vest with a different suffix")

@@ -379,3 +379,78 @@ assert(update() == 3 and not bars:value(profit))
 shifted = false
 prices[2841] = 314
 assert(update() == 1 and bars:value(label(0)) == "<248>" .. unit)
+
+local bear = "|cnIQ2:|Hitem:8211:::::::101:14:1485::1:1:12722:1:28:5239:::::|h[Wild Leather Vest of the Bear]|h|r"
+local eagle = "|cnIQ2:|Hitem:8211:::::::102:14:1485::1:1:12718:1:28:5239:::::|h[Wild Leather Vest of the Eagle]|h|r"
+local anotherBear = bear:gsub("101:14", "103:21")
+function C_Item.GetItemInfoInstant(id)
+    return id, nil, nil, id == 8211 and "INVTYPE_CHEST" or ""
+end
+ns.batches[8211] = { complete = true, cost = 1000, date = now }
+prices[8211], prices[bear], prices[eagle] = 900, 1200, 900
+Auctionator.API.v1.GetAuctionPriceByItemLink = function(caller, itemLink)
+    assert(shifted and caller == addonName)
+    return prices[itemLink]
+end
+contents[0] = {
+    { itemID = 8211, hyperlink = bear, stackCount = 1 },
+    { itemID = 8211, hyperlink = eagle, stackCount = 1 },
+    { itemID = 8212, hyperlink = bear:gsub("8211", "8212"), stackCount = 1 },
+}
+contents[5] = { { itemID = 8211, hyperlink = anotherBear, stackCount = 1 } }
+source = { getterName = "GetBagItem", getterArgs = { 0, 1 } }
+bars:replace({ id = 8211, hyperlink = bear })
+assert(bars:visible() == 1)
+shifted = true
+update()
+assert(bars:value(profit) == "+<140>" .. unit, "Shift used the base price instead of the vest's price")
+assert(bars:visible() == 5)
+expectTotal(5, "+<280>", 2)
+prices[eagle] = 1200
+assert(update() == 5)
+expectTotal(5, "+<280>", 2)
+prices[eagle] = nil
+assert(update() == 5)
+expectTotal(5, "+<280>", 2)
+source.getterArgs[2] = 2
+bars.data = { hyperlink = eagle }
+assert(update() == 3 and bars:value(threshold) == "<1053>" .. unit and not bars:value(profit))
+prices[eagle] = 900
+assert(update() == 4 and bars:value(profit) == "-<145>" .. unit)
+
+source.getterArgs[2] = 1
+bars.data = { id = 8211 }
+assert(update() == 5 and bars:value(profit) == "+<140>" .. unit)
+contents[0][2].hyperlink = nil
+assert(update() == 4 and bars:value(profit) == "+<140>" .. unit)
+contents[0][2].hyperlink = eagle
+assert(update() == 5)
+source = nil
+assert(update() == 4 and bars:value(profit) == "-<145>" .. unit)
+function bars:GetItem() return "Wild Leather Vest", bear, 8211 end
+assert(update() == 5 and bars:value(profit) == "+<140>" .. unit)
+expectTotal(5, "+<280>", 2)
+bars.data = { id = 8211, hyperlink = eagle }
+assert(update() == 4 and bars:value(profit) == "-<145>" .. unit)
+bars.data = { id = 8211, hyperlink = hidden }
+bars.GetItem = nil
+assert(update() == 4 and bars:value(profit) == "-<145>" .. unit)
+
+bars.data = { id = 8211 }
+function GetInboxItem() return "Wild Leather Vest", 8211, 1, 1 end
+function GetSendMailItem() return "Wild Leather Vest", 8211, 1, 1 end
+local function bearLink() return bear end
+GetInboxItemLink, GetSendMailItemLink = bearLink, bearLink
+GetInventoryItemLink, GetGuildBankItemLink, GetLootSlotLink = bearLink, bearLink, bearLink
+GetTradePlayerItemLink, GetTradeTargetItemLink = bearLink, bearLink
+C_Item.GetItemLink = bearLink
+stackID = 8211
+for getter, args in pairs({
+    GetHyperlink = { bear }, GetInboxItem = { 7, 1 }, GetSendMailItem = { 2 },
+    GetInventoryItem = { "player", 1 }, GetGuildBankItem = { 1, 2 }, GetLootItem = { 1 },
+    GetTradePlayerItem = { 1 }, GetTradeTargetItem = { 2 }, GetItemByGUID = { "GUID" },
+}) do
+    source = { getterName = getter, getterArgs = args }
+    update()
+    assert(bars:value(profit) == "+<140>" .. unit, getter .. " lost the vest's item link")
+end
