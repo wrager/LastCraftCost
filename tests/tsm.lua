@@ -163,6 +163,30 @@ local _, cost, _, profit = unpack(panel.labels)
 assert(not panel.hidden and cost.text == "<248>" and profit.text:match("^%+<704>"))
 assert(mark(bags) == "+" and mark(owned) == "+" and mark(log) == "+" and not mark(publicOffer))
 
+local cancelDetails = frame(frame(root))
+label(cancelDetails, bronze)
+label(cancelDetails, BUYOUT .. ":")
+label(cancelDetails, "3s 14c")
+label(cancelDetails, AUCTION_HOUSE_QUANTITY_LABEL .. ":")
+label(cancelDetails, "6")
+queue:Hide()
+tick()
+assert(not mark(log) and mark(owned) == "+" and panel.hidden,
+    "The cancellation log must stay clear even before the first cancellation")
+C_AuctionHouse.CancelAuction(firstLot.auctionID)
+tick()
+assert(not mark(log) and not mark(owned) and mark(bags) == "+")
+ns.TSMAuctionCancelled(firstLot.auctionID)
+mine = false
+ns.RefreshTSM()
+assert(not mark(log) and not mark(owned), "Bag copies must not restore a cancelled log entry")
+cancelDetails:Hide()
+mine = true
+firstLot.auctionID = 9812244711
+queue:Show()
+ns.RefreshTSM()
+assert(mark(log) == "+" and mark(owned) == "+", "A reused posting log and active auctions keep their markers")
+
 local function checkPublicOffer(description, sellerText, count, buyoutText)
     seller.text, offerCount.text, unitBuyout.text = sellerText, count, buyoutText
     tick()
@@ -316,6 +340,7 @@ local count = field(editor, AUCTION_STACK_SIZE, "2", true)
 local input = field(frame(editor), AUCTION_HOUSE_BUYOUT_LABEL, "2s 62c", true)
 tick()
 assert(profit.text:match("^%+<1>") and input.text == "2s 62c" and count.text == "2")
+assert(mark(log) == "+", "The posting log stays marked while the queue editor is open")
 for _, value in ipairs({ "", "0s 0c", "invalid" }) do
     input.text = value
     tick()
@@ -366,8 +391,12 @@ amount.text = "28"
 tick()
 assert(profit.text:match("^%+<1408>") and mark(bags) == "-" and mark(owned) == "-")
 bagItem.text = "|T222:0|t " .. bronze
+manual:Hide()
+queue:Show()
 tick()
 assert(not mark(bags) and mark(log) == "-")
+queue:Hide()
+manual:Show()
 bagItem.text = "|T1333:0|t " .. bronze
 mine = false
 ns.RefreshTSM()

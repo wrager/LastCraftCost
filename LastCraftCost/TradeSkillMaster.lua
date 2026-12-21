@@ -226,12 +226,11 @@ local function rowItem(row, mine)
     return item
 end
 
-local function markRows(header, current, quotes)
+local function markRows(header, current, quotes, posting)
     local cells = header.cells
-    if not cells.item then return end
     local bags = cells.selected and cells.operation and cells.group
     local mine = cells.currentBid and cells.timeLeft and cells.stackSize
-    local log = cells.index and cells.buyout and cells.operation and cells.info
+    local log = posting and cells.index and cells.buyout and cells.operation and cells.info
     if not (bags or mine or log) then return end
     -- ScrollTable puts the header and vertical scroll frame under the same parent.
     for _, scroll in ipairs({ header:GetParent():GetChildren() }) do
@@ -313,47 +312,55 @@ local function singleVariantQuantity(item)
     return count
 end
 
-local function readForm(buyoutRow, label)
-    local price, editing = readRow(buyoutRow, label)
+local function findQuantity(buyoutRow, editing)
     local content = buyoutRow:GetParent()
-    local form = content:GetParent()
-    local quantityRows = editing and form or content
+    local quantityRows = editing and content:GetParent() or content
     for _, row in ipairs({ quantityRows:GetChildren() }) do
-        if visible(row) then
+        -- The cancellation log uses the same columns as the posting log, but
+        -- cancellation details put quantity and buyout on a single row.
+        if row ~= buyoutRow and visible(row) then
             for _, child in ipairs({ row:GetChildren() }) do
                 local text = visible(child) and caption(child)
                 if text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" or text == AUCTION_STACK_SIZE .. ":" then
-                    local item = findProduct(form)
-                    if not item then return end
-                    local id = item.id
-                    local quantity = tonumber((readRow(row, text)))
-                    if editing and text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" then
-                        if not quantity or quantity > 5000 or quantity > singleVariantQuantity(item) then return id end
-                    elseif item.alternatives and singleVariantQuantity(item) == 0 then
-                        return id
-                    end
-                    local ok, buyout = pcall(TSM_API.ParseMoneyString, price or "")
-                    buyout = ok and ns.ValidPrice(buyout)
-                    if buyout and buyout <= MAXIMUM_BID_PRICE then return id, buyout, quantity end
-                    return id
+                    return row, text
                 end
             end
         end
     end
 end
 
+local function readForm(state)
+    local item = findProduct(state.form)
+    if not item then return end
+    local id = item.id
+    local quantity = tonumber((readRow(state.quantityRow, state.quantityLabel)))
+    if state.editing and state.quantityLabel == AUCTION_HOUSE_QUANTITY_LABEL .. ":" then
+        if not quantity or quantity > 5000 or quantity > singleVariantQuantity(item) then return id end
+    elseif item.alternatives and singleVariantQuantity(item) == 0 then
+        return id
+    end
+    local ok, buyout = pcall(TSM_API.ParseMoneyString, state.price or "")
+    buyout = ok and ns.ValidPrice(buyout)
+    if buyout and buyout <= MAXIMUM_BID_PRICE then return id, buyout, quantity end
+    return id
+end
+
 local function scan(frame, state)
     if frame.cells then
-        markRows(frame, state.rows, state.quotes)
+        if frame.cells.item then table.insert(state.headers, frame) end
         return
     end
     if frame.highlightSelected then return end
     local label = caption(frame)
     if label == AUCTION_HOUSE_BUYOUT_LABEL .. ":" or label == BUYOUT .. ":" then
         local row = frame:GetParent()
-        local _, editing = readRow(row, label)
+        local price, editing = readRow(row, label)
+        local quantityRow, quantityLabel = findQuantity(row, editing)
+        if not quantityRow then return end
+        if not editing then state.posting = true end
         if editing or not state.editing then
-            state.row, state.label, state.editing = row, label, editing
+            state.form, state.price, state.editing = row:GetParent():GetParent(), price, editing
+            state.quantityRow, state.quantityLabel = quantityRow, quantityLabel
         end
     end
     for _, child in ipairs({ frame:GetChildren() }) do
@@ -403,11 +410,15 @@ local function update()
     window = root
     inventory = inventory or ownedItems()
     resolveNames()
-    local state = { rows = {}, quotes = {} }
+    local state = { headers = {} }
     scan(root, state)
-    clearPrevious(state.rows)
-    if state.row then
-        showSale(root, readForm(state.row, state.label))
+    local rows, quotes = {}, {}
+    for _, header in ipairs(state.headers) do
+        markRows(header, rows, quotes, state.posting)
+    end
+    clearPrevious(rows)
+    if state.form then
+        showSale(root, readForm(state))
     elseif panel then
         panel:Hide()
     end
