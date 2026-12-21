@@ -186,7 +186,8 @@ local function resolveNames()
             if known == nil then
                 inventory.names[name] = item
             elseif known and known.id == item.id then
-                known.ambiguous = true
+                known.alternatives = known.alternatives or {}
+                table.insert(known.alternatives, item)
                 known.inBags = known.inBags or item.inBags
             else
                 inventory.names[name] = false
@@ -211,7 +212,7 @@ local function rowItem(row, mine)
         if text and text:match("^|T%d+:0|t ") then
             item = namedItem(text)
             local icon = tonumber(text:match("^|T(%d+)"))
-            if item and (item.ambiguous or select(5, C_Item.GetItemInfoInstant(item.id)) ~= icon) then return end
+            if item and (item.alternatives or select(5, C_Item.GetItemInfoInstant(item.id)) ~= icon) then return end
         end
     end
     return item
@@ -275,18 +276,32 @@ local function readRow(row, label)
 end
 
 local function sellableQuantity(item)
-    -- Bag updates rebuild the inventory. Only validate the selected variant once per inventory.
+    -- Bag updates rebuild the inventory. Validate each candidate only once per inventory.
     if item.sellable then return item.sellable end
     if not item.slots then return 0 end
     local location = ItemLocation:CreateEmpty()
     local count = 0
     for _, entry in ipairs(item.slots) do
         location:SetBagAndSlot(entry.bag, entry.slot)
-        if location:IsValid() and ns.Readable(C_AuctionHouse.IsSellItemValid(location, false)) then
+        if ns.Readable(location:IsValid()) and ns.Readable(C_AuctionHouse.IsSellItemValid(location, false)) then
             count = count + entry.count
         end
     end
     item.sellable = count
+    return count
+end
+
+local function manualLimit(item)
+    local count = sellableQuantity(item)
+    if not item.alternatives then return count end
+    -- TSM can show the same name for different enchants. Only a single sellable variant identifies the offer.
+    for _, other in ipairs(item.alternatives) do
+        local available = sellableQuantity(other)
+        if available > 0 then
+            if count > 0 then return 0 end
+            count = available
+        end
+    end
     return count
 end
 
@@ -303,10 +318,11 @@ local function readForm(buyoutRow, label)
                     local item = findProduct(form)
                     if not item then return end
                     local id = item.id
-                    if item.ambiguous then return id end
                     local quantity = tonumber((readRow(row, text)))
-                    if editing and quantity and text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" then
-                        if quantity > 5000 or quantity > sellableQuantity(item) then return id end
+                    if editing and text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" then
+                        if not quantity or quantity > 5000 or quantity > manualLimit(item) then return id end
+                    elseif item.alternatives then
+                        return id
                     end
                     local ok, buyout = pcall(TSM_API.ParseMoneyString, price or "")
                     buyout = ok and ns.ValidPrice(buyout)

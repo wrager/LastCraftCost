@@ -407,7 +407,28 @@ assert(not profit.hidden and profit.text:match("^%+<280>"), "Both vests can be s
 local before = checks
 tick()
 assert(checks > 0 and checks == before, "Avoid validating the same bag slots on every tick")
-links[2] = eagle
+local enchantedBear = "item:8211:100:::::519:102:14:1485:::::::::"
+variants[enchantedBear] = variants[bear]
+links[1], links[2], bound, amount.text = enchantedBear, bear, 1, "1"
+ns.RefreshTSM()
+assert(not panel.hidden and not profit.hidden and profit.text:match("^%+<140>"),
+    "A bound enchanted vest must not hide the sellable vest with the same name")
+amount.text = "2"
+tick()
+assert(not cost.hidden and profit.hidden, "The enchanted vest cannot increase the sellable quantity")
+amount.text = "1"
+tick()
+assert(not profit.hidden and profit.text:match("^%+<140>"), "Correcting the quantity must restore profit")
+bound, rejected = nil, 1
+ns.RefreshTSM()
+assert(not profit.hidden and profit.text:match("^%+<140>"), "A rejected variant cannot make the sale ambiguous")
+rejected, invalid = nil, 1
+ns.RefreshTSM()
+assert(not profit.hidden and profit.text:match("^%+<140>"), "An invalid location cannot make the sale ambiguous")
+invalid = nil
+ns.RefreshTSM()
+assert(not panel.hidden and not cost.hidden and profit.hidden, "Two sellable variants share the same name")
+links[1], links[2], amount.text = bear, eagle, "2"
 ns.RefreshTSM()
 assert(not cost.hidden and profit.hidden, "The Eagle vest cannot increase the Bear limit")
 amount.text = "1"
@@ -417,6 +438,10 @@ names[variants[eagle]] = bearName
 ns.RefreshTSM()
 assert(not mark(owned), "Do not guess a variant from a shared display name")
 assert(not panel.hidden and not cost.hidden and profit.hidden)
+slots[2], links[2] = nil, nil
+ns.RefreshTSM()
+assert(not mark(owned) and not profit.hidden and profit.text:match("^%+<140>"),
+    "An auction with the same name is not a second sellable bag variant")
 manualTitle.text = bronze
 mine, firstLot.itemKey, firstLot.itemLink = false, oldKey, nil
 Auctionator, slots, links = nil, { 2841 }, {}
