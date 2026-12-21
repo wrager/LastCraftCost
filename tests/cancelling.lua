@@ -88,6 +88,12 @@ emit("start")
 assert(mark(a) == "+" and mark(b) == "+")
 emit("status", bronze.id, true, 240, 1)
 assert(mark(a) == "-" and mark(b) == "+")
+bronze.cancelled = true
+box.callback()
+assert(not mark(a) and mark(b) == "+", "A pending cancellation must hide even a scanned marker")
+bronze.cancelled = false
+listing:UpdateTable()
+assert(mark(a) == "-" and mark(b) == "+")
 emit("status", secondLot.id, false, nil, 0)
 assert(mark(a) == "-" and not mark(b))
 assert(ns.GetQuote(2841).profit == 50 and bronze.price == 314)

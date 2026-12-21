@@ -163,7 +163,8 @@ local scanPrices = {}
 local scanListener = {}
 
 local function auctionQuote(data)
-    local id = data and data.itemKey and ns.ItemID(data.itemKey.itemID)
+    if not data or data.cancelled then return end
+    local id = data.itemKey and ns.ItemID(data.itemKey.itemID)
     if not id or not ns.CostAndThreshold(id) then return end
     local scanned = scanPrices[data.id]
     if scanned ~= nil then return ns.QuoteAt(id, scanned) end
