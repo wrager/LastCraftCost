@@ -13,9 +13,18 @@ local function recipe(id, count, selected, level)
     local minimum, maximum = ns.ItemID(plan.quantityMin), ns.ItemID(plan.quantityMax)
     local units
     if minimum and maximum and minimum <= maximum then units = (minimum + maximum) / 2 end
+    -- TradeSkillMaster releases the reagent entries and clears the list as soon as CraftRecipe returns.
+    local choices = {}
+    for i, choice in ipairs(selected or {}) do
+        choices[i] = {
+            dataSlotIndex = choice.dataSlotIndex,
+            itemID = choice.reagent and choice.reagent.itemID,
+            quantity = choice.quantity,
+        }
+    end
     return {
         id = id, output = output, units = units, remaining = count or 1,
-        slots = plan.reagentSlotSchematics, selected = selected,
+        slots = plan.reagentSlotSchematics, selected = choices,
     }
 end
 
@@ -32,9 +41,9 @@ local function materials(craft)
     for _, slot in ipairs(craft.slots) do
         -- CraftRecipe can omit default reagents. Selected reagents override their slots.
         local used = 0
-        for _, choice in ipairs(craft.selected or {}) do
+        for _, choice in ipairs(craft.selected) do
             if choice.dataSlotIndex == slot.dataSlotIndex and choice.quantity > 0 then
-                local cost = reagentCost(choice.reagent and choice.reagent.itemID, choice.quantity)
+                local cost = reagentCost(choice.itemID, choice.quantity)
                 if not cost then return end
                 used = used + choice.quantity
                 sum = sum + cost

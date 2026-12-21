@@ -1,5 +1,6 @@
 local _, ns = ...
 local recipe, item = 2334, 2458
+local otherRecipe, otherItem = 2335, 2459
 local now, begin, refreshes = 1800000000, nil, 0
 local ah, npc = { [1] = 11, [2] = 9 }, { [1] = 10, [2] = 20 }
 local slots = {
@@ -18,6 +19,9 @@ C_TradeSkillUI = {
     GetRecipeSchematic = function(id, recraft)
         assert(not recraft)
         if id == recipe then return plan end
+        if id == otherRecipe then
+            return { outputItemID = otherItem, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = slots }
+        end
     end,
 }
 local crafter, surname, class = "First", "Smith", "WARRIOR"
@@ -92,6 +96,34 @@ success("partial")
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
 e.UNIT_SPELLCAST_INTERRUPTED("player", "next", recipe)
 assert(cost() == 29, "Cancelling the remaining crafts preserves the last successful craft")
+
+local choices = { { dataSlotIndex = 3, reagent = { itemID = 3 }, quantity = 1 } }
+begin(recipe, 3, choices)
+choices[1] = nil
+ah[3] = 11
+success("released")
+assert(cost() == 40, "Clearing the selection after CraftRecipe must preserve the optional reagent, got " .. tostring(cost()))
+ah[3] = 12
+e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+success("released-again")
+assert(cost() == 41, "The next craft must price the same selection at the new price")
+e.UNIT_SPELLCAST_INTERRUPTED("player", "interrupted", recipe)
+assert(cost() == 41)
+e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+success("without-selection")
+assert(cost() == 29, "An interrupted series must not leave selected reagents behind")
+
+slots[1].reagents[2] = { itemID = 3 }
+local choice = { dataSlotIndex = 1, reagent = { itemID = 3 }, quantity = 1 }
+begin(recipe, 2, { choice, { dataSlotIndex = 1, reagent = { itemID = 1 }, quantity = 1 } })
+choice.reagent.itemID = 2
+choice.dataSlotIndex, choice.quantity = 3, 2
+success("reused")
+assert(cost() == 31, "Keep both choices for a split slot even if the caller reuses nested tables")
+slots[1].reagents[2] = nil
+e.TRADE_SKILL_CRAFT_BEGIN(otherRecipe)
+e.UNIT_SPELLCAST_SUCCEEDED("player", "other", otherRecipe)
+assert(ns.batches[otherItem].cost == 29 and cost() == 31, "A different recipe starts without the previous selection")
 
 ah[2], npc[2] = nil, nil
 begin(recipe, 2)
