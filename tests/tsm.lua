@@ -138,7 +138,13 @@ local auctionCells = { item = {}, currentBid = frame(), timeLeft = frame(), stac
 auctionCells.stackSize.left, auctionCells.buyout.left, auctionCells.currentBid.left = 260, 300, 410
 local owned, ownedItem = listing(root, auctionCells)
 local log = listing(root, { item = {}, index = {}, info = {}, operation = {}, buyout = {} })
-local others = listing(root, { item = {}, seller = {}, ilvl = {}, buyout = {} })
+local publicOffer = listing(root, {
+    item = {}, ilvl = {}, qty = {}, timeLeft = {}, seller = {}, itemBuyout = {}, buyout = {},
+})
+local seller = frame(publicOffer, "FontString", "")
+local offerCount = frame(publicOffer, "FontString", "10")
+local unitBuyout = frame(publicOffer, "FontString", "3s 14c")
+local publicLabelCount = #publicOffer.labels
 local queue = frame(root)
 local title = label(frame(queue), bronze)
 local content = frame(queue)
@@ -154,7 +160,20 @@ open = true
 tick()
 local _, cost, _, profit = unpack(panel.labels)
 assert(not panel.hidden and cost.text == "<248>" and profit.text:match("^%+<704>"))
-assert(mark(bags) == "+" and mark(owned) == "+" and mark(log) == "+" and not mark(others))
+assert(mark(bags) == "+" and mark(owned) == "+" and mark(log) == "+" and not mark(publicOffer))
+
+local function checkPublicOffer(description, sellerText, count, buyoutText)
+    seller.text, offerCount.text, unitBuyout.text = sellerText, count, buyoutText
+    tick()
+    assert(mark(owned) == "+", description .. ": the same item in My Auctions must stay marked")
+    assert(#publicOffer.textures == 0 and #publicOffer.labels == publicLabelCount,
+        description .. ": no arrow or break-even label in public results")
+    assert(seller:IsShown() and seller:GetText() == sellerText, description .. ": preserve TSM's seller highlighting")
+end
+checkPublicOffer("Own offer", "|cffffcc00Aerin|r", "6", "3s 14c")
+checkPublicOffer("Other seller", "Borin", "4", "3s 0c")
+checkPublicOffer("Mixed offer", "|cffffcc00Aerin,Borin|r", "10", "3s 14c")
+
 local sold = frame(nil, "Texture")
 sold.TSMSetTextureAndSize = function() end
 function sold:GetPoint() return "LEFT" end
@@ -316,7 +335,7 @@ bagItem.text = "|T1333:0|t " .. bronze
 mine = false
 ns.RefreshTSM()
 assert(mark(bags) == "-" and not mark(owned))
-assert(#bags.textures == 1 and #others.textures == 0)
+assert(#bags.textures == 1 and #publicOffer.textures == 0)
 slots = { 2841, 4000 }
 ns.RefreshTSM()
 assert(not mark(bags) and panel.hidden)
