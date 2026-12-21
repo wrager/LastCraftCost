@@ -32,6 +32,9 @@ function ns.RefreshTooltips()
 end
 
 function GetCurrentRegion() return region end
+local faction = "Alliance"
+function UnitFactionGroup() return faction end
+function GetNormalizedRealmName() return "Alpha" end
 local attachments = 0
 function ns.AttachCrafts() attachments = attachments + 1 end
 local sellingReady, sellingRefreshes = false, 0
@@ -55,7 +58,7 @@ Auctionator = { State = { CurrentRealm = "Alpha Alliance" }, API = { v1 = {
     end,
 } } }
 loadEvents(addonName, ns)
-assert(not events.ADDON_LOADED and not ns.RefreshBags and not ns.AttachBags)
+assert(events.ADDON_LOADED and not ns.RefreshBags and not ns.AttachBags)
 assert(not events.TRADE_SKILL_ITEM_CRAFTED_RESULT and not events.CHAT_MSG_LOOT)
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
@@ -78,11 +81,11 @@ region = 1
 fire("PLAYER_ENTERING_WORLD")
 tick()
 assert(not current)
-region, Auctionator.State.CurrentRealm = 3, "Alpha Horde"
+region, faction = 3, "Horde"
 fire("PLAYER_ENTERING_WORLD")
 tick()
 assert(not current)
-Auctionator.State.CurrentRealm = "Alpha Alliance"
+faction = "Alliance"
 fire("PLAYER_ENTERING_WORLD")
 tick()
 assert(attachments == 1 and current.mark == "+" and reads == 3)
@@ -99,3 +102,24 @@ fire("MODIFIER_STATE_CHANGED", "RSHIFT", 0)
 fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
 fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
 assert(refreshes == previous + 4 and sellingRefreshes == previous and #queue == 0)
+
+local realm = LastCraftCostDB["3:Alpha Alliance"]
+assert(realm == ns.batches)
+faction = nil
+fire("PLAYER_ENTERING_WORLD")
+tick()
+assert(not ns.batches and not current)
+faction = "Alliance"
+fire("PLAYER_ENTERING_WORLD")
+tick()
+assert(ns.batches == realm)
+local blizzard = 0
+function ns.RefreshBlizzard() blizzard = blizzard + 1 end
+fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+fire("ADDON_LOADED", "Auctionator")
+tick()
+assert(attachments == 1 and blizzard == 1)
+local reset = 0
+function ns.ResetScanPrices() reset = reset + 1 end
+fire("AUCTION_HOUSE_CLOSED")
+assert(reset == 1)

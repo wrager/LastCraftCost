@@ -12,13 +12,21 @@
 
 ## 06. Support Blizzard's Sell tab without Auctionator
 
-- [ ] Start with the default Sell tab in WoW Forever. The addon must load and show existing estimates with Auctionator disabled or absent.
-- [ ] Update material cost per item and total profit for the selected quantity when the item, unit buyout or quantity changes. Clear stale values without editing fields or posting auctions.
-- [ ] Separate pricing, market identity and UI integration from cost storage. Keep estimates accessible across addons on the same market. Keep different markets separate.
-- [ ] Establish price sources for materials and listings without Auctionator. Leave unknown values missing. Preserve past estimates when prices change.
-- [ ] Keep the tooltip and Shift details. Show markers where a priced list exists. Avoid duplicate displays when Auctionator is enabled.
-- [ ] Follow up with other auction addons after confirming compatibility with WoW Forever.
-- [ ] Test with no auction addons, Auctionator alone, each alternative alone and several enabled together. Record automated and in-game results separately.
+### Implementation and automated checks
+
+- [x] Show existing estimates on Blizzard's Sell tab with TradeSkillMaster alone. With neither price addon, stay inactive and preserve saved estimates.
+- [x] Update unit cost and total profit as the item, buyout or quantity changes in Blizzard, Auctionator and TradeSkillMaster. Clear stale values without editing fields, posting or cancelling auctions.
+- [x] Separate pricing, market identity and UI integration from cost storage. Keep estimates from 0.2.0 available across addons on the same market. Keep different markets separate.
+- [x] Offer Auctionator by default and TradeSkillMaster as the other choice. Use one source per reagent. Consult the other source only if the preferred one has no price. Store no copies of reagent prices.
+- [x] Accept prices of any age. A successful craft with an unknown reagent cost hides the previous estimate. Later price updates and priority changes leave recorded costs intact.
+- [x] Keep the tooltip and Shift details. Show one marker per eligible item or auction owned by the player. Leave other sellers' offers unmarked.
+- [x] Use Auctionator's undercut result for each checked auction even with TradeSkillMaster selected. Hide the marker when the scan finds no buyout.
+- [x] Simulate Auctionator alone, TradeSkillMaster alone, both and neither. Record the results in [CHECKS.md](../CHECKS.md).
+
+### In-game checks for the player
+
+- [ ] Verify both Blizzard sale forms, Auctionator, TradeSkillMaster manual posting and the posting queue in WoW Forever. Check scrolling, tab changes and duplicate displays.
+- [ ] Check the four configurations in game and record the results separately in [CHECKS.md](../CHECKS.md).
 
 ## 07. Clean up the repository and set up releases
 

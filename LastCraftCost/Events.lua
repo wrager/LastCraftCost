@@ -1,36 +1,61 @@
 local addonName, ns = ...
 local frame = CreateFrame("Frame")
-local queued
+local queued, loggedIn, inWorld, active, watchingAuctionator
 
 local function refresh()
     queued = false
     ns.RefreshTooltips()
-    ns.RefreshSelling()
+    if watchingAuctionator then ns.RefreshSelling() end
+    ns.RefreshBlizzard()
+    if ns.HasTSM() then ns.RefreshTSM() end
 end
 
 function ns.ScheduleRefresh()
-    if queued then return end
+    if not active or queued then return end
     queued = true
     C_Timer.After(0, refresh)
 end
 
 local events = ns.CraftEvents
 
+local function connect()
+    if not loggedIn or not ns.HasPrices() then return end
+    if not active then
+        active = true
+        LastCraftCostDB = LastCraftCostDB or {}
+        ns.RegisterSettings()
+        ns.AttachCrafts()
+        ns.AttachTooltips()
+    end
+    if not watchingAuctionator and ns.HasAuctionator() then
+        watchingAuctionator = true
+        ns.WatchSelling()
+        local register = Auctionator.API.v1.RegisterForDBUpdate
+        if register then register(addonName, ns.ScheduleRefresh) end
+    end
+    if not inWorld then return end
+    local market = ns.MarketKey()
+    if market then LastCraftCostDB[market] = LastCraftCostDB[market] or {} end
+    ns.batches = market and LastCraftCostDB[market]
+    ns.ScheduleRefresh()
+end
+
 function events.PLAYER_LOGIN()
-    LastCraftCostDB = LastCraftCostDB or {}
-    ns.AttachCrafts()
-    ns.AttachTooltips()
-    ns.WatchSelling()
-    Auctionator.API.v1.RegisterForDBUpdate(addonName, ns.ScheduleRefresh)
+    loggedIn = true
+    connect()
+end
+
+function events.ADDON_LOADED(name)
+    if name == "Auctionator" or name == "TradeSkillMaster" then
+        connect()
+    elseif name == "Blizzard_AuctionHouseUI" then
+        ns.ScheduleRefresh()
+    end
 end
 
 function events.PLAYER_ENTERING_WORLD()
-    -- Auctionator groups connected realms and accounts for faction and realm rules in Forever.
-    local realm = Auctionator.State.CurrentRealm or Auctionator.Variables.GetConnectedRealmRoot()
-    local market = GetCurrentRegion() .. ":" .. realm
-    LastCraftCostDB[market] = LastCraftCostDB[market] or {}
-    ns.batches = LastCraftCostDB[market]
-    ns.ScheduleRefresh()
+    inWorld = true
+    connect()
 end
 
 function events.MODIFIER_STATE_CHANGED(key)
@@ -38,13 +63,24 @@ function events.MODIFIER_STATE_CHANGED(key)
 end
 
 events.BAG_UPDATE_DELAYED = ns.ScheduleRefresh
-events.AUCTION_HOUSE_SHOW = ns.ScheduleRefresh
+function events.AUCTION_HOUSE_SHOW()
+    if ns.HasTSM() then ns.WatchTSM() end
+    ns.ScheduleRefresh()
+end
+
+function events.AUCTION_HOUSE_CLOSED()
+    ns.ResetScanPrices()
+    if ns.HasTSM() then ns.CloseTSM() end
+end
+
+events.OWNED_AUCTIONS_UPDATED = ns.ScheduleRefresh
 -- Single-item searches on the Selling tab update prices without a scan notification.
 events.ITEM_SEARCH_RESULTS_UPDATED = ns.ScheduleRefresh
 events.COMMODITY_SEARCH_RESULTS_UPDATED = ns.ScheduleRefresh
 events.AUCTION_HOUSE_AUCTION_CREATED = ns.ScheduleRefresh
 
 frame:SetScript("OnEvent", function(_, event, ...)
+    if not active and event ~= "PLAYER_LOGIN" and event ~= "PLAYER_ENTERING_WORLD" and event ~= "ADDON_LOADED" then return end
     events[event](...)
 end)
 for event in pairs(events) do frame:RegisterEvent(event) end

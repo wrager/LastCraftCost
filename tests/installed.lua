@@ -7,6 +7,7 @@ function LibStub(name)
     return {}
 end
 function UnitFactionGroup() return faction end
+function GetCurrentRegion() return 3 end
 function GetNormalizedRealmName() return "Beta" end
 function GetAutoCompleteRealms() return { "Beta", "Alpha" } end
 
@@ -29,8 +30,10 @@ loadInstalled("Auctionator/Source/Database/Mixin.lua")
 loadInstalled("Auctionator/Source_ModernAH/API/v1/RegisterForDBUpdate.lua")
 
 assert(Auctionator.Variables.GetConnectedRealmRoot() == "Alpha Alliance")
+assert(ns.MarketKey() == "3:" .. Auctionator.Variables.GetConnectedRealmRoot())
 faction = "Horde"
 assert(Auctionator.Variables.GetConnectedRealmRoot() == "Alpha Horde")
+assert(ns.MarketKey() == "3:" .. Auctionator.Variables.GetConnectedRealmRoot())
 
 AUCTIONATOR_VENDOR_PRICE_CACHE = { [tostring(reagent)] = 12000, [tostring(item)] = 100 }
 Auctionator.Database = Auctionator.DatabaseMixin

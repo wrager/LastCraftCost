@@ -1,11 +1,24 @@
 # LastCraftCost checks
 
-WoW Forever 1.60.1.71542, interface 16001, Auctionator 360.
+WoW Forever 1.60.1.71542, interface 16001, Auctionator 360 and TradeSkillMaster 4.15.14.
 
 ## Earlier in-game checks
 
 - [x] The player verified 0.2.0 Beta in game before the repository migration. The ZIP matched all eight installed addon files and the repository license.
 - [x] The player verified the Copper Shortsword before localization. The previous bronze bar tooltip showed 2s 48c in materials and a 2s 62c break-even price.
+
+## Task 06 in-game checks for the player
+
+These checks are open. Use the same character and market for the four configurations. **Do not press Enter in a sale form or click a cancellation row.** No posting or cancellation is needed.
+
+- [ ] **Auctionator only.** Check an estimate saved by 0.2.0. Compare Blizzard's Sell tab and Auctionator's Selling tab. Try both a commodity and a piece of equipment. Check that an empty buyout leaves only the cost even with a bid.
+- [ ] **TradeSkillMaster only.** Confirm the old estimate is still visible. Check manual posting and the posting queue. Change the unit buyout and quantity in the editor before saving. Switch to Blizzard with WOW UI. Expect the same total for the same item, quantity and unit buyout. Check that returning to TradeSkillMaster restores a single display.
+- [ ] **Both.** Check the default Auctionator priority, then select TradeSkillMaster in LastCraftCost settings. Compare Shift and markers with the selected source. The saved cost stays the same. Check that an Auctionator undercut scan replaces only the checked auctions' markers, including a missing buyout.
+- [ ] **Neither.** Confirm that crafting, tooltips, markers and sale forms show no LastCraftCost activity. Re-enable either source. The previous estimate should still be available, even after a craft while both sources were off.
+- [ ] Scroll the sale lists, posting log and owned auctions. Check that sold, pending and other sellers' offers stay clear. Watch for duplicate or misplaced markers after scrolling, switching tabs and reopening the auction house.
+- [ ] Check the preferred source and its help text in the client language. Verify the saved preference after a restart.
+
+**Test data.** At a cost of 2s 48c and a unit buyout of 3s 14c, look for a profit of 50c for one bronze bar and 7s 4c for 14. Clearing the quantity or buyout should hide the profit. The cost stays visible even without a market quote.
 
 ## Repeat for the next build
 
@@ -20,7 +33,12 @@ For the sword at 14s 50c cost, try 15s 26c, 15s 27c and 15s 28c. Expect a 1c los
 
 ## Automated
 
-The installed suite runs Auctionator code for pricing, grouped items and undercut results. Tooltip and selling tests cover 11 locales, English and Portuguese aliases and the English fallback. Tests simulate the game UI. The build verifies the manifest, anvil icon, all six Lua files and the MIT license in the archive.
+- [x] Simulated all four addon configurations, including a saved estimate across a switch from Auctionator to neither addon and then to TradeSkillMaster. Checked market separation, source priority, missing prices and successful and interrupted crafts.
+- [x] Simulated Blizzard's two sale forms, Auctionator's sale and cancellation tabs and TradeSkillMaster's manual form, queue, editor and reused rows. Checked the bronze bar totals above and markers after switching or scrolling.
+- [x] Checked settings, tooltips and selling in 11 locales, English and Portuguese aliases and the English fallback.
+- [x] Ran installed Auctionator modules for pricing, grouped items and undercut results. Ran TradeSkillMaster's API, money formatter and vendor price module with test data and simulated dependencies. These tests do not query a live market or render the game UI.
+
+The build verifies the manifest, anvil icon, all ten Lua files and the MIT license in the archive.
 
 Use a full Git clone, Node.js 22 or newer and PowerShell 7. Run these commands from the repository root. Install the Git hooks explicitly in each new clone.
 
@@ -32,7 +50,7 @@ npm run test:language
 npm run check:language -- history HEAD
 npm run test
 $env:WOW_ADDONS_DIR = 'D:\games\World of Warcraft\_forever_\Interface\AddOns'
-npm run test -- installed
+npm run test -- installed tsm-installed
 npm run build
 ```
 

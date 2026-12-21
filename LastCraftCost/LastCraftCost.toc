@@ -1,17 +1,17 @@
 ## Interface: 16001
 ## Title: LastCraftCost
 ## IconTexture: Interface\AddOns\LastCraftCost\Icon
-## Notes: Shows material costs from your last craft and profit per item in Auctionator.
-## Notes-ruRU: Показывает затраты на материалы при последнем изготовлении и прибыль за штуку в Auctionator.
-## Notes-deDE: Zeigt die Materialkosten der letzten Herstellung und den Gewinn pro Stück in Auctionator.
-## Notes-esES: Muestra el coste de los materiales de la última fabricación y el beneficio por unidad en Auctionator.
-## Notes-esMX: Muestra el costo de los materiales de la última fabricación y la ganancia por unidad en Auctionator.
-## Notes-frFR: Affiche le coût des composants de la dernière fabrication et le bénéfice par unité dans Auctionator.
-## Notes-itIT: Mostra il costo dei materiali dell'ultima creazione e il profitto per unità in Auctionator.
-## Notes-ptBR: Mostra o custo dos materiais da última fabricação e o lucro por unidade no Auctionator.
-## Notes-koKR: 마지막 제작에 든 재료비와 Auctionator의 개당 이익을 표시합니다.
-## Notes-zhCN: 显示上次制作的材料成本和 Auctionator 中的单件利润。
-## Notes-zhTW: 顯示上次製作的材料成本和 Auctionator 中的單件利潤。
+## Notes: Shows the material cost of your last craft and estimated auction profit. Requires Auctionator or TradeSkillMaster.
+## Notes-ruRU: Показывает себестоимость последнего изготовления и ожидаемую прибыль на аукционе. Требуется Auctionator или TradeSkillMaster.
+## Notes-deDE: Zeigt die Materialkosten der letzten Herstellung und den erwarteten Auktionsgewinn. Erfordert Auctionator oder TradeSkillMaster.
+## Notes-esES: Muestra el coste de los materiales de la última fabricación y el beneficio estimado en subasta. Requiere Auctionator o TradeSkillMaster.
+## Notes-esMX: Muestra el costo de los materiales de la última fabricación y la ganancia estimada en subasta. Requiere Auctionator o TradeSkillMaster.
+## Notes-frFR: Affiche le coût des composants de la dernière fabrication et le bénéfice estimé aux enchères. Nécessite Auctionator ou TradeSkillMaster.
+## Notes-itIT: Mostra il costo dei materiali dell'ultima creazione e il profitto stimato all'asta. Richiede Auctionator o TradeSkillMaster.
+## Notes-ptBR: Mostra o custo dos materiais da última fabricação e o lucro estimado no leilão. Requer Auctionator ou TradeSkillMaster.
+## Notes-koKR: 마지막 제작에 든 재료비와 경매장 예상 이익을 표시합니다. Auctionator 또는 TradeSkillMaster가 필요합니다.
+## Notes-zhCN: 显示上次制作的材料成本和拍卖行预计利润。需要 Auctionator 或 TradeSkillMaster。
+## Notes-zhTW: 顯示上次製作的材料成本和拍賣場預估利潤。需要 Auctionator 或 TradeSkillMaster。
 ## Category: Auctions
 ## Category-enUS: Auctions
 ## Category-deDE: Auktionen
@@ -26,12 +26,16 @@
 ## Category-zhTW: 拍賣
 ## Author: wrager
 ## Version: 0.2.0
-## Dependencies: Auctionator
-## SavedVariables: LastCraftCostDB
+## OptionalDeps: Auctionator, TradeSkillMaster
+## SavedVariables: LastCraftCostDB, LastCraftCostSettings
 
 Locale.lua
 Quote.lua
+Prices.lua
+Settings.lua
 Crafts.lua
 Tooltips.lua
 Selling.lua
+Blizzard.lua
+TradeSkillMaster.lua
 Events.lua

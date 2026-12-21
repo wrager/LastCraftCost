@@ -1,0 +1,102 @@
+local addonName, ns = ...
+
+local function auctionatorAPI()
+    if type(Auctionator) ~= "table" or type(Auctionator.API) ~= "table" then return end
+    local api = Auctionator.API.v1
+    if type(api) ~= "table" then return end
+    if type(api.GetAuctionPriceByItemID) == "function" or type(api.GetAuctionPriceByItemLink) == "function" then
+        return api
+    end
+end
+
+function ns.HasAuctionator()
+    return auctionatorAPI() ~= nil
+end
+
+function ns.HasTSM()
+    return type(TSM_API) == "table" and type(TSM_API.GetCustomPriceValue) == "function"
+end
+
+function ns.HasPrices()
+    return ns.HasAuctionator() or ns.HasTSM()
+end
+
+local function readPrice(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, value = pcall(fn, ...)
+    if ok then return ns.ValidPrice(value) end
+end
+
+local function cheaper(auction, vendor)
+    if auction and vendor then return math.min(auction, vendor) end
+    return auction or vendor
+end
+
+local function auctionatorPrice(id, link, reagent)
+    local api = auctionatorAPI()
+    if not api then return end
+    if link and api.GetAuctionPriceByItemLink then
+        return readPrice(api.GetAuctionPriceByItemLink, addonName, link)
+    end
+    local auction = readPrice(api.GetAuctionPriceByItemID, addonName, id)
+    if not reagent then return auction end
+    return cheaper(auction, readPrice(api.GetVendorPriceByItemID, addonName, id))
+end
+
+local function tsmPrice(id, link, reagent)
+    if not ns.HasTSM() then return end
+    local item = "i:" .. id
+    if link and type(TSM_API.ToItemString) == "function" then
+        local ok, variant = pcall(TSM_API.ToItemString, link)
+        variant = ok and ns.Readable(variant)
+        if type(variant) == "string" and tonumber(variant:match("^i:(%d+)")) == id then item = variant end
+    end
+    local auction = readPrice(TSM_API.GetCustomPriceValue, "DBMinBuyout", item)
+    if not reagent then return auction end
+    return cheaper(auction, readPrice(TSM_API.GetCustomPriceValue, "vendorBuy", item))
+end
+
+local function price(id, link, reagent)
+    if not ns.ItemID(id) then return end
+    if link and (type(link) ~= "string" or tonumber(link:match("item:(%d+)")) ~= id) then return end
+    local first, second = auctionatorPrice, tsmPrice
+    if LastCraftCostSettings and LastCraftCostSettings.priority == "TradeSkillMaster" then
+        first, second = second, first
+    end
+    return first(id, link, reagent) or second(id, link, reagent)
+end
+
+function ns.AuctionPrice(itemID, itemLink)
+    return price(itemID, ns.Readable(itemLink), false)
+end
+
+function ns.ReagentPrice(itemID)
+    return price(itemID, nil, true)
+end
+
+local function marketRealm()
+    -- Keep the ruleset names and precedence used by saved Auctionator 360 markets.
+    if RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() then
+        local active, rules = C_GameRules.IsGameRuleActive, Enum.GameRule
+        local pvp, rp = active(rules.PvPRuleset), active(rules.RPRuleset)
+        if pvp then return rp and "RPPvP" or "PvP" end
+        if rp then return "RP" end
+        return active(rules.HardcoreRuleset) and "HC" or "PvE"
+    end
+
+    local realms = GetAutoCompleteRealms and GetAutoCompleteRealms()
+    if not realms or not realms[1] then return GetNormalizedRealmName and GetNormalizedRealmName() end
+    local first = realms[1]
+    for i = 2, #realms do
+        if realms[i] < first then first = realms[i] end
+    end
+    return first
+end
+
+function ns.MarketKey()
+    local region = ns.Readable(GetCurrentRegion())
+    local faction = ns.Readable(UnitFactionGroup("player"))
+    local realm = ns.Readable(marketRealm())
+    if not region or type(faction) ~= "string" or faction == "" or type(realm) ~= "string" or realm == "" then return end
+    return region .. ":" .. realm .. " " .. faction
+end

@@ -10,7 +10,7 @@ if ($manifest -cnotcontains "## Version: $version" -or $manifest -cnotcontains '
     throw 'Wrong version or interface in TOC'
 }
 $modules = @($manifest | Where-Object { $_ -match '\S' -and $_ -notmatch '^#' })
-if (($modules -join ',') -cne 'Locale.lua,Quote.lua,Crafts.lua,Tooltips.lua,Selling.lua,Events.lua') {
+if (($modules -join ',') -cne 'Locale.lua,Quote.lua,Prices.lua,Settings.lua,Crafts.lua,Tooltips.lua,Selling.lua,Blizzard.lua,TradeSkillMaster.lua,Events.lua') {
     throw 'Unexpected module or load order'
 }
 if ($manifest -cnotcontains "## IconTexture: Interface\AddOns\$name\Icon") {

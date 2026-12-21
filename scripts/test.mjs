@@ -9,10 +9,13 @@ const toc = read(join(addon, addon + ".toc"));
 const modules = toc.split(/\r?\n/).filter(file => file.endsWith(".lua"));
 assert.match(toc, /^## Interface: 16001$/m);
 assert.match(toc, /^## Title: LastCraftCost$/m);
-assert.match(toc, /^## Dependencies: Auctionator$/m);
-assert.doesNotMatch(toc, /^## OptionalDeps:/m);
-assert.match(toc, /^## SavedVariables: LastCraftCostDB$/m);
-assert.deepEqual(modules, ["Locale.lua", "Quote.lua", "Crafts.lua", "Tooltips.lua", "Selling.lua", "Events.lua"]);
+assert.doesNotMatch(toc, /^## (?:RequiredDeps|Dependencies):/m);
+assert.match(toc, /^## OptionalDeps: Auctionator, TradeSkillMaster$/m);
+assert.match(toc, /^## SavedVariables: LastCraftCostDB, LastCraftCostSettings$/m);
+assert.deepEqual(modules, [
+  "Locale.lua", "Quote.lua", "Prices.lua", "Settings.lua", "Crafts.lua", "Tooltips.lua",
+  "Selling.lua", "Blizzard.lua", "TradeSkillMaster.lua", "Events.lua",
+]);
 assert.deepEqual([...modules].sort(), readdirSync(addon).filter(file => file.endsWith(".lua")).sort());
 
 const locales = ["enUS", "ruRU", "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "zhCN", "zhTW"];
@@ -24,7 +27,7 @@ for (const code of locales) {
 
 assert.match(toc, /^## Category-ruRU: Лоты$/m);
 
-const installed = [
+const auctionatorFiles = [
   "Auctionator/Source/API/Internal.lua",
   "Auctionator/Source/API/v1/GetAuctionPrice.lua",
   "Auctionator/Source/API/v1/GetVendorPrice.lua",
@@ -41,6 +44,15 @@ const installed = [
   "Auctionator/Source_ModernAH/API/v1/RegisterForDBUpdate.lua",
 ];
 
+const localSources = new Map([
+  ["installed", auctionatorFiles],
+  ["tsm-installed", [
+    "TradeSkillMaster/App/API.lua",
+    "TradeSkillMaster/LibTSMUtil/Source/Format/MoneyFormatter.lua",
+    "TradeSkillMaster/LibTSMService/Source/Item/VendorBuy.lua",
+  ]],
+]);
+
 async function run(suite, locale) {
   const lua = await Lua.create();
   try {
@@ -56,15 +68,17 @@ async function run(suite, locale) {
       addon = {}
       function GetLocale() return clientLocale end
     `);
-    if (suite === "installed") {
+    if (localSources.has(suite)) {
       assert(process.env.WOW_ADDONS_DIR, "Set WOW_ADDONS_DIR to the local AddOns directory");
       const root = resolve(process.env.WOW_ADDONS_DIR);
-      const auctionator = read(join(root, "Auctionator", "Auctionator.toc"));
-      for (const code of locales) {
-        const field = new RegExp("^## Category-" + code + ": (.+)$", "m");
-        assert.equal(toc.match(field)[1], auctionator.match(field)?.[1], code);
+      if (suite === "installed") {
+        const auctionator = read(join(root, "Auctionator", "Auctionator.toc"));
+        for (const code of locales) {
+          const field = new RegExp("^## Category-" + code + ": (.+)$", "m");
+          assert.equal(toc.match(field)[1], auctionator.match(field)?.[1], code);
+        }
       }
-      const sources = Object.fromEntries(installed.map(path => [path, read(join(root, path))]));
+      const sources = Object.fromEntries(localSources.get(suite).map(path => [path, read(join(root, path))]));
       lua.ctx.installed = sources;
       await lua.doString(`
         function loadInstalled(path, ...)
@@ -86,7 +100,7 @@ async function run(suite, locale) {
         await lua.doString('loadEvents = assert(loadstring(eventSource, "@Events.lua"))');
       }
     }
-    if (suite === "selling" || suite === "cancelling") {
+    if (["selling", "cancelling", "tsm"].includes(suite)) {
       const fixture = join("tests", "fixtures", "selling.lua");
       await chunk(fixture, read(fixture));
     }
@@ -106,9 +120,9 @@ async function run(suite, locale) {
 
 const suites = readdirSync("tests").filter(name => name.endsWith(".lua")).map(name => name.slice(0, -4));
 const selected = process.argv.slice(2);
-for (const suite of selected.length ? selected : suites.filter(name => name !== "installed")) {
+for (const suite of selected.length ? selected : suites.filter(name => !localSources.has(name))) {
   assert(suites.includes(suite), "Unknown suite: " + suite);
-  const clients = ["tooltips", "selling"].includes(suite) ? [...locales, "enGB", "ptPT", "unknown"] : ["ruRU"];
+  const clients = ["tooltips", "selling", "settings"].includes(suite) ? [...locales, "enGB", "ptPT", "unknown"] : ["ruRU"];
   for (const locale of clients) {
     try {
       await run(suite, locale);

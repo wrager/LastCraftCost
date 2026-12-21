@@ -1,4 +1,4 @@
-local addonName, ns = ...
+local _, ns = ...
 
 function ns.Readable(value)
     if issecretvalue and issecretvalue(value) then return nil end
@@ -19,26 +19,15 @@ function ns.MarkColor(mark)
     return 0.76, 0.76, 0.76
 end
 
-local function price(value)
+function ns.ValidPrice(value)
     value = ns.Readable(value)
     if type(value) == "number" and value > 0 and value < math.huge then return value end
-end
-
-function ns.AuctionPrice(itemID)
-    return price(Auctionator.API.v1.GetAuctionPriceByItemID(addonName, itemID))
-end
-
-function ns.ReagentPrice(itemID)
-    local auction = ns.AuctionPrice(itemID)
-    local vendor = price(Auctionator.API.v1.GetVendorPriceByItemID(addonName, itemID))
-    if auction and vendor then return math.min(auction, vendor) end
-    return auction or vendor
 end
 
 function ns.CostAndThreshold(itemID)
     itemID = ns.ItemID(itemID)
     local batch = itemID and ns.batches and ns.batches[itemID]
-    local cost = batch and batch.complete and price(batch.cost)
+    local cost = batch and batch.complete and ns.ValidPrice(batch.cost)
     if cost then return cost, math.ceil(cost * 100 / 95) end
 end
 
@@ -49,7 +38,7 @@ end
 
 function ns.QuoteAt(itemID, buyout)
     local cost, threshold = ns.CostAndThreshold(itemID)
-    buyout = price(buyout)
+    buyout = ns.ValidPrice(buyout)
     if not cost or not buyout then return end
     local profit, mark = ns.SaleResult(buyout, cost, 1)
     return {
@@ -58,6 +47,6 @@ function ns.QuoteAt(itemID, buyout)
     }
 end
 
-function ns.GetQuote(itemID)
-    if ns.CostAndThreshold(itemID) then return ns.QuoteAt(itemID, ns.AuctionPrice(itemID)) end
+function ns.GetQuote(itemID, itemLink)
+    if ns.CostAndThreshold(itemID) then return ns.QuoteAt(itemID, ns.AuctionPrice(itemID, itemLink)) end
 end

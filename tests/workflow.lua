@@ -38,6 +38,8 @@ end
 function GetTime() return now end
 time = GetTime
 function GetCurrentRegion() return 3 end
+function UnitFactionGroup() return "Alliance" end
+function GetNormalizedRealmName() return "Alpha" end
 function CreateFrame()
     return {
         SetScript = function(_, _, fn) onEvent = fn end,
@@ -184,3 +186,45 @@ for mode = 1, 3 do
     login("banker", not bagnon, false)
     assert(value(1) == "<17000> / шт." and tip:NumLines() == 1)
 end
+
+local saved = LastCraftCostDB["3:Alpha Alliance"]
+local record = saved[itemID]
+Auctionator, onItem, craft = nil, nil, nil
+local ns = {}
+loadAddon(addonName, ns)
+fire("PLAYER_LOGIN")
+fire("PLAYER_ENTERING_WORLD")
+fire("BAG_UPDATE_DELAYED")
+fire("AUCTION_HOUSE_SHOW")
+fire("TRADE_SKILL_CRAFT_BEGIN", recipe)
+fire("UNIT_SPELLCAST_SUCCEEDED", "player", "disabled", recipe)
+assert(not onItem and not craft and not ns.batches and not nextFrame)
+assert(saved[itemID] == record)
+
+local reagentPrice
+TSM_API = { GetCustomPriceValue = function(source, item)
+    if source == "DBMinBuyout" then
+        if item == "i:2841" then return 20000 end
+        if item == "i:2840" then return reagentPrice end
+    end
+end }
+local tsmRefreshes = 0
+function ns.RefreshTSM() tsmRefreshes = tsmRefreshes + 1 end
+fire("ADDON_LOADED", "TradeSkillMaster")
+flush()
+assert(ns.batches == saved and onItem and craft and tsmRefreshes == 1)
+assert(ns.GetQuote(itemID).profit == 2000)
+character = "crafter"
+craft(recipe, 1, {})
+fire("UNIT_SPELLCAST_INTERRUPTED", "player", "cancelled", recipe)
+assert(saved[itemID] == record)
+make()
+assert(not saved[itemID].complete and not ns.GetQuote(itemID))
+reagentPrice = 5000
+fire("ITEM_SEARCH_RESULTS_UPDATED")
+flush()
+assert(not ns.GetQuote(itemID))
+make()
+assert(saved[itemID].cost == 10000 and ns.GetQuote(itemID).profit == 9000)
+login("banker", false, false)
+assert(value(1) == "<10000> " .. ns.Text.unit)

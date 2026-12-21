@@ -1,6 +1,6 @@
-local addonName, ns = ...
+local _, ns = ...
 local view, form, database
-local costLabel, costValue, profitLabel, profitValue
+local displays = {}
 -- In Auctionator 360 the Refresh button extends 110 pixels beyond the right edge of TitleArea.
 local titleRight = 110 - 40
 local markers = setmetatable({}, { __mode = "k" })
@@ -24,37 +24,63 @@ local function money(value)
     return coins and coins(value, 10) or GetMoneyString(value, true)
 end
 
-local function showPrice()
-    if not form then return end
-    local info = form.itemInfo
-    local id = info and product(info, info.count)
-    local quantity = form.Quantity:GetNumber()
-    local quote
-    if id and quantity > 0 then quote = ns.QuoteAt(id, form.Price:GetAmount()) end
-    costLabel:SetShown(id ~= nil)
-    costValue:SetShown(id ~= nil)
-    profitLabel:SetShown(quote ~= nil)
-    profitValue:SetShown(quote ~= nil)
-    if not id then return end
-
+local function makeDisplay(anchor, title)
+    local function label()
+        return anchor:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    end
+    local costLabel, costValue, profitLabel, profitValue = label(), label(), label(), label()
     costLabel:SetText(ns.Text.lastCraft .. ":")
-    costValue:SetText(money(ns.batches[id].cost))
+    profitLabel:SetText(ns.Text.saleProfit)
+    costValue:SetTextColor(1, 1, 1)
+    if title then
+        costLabel:SetPoint("RIGHT", costValue, "LEFT", -8, 0)
+        profitLabel:SetPoint("RIGHT", profitValue, "LEFT", -8, 0)
+    else
+        costLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -2)
+        profitLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -17)
+        costValue:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, -2)
+        profitValue:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, -17)
+    end
+    displays[anchor] = { costLabel, costValue, profitLabel, profitValue }
+    return displays[anchor]
+end
+
+function ns.ShowSale(anchor, itemID, buyout, quantity, title)
+    local costLabel, costValue, profitLabel, profitValue = unpack(displays[anchor] or makeDisplay(anchor, title))
+    local cost = ns.CostAndThreshold(itemID)
+    quantity = ns.ItemID(quantity)
+    buyout = ns.ValidPrice(buyout)
+    local complete = cost and quantity and buyout
+    costLabel:SetShown(cost ~= nil)
+    costValue:SetShown(cost ~= nil)
+    profitLabel:SetShown(complete ~= nil)
+    profitValue:SetShown(complete ~= nil)
+    if not cost then return end
+    costValue:SetText(money(cost))
     local width = costValue:GetStringWidth()
-    if quote then
-        local amount, mark = ns.SaleResult(quote.price, quote.cost, quantity)
+    if complete then
+        local amount, mark = ns.SaleResult(buyout, cost, quantity)
         local count = quantity == 1 and ns.Text.single or string.format(ns.Text.quantity, quantity)
         local sign = mark == "=" and "= " or mark
-        profitLabel:SetText(ns.Text.saleProfit)
         profitValue:SetText(sign .. money(math.abs(amount)) .. " " .. count)
         profitValue:SetTextColor(ns.MarkColor(mark))
         width = math.max(width, profitValue:GetStringWidth())
     end
 
+    if not title then return cost end
     local left = titleRight - math.ceil(width)
     costValue:ClearAllPoints()
     profitValue:ClearAllPoints()
-    costValue:SetPoint("TOPLEFT", form.TitleArea, "TOPRIGHT", left, 1)
-    profitValue:SetPoint("TOPLEFT", form.TitleArea, "TOPRIGHT", left, -11)
+    costValue:SetPoint("TOPLEFT", anchor, "TOPRIGHT", left, 1)
+    profitValue:SetPoint("TOPLEFT", anchor, "TOPRIGHT", left, -11)
+    return cost
+end
+
+local function showPrice()
+    if not form then return end
+    local info = form.itemInfo
+    local id = info and product(info, info.count)
+    ns.ShowSale(form.TitleArea, id, form.Price:GetAmount(), form.Quantity:GetNumber(), true)
 end
 
 local function attachForm(frame)
@@ -63,13 +89,6 @@ local function attachForm(frame)
     if not (price and price.GetAmount and price.MoneyInput and title and title.CreateFontString
         and quantity and quantity.GetNumber and quantity.InputBox) then return end
     form = frame
-    costLabel = title:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    costValue = title:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    profitLabel = title:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    profitValue = title:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    costLabel:SetPoint("RIGHT", costValue, "LEFT", -8, 0)
-    profitLabel:SetPoint("RIGHT", profitValue, "LEFT", -8, 0)
-    costValue:SetTextColor(1, 1, 1)
     quantity.InputBox:HookScript("OnTextChanged", showPrice)
     hook(quantity, "SetNumber", showPrice)
     for _, name in ipairs({ "GoldBox", "SilverBox", "CopperBox" }) do
@@ -79,13 +98,6 @@ local function attachForm(frame)
     hook(form, "UpdateSalesPrice", showPrice)
     hook(form, "Update", showPrice)
     hook(form, "UnlockItem", showPrice)
-end
-
-local function marketQuote(id, link)
-    if not id then return end
-    local byLink = Auctionator.API.v1.GetAuctionPriceByItemLink
-    if not byLink or not link then return ns.GetQuote(id) end
-    return ns.QuoteAt(id, byLink(addonName, link))
 end
 
 local function createMarker(button, inRow)
@@ -112,7 +124,7 @@ local function createMarker(button, inRow)
     return marker
 end
 
-local function showMarker(button, quote, inRow)
+function ns.ShowMarker(button, quote, inRow)
     local marker = markers[button]
     if not quote then
         if marker then marker.hide() end
@@ -140,8 +152,8 @@ local function showList()
         for _, button in ipairs(group.buttons or {}) do
             local info = button.itemInfo
             local quote
-            if info and info.auctionable then quote = marketQuote(product(info, info.itemCount)) end
-            showMarker(button, quote)
+            if info and info.auctionable then quote = ns.GetQuote(product(info, info.itemCount)) end
+            ns.ShowMarker(button, quote)
         end
     end
 end
@@ -157,11 +169,11 @@ local function auctionQuote(data)
     if scanned ~= nil then return ns.QuoteAt(id, scanned) end
     local link = ns.Readable(data.itemLink)
     if link and (type(link) ~= "string" or tonumber(link:match("item:(%d+)")) ~= id) then return end
-    return marketQuote(id, link)
+    return ns.GetQuote(id, link)
 end
 
 local function showAuction(row)
-    showMarker(row, auctionQuote(row.rowData), true)
+    ns.ShowMarker(row, auctionQuote(row.rowData), true)
 end
 
 local function showAuctions()
@@ -170,7 +182,7 @@ local function showAuctions()
     end
 end
 
-function ns.CraftEvents.AUCTION_HOUSE_CLOSED()
+function ns.ResetScanPrices()
     scanPrices = {}
 end
 

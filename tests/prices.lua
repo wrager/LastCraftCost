@@ -1,0 +1,136 @@
+local addonName, ns = ...
+local region, faction = 3, "Alliance"
+local realms = { "Beta", "Alpha", "Gamma" }
+function GetCurrentRegion() return region end
+function UnitFactionGroup(unit)
+    assert(unit == "player")
+    return faction, "Localized name"
+end
+function GetNormalizedRealmName() return "Beta" end
+function GetAutoCompleteRealms() return realms end
+
+assert(not ns.HasPrices() and not ns.HasAuctionator() and not ns.HasTSM())
+assert(not ns.AuctionPrice(2841) and not ns.ReagentPrice(2841))
+assert(ns.MarketKey() == "3:Alpha Alliance")
+assert(realms[1] == "Beta")
+realms = {}
+assert(ns.MarketKey() == "3:Beta Alliance")
+faction, region = "Horde", 1
+assert(ns.MarketKey() == "1:Beta Horde")
+faction = nil
+assert(not ns.MarketKey())
+faction, region = "Alliance", 3
+
+local rules = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 }
+local active = {}
+Enum = { GameRule = rules }
+C_GameRules = { IsGameRuleActive = function(rule) return active[rule] or false end }
+function RegionalUniqueNamesEnabled() return true end
+assert(ns.MarketKey() == "3:PvE Alliance")
+active[rules.HardcoreRuleset] = true
+assert(ns.MarketKey() == "3:HC Alliance")
+active[rules.RPRuleset] = true
+assert(ns.MarketKey() == "3:RP Alliance")
+active[rules.PvPRuleset] = true
+assert(ns.MarketKey() == "3:RPPvP Alliance")
+active[rules.RPRuleset] = false
+assert(ns.MarketKey() == "3:PvP Alliance")
+
+local id, link = 2841, "|cnIQ1:|Hitem:2841:::::::::|h[Bronze Bar]|h|r"
+local ah, vendor = { [id] = 100 }, {}
+local auctionReads, tsmReads = 0, 0
+local function auctionatorPrice(prices, caller, key)
+    auctionReads = auctionReads + 1
+    assert(caller == addonName)
+    return prices[key]
+end
+local api = {
+    GetAuctionPriceByItemID = function(...) return auctionatorPrice(ah, ...) end,
+    GetAuctionPriceByItemLink = function(...) return auctionatorPrice(ah, ...) end,
+    GetVendorPriceByItemID = function(...) return auctionatorPrice(vendor, ...) end,
+}
+Auctionator = { API = { v1 = api }, State = { CurrentRealm = "Other Horde" } }
+assert(ns.MarketKey() == "3:PvP Alliance")
+assert(ns.HasPrices() and ns.HasAuctionator() and not ns.HasTSM())
+assert(ns.ReagentPrice(id) == 100 and ns.AuctionPrice(id) == 100)
+ah[link], vendor[id] = 314, 3.5
+assert(ns.AuctionPrice(id, link) == 314 and ns.ReagentPrice(id) == 3.5)
+ah[link], vendor[id] = nil, nil
+assert(not ns.AuctionPrice(id, link))
+
+local sword = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r"
+local tsm = {
+    DBMinBuyout = { ["i:2841"] = 60, ["i:2847"] = 1100, ["i:2847::i32"] = 1200 },
+    vendorBuy = { ["i:2841"] = 80 },
+}
+TSM_API = {
+    GetCustomPriceValue = function(source, item)
+        tsmReads = tsmReads + 1
+        local price = tsm[source][item]
+        if not price then return nil, "No price" end
+        return price
+    end,
+    ToItemString = function(value)
+        if value == link then return "i:2841" end
+        if value == sword then return "i:2847::i32" end
+    end,
+}
+assert(ns.HasAuctionator() and ns.HasTSM())
+assert(ns.ReagentPrice(id) == 100 and tsmReads == 0)
+assert(ns.AuctionPrice(id) == 100 and tsmReads == 0)
+assert(ns.AuctionPrice(id, link) == 60 and tsmReads == 1)
+ah[id], vendor[id] = nil, 75
+assert(ns.ReagentPrice(id) == 75 and tsmReads == 1)
+assert(ns.AuctionPrice(id) == 60 and tsmReads == 2)
+vendor[id] = nil
+assert(ns.ReagentPrice(id) == 60 and tsmReads == 4)
+ah[2840] = 220
+assert(ns.ReagentPrice(2840) == 220 and tsmReads == 4)
+assert(ns.AuctionPrice(2847, sword) == 1200 and ns.AuctionPrice(2847) == 1100)
+assert(not ns.AuctionPrice(id, sword))
+ns.batches = { [id] = { complete = true, cost = 75 } }
+assert(ns.GetQuote(id).profit == -18)
+ah[id] = 100
+assert(ns.GetQuote(id).profit == 20)
+
+LastCraftCostSettings = { priority = "TradeSkillMaster" }
+assert(ns.GetQuote(id).profit == -18 and ns.batches[id].cost == 75)
+auctionReads, tsmReads = 0, 0
+ah[id], vendor[id] = 100, 10
+assert(ns.AuctionPrice(id) == 60 and tsmReads == 1)
+assert(ns.ReagentPrice(id) == 60 and tsmReads == 3 and auctionReads == 0)
+tsm.DBMinBuyout["i:2841"] = nil
+assert(ns.ReagentPrice(id) == 80 and auctionReads == 0)
+assert(ns.AuctionPrice(id) == 100 and auctionReads == 1)
+tsm.vendorBuy["i:2841"] = nil
+assert(ns.ReagentPrice(id) == 10 and auctionReads == 3)
+
+local secret, inaccessible = {}, {}
+function issecretvalue(value) return value == secret end
+function canaccessvalue(value) return value ~= inaccessible end
+for _, invalid in ipairs({ 0, -1, "12", 0 / 0, math.huge, secret, inaccessible }) do
+    tsm.DBMinBuyout["i:2841"], tsm.vendorBuy["i:2841"] = invalid, invalid
+    assert(ns.ReagentPrice(id) == 10 and ns.AuctionPrice(id) == 100)
+    assert(not ns.AuctionPrice(invalid) and not ns.ReagentPrice(invalid))
+end
+local getPrice = TSM_API.GetCustomPriceValue
+TSM_API.GetCustomPriceValue = function(source)
+    if source == "DBMinBuyout" then error("Price data unavailable") end
+    return 39
+end
+assert(ns.ReagentPrice(id) == 39 and ns.AuctionPrice(id) == 100)
+TSM_API.GetCustomPriceValue = getPrice
+LastCraftCostSettings.priority = "Auctionator"
+tsm.DBMinBuyout["i:2841"], tsm.vendorBuy["i:2841"] = 300, 200
+api.GetAuctionPriceByItemID = function() error("Database unavailable") end
+assert(ns.ReagentPrice(id) == 10 and ns.AuctionPrice(id) == 300)
+vendor[id] = secret
+assert(ns.ReagentPrice(id) == 200)
+
+Auctionator = nil
+assert(ns.HasPrices() and not ns.HasAuctionator() and ns.HasTSM())
+assert(ns.MarketKey() == "3:PvP Alliance")
+assert(ns.AuctionPrice(id) == 300 and ns.ReagentPrice(id) == 200)
+assert(not ns.AuctionPrice(2840) and not ns.ReagentPrice(2840))
+TSM_API, Auctionator = {}, { API = { v1 = {} } }
+assert(not ns.HasPrices() and not ns.AuctionPrice(id) and not ns.ReagentPrice(id))

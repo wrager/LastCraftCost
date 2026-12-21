@@ -52,7 +52,7 @@ emit("status", bronze.id, false, nil, 0)
 assert(not mark(b))
 emit("status", bronze.id, true, 240, 4)
 assert(mark(b) == "-")
-ns.CraftEvents.AUCTION_HOUSE_CLOSED()
+ns.ResetScanPrices()
 listing:UpdateTable()
 assert(mark(b) == "+")
 listing.shown = false
@@ -79,3 +79,17 @@ Auctionator.API.v1.GetAuctionPriceByItemID = function(_, id) assert(id == 2841) 
 a.rowData = { id = 99, itemKey = { itemID = 2841 } }
 listing:UpdateTable()
 assert(mark(a) == "-")
+
+LastCraftCostSettings = { priority = "TradeSkillMaster" }
+TSM_API = { GetCustomPriceValue = function() return 314 end }
+prices[bronze.itemLink] = 240
+a.rowData, b.rowData = bronze, secondLot
+emit("start")
+assert(mark(a) == "+" and mark(b) == "+")
+emit("status", bronze.id, true, 240, 1)
+assert(mark(a) == "-" and mark(b) == "+")
+emit("status", secondLot.id, false, nil, 0)
+assert(mark(a) == "-" and not mark(b))
+assert(ns.GetQuote(2841).profit == 50 and bronze.price == 314)
+emit("start")
+assert(mark(a) == "+" and mark(b) == "+")
