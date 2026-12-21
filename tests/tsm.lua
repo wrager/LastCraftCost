@@ -253,6 +253,34 @@ ns.WatchTSM()
 tick()
 assert(mark(owned) == "+" and mark(twin) == "+", "Opening the auction house must discard old cancellations")
 secondLot.buyoutAmount, firstPrice.text = 350, "3s 50c"
+local function overlapCancels()
+    open = false
+    tick()
+    C_AuctionHouse.CancelAuction(firstLot.auctionID)
+    now = now + 1
+    C_AuctionHouse.CancelAuction(secondLot.auctionID)
+    open = true
+    tick()
+    assert(not mark(owned) and not mark(twin))
+end
+overlapCancels()
+now = now + 4
+tick()
+assert(not mark(owned) and mark(twin) == "+", "The first timeout must run while the second request is pending")
+now = now + 1
+tick()
+assert(mark(owned) == "+" and mark(twin) == "+", "Both active lots must recover after switching back to TSM")
+overlapCancels()
+ns.TSMAuctionCancelled(0)
+ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
+assert(not mark(owned) and not mark(twin), "Replies without an ID cannot identify one of two requests")
+ns.TSMAuctionCancelled(firstLot.auctionID)
+now = now + 5
+tick()
+assert(mark(owned) == "+" and not mark(twin), "Only the unconfirmed cancellation may time out")
+ns.CloseTSM()
+ns.WatchTSM()
+tick()
 C_AuctionHouse.CancelAuction(firstLot.auctionID)
 assert(mark(owned) == "+" and not mark(twin))
 now = now + 5

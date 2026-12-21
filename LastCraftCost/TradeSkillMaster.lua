@@ -34,8 +34,8 @@ local function auctionWindow()
     end
 end
 
-local cancelling = {}
-local cancelHooked, pendingCancel, cancelDeadline
+local cancelDeadlines, cancelled = {}, {}
+local cancelHooked
 local watchedRows = setmetatable({}, { __mode = "k" })
 
 local function watchRow(row)
@@ -45,41 +45,46 @@ local function watchRow(row)
     row:HookScript("OnHide", function(hidden) ns.ShowMarker(hidden, nil, true) end)
 end
 
-local function cancelFailed()
-    cancelling[pendingCancel] = nil
-    pendingCancel = nil
-    inventory = nil
+local function expireCancels()
+    if not next(cancelDeadlines) then return end
+    local now = GetTime()
+    for id, deadline in pairs(cancelDeadlines) do
+        if now >= deadline then
+            cancelDeadlines[id] = nil
+            inventory = nil
+        end
+    end
 end
 
-local function expireCancel()
-    if pendingCancel and GetTime() >= cancelDeadline then cancelFailed() end
+local function onlyPendingCancel()
+    local id = next(cancelDeadlines)
+    if id and not next(cancelDeadlines, id) then return id end
 end
 
 local function cancelStarted(auctionID)
     auctionID = ns.Readable(auctionID)
     if not ticker or type(auctionID) ~= "number" or auctionID <= 0 then return end
-    expireCancel()
-    pendingCancel = auctionID
-    -- TSM's AuctionHouseWrapper rechecks active listings after a five-second timeout.
-    cancelDeadline = GetTime() + 5
-    cancelling[auctionID] = true
+    -- Auctionator can request another cancellation before TSM's five-second timeout.
+    cancelDeadlines[auctionID] = GetTime() + 5
     ns.RefreshTSM()
 end
 
 function ns.TSMCancelError(_, message)
-    if not pendingCancel then return end
+    local id = onlyPendingCancel()
+    if not id then return end
     message = ns.Readable(message)
     if message and (message == ERR_ITEM_NOT_FOUND or message == ERR_NOT_ENOUGH_MONEY or message == ERR_AUCTION_DATABASE_ERROR) then
-        cancelFailed()
+        cancelDeadlines[id] = nil
         ns.RefreshTSM()
     end
 end
 
 function ns.TSMAuctionCancelled(auctionID)
     auctionID = ns.Readable(auctionID)
-    -- Acknowledgements can pass zero. Suppress the marker until the owned list drops the auction.
-    if pendingCancel and (auctionID == 0 or auctionID == pendingCancel) then
-        pendingCancel = nil
+    if auctionID == 0 then auctionID = onlyPendingCancel() end
+    if cancelDeadlines[auctionID] then
+        cancelDeadlines[auctionID] = nil
+        cancelled[auctionID] = true
         ns.RefreshTSM()
     end
 end
@@ -87,7 +92,7 @@ end
 local function rememberAuction(items, id, info)
     id = ns.ItemID(id)
     local auctionID = ns.Readable(info.auctionID)
-    if not id or not cancelling[auctionID] then return end
+    if not id or not (cancelDeadlines[auctionID] or cancelled[auctionID]) then return end
     local auctions = items.listings[id] or {}
     auctions[#auctions + 1] = info
     items.listings[id] = auctions
@@ -385,7 +390,7 @@ local function showSale(root, id, buyout, quantity)
 end
 
 local function update()
-    expireCancel()
+    expireCancels()
     local root = auctionWindow()
     if not root then
         if window then
@@ -428,6 +433,6 @@ function ns.CloseTSM()
     if ticker then ticker:Cancel() end
     if panel then panel:Hide() end
     clearPrevious({})
-    cancelling, pendingCancel, cancelDeadline = {}, nil, nil
+    cancelDeadlines, cancelled = {}, {}
     ticker, inventory, window = nil, nil, nil
 end
