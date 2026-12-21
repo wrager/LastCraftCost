@@ -65,7 +65,7 @@ local names = {
     [eagle] = "Wild Leather Vest of the Eagle",
 }
 Enum = { ItemClass = { Armor = 4 }, TooltipDataType = { Item = 0 }, BagIndex = { Backpack = 0 } }
-Auctionator.Utilities = { SuffixesToLabel = { ["of the Bear"] = 7, ["of the Eagle"] = 5 } }
+Auctionator.Utilities = {}
 loadInstalled("Auctionator/Source/Utilities/DBKeyFromLink.lua")
 loadInstalled("Auctionator/Source_ModernAH/Utilities/IsEquipment.lua")
 function strsplit(delimiter, text)
@@ -74,20 +74,32 @@ function strsplit(delimiter, text)
 end
 C_Item = {
     GetItemInfoInstant = function() return 8211, nil, nil, nil, nil, Enum.ItemClass.Armor end,
-    GetItemNameByID = function(key) return names[key] end,
+    GetItemNameByID = function(key)
+        if names[key] then return names[key] end
+        local bonus = tonumber(key:match("::1:1:(%d+):"))
+        local utilities = Auctionator.Utilities
+        return "Sample " .. utilities.SuffixLabels[utilities.SuffixBonusIDs[bonus]]
+    end,
 }
-local loaded = false
+local loaded, loadSuffixes = false
 Item = {}
+function Item:CreateFromItemID(id)
+    names[id] = "Sample"
+    return { ContinueOnItemLoad = function(_, callback) loadSuffixes = callback end }
+end
 function Item:CreateFromItemLink() return self end
 function Item:IsItemEmpty() return false end
 function Item:ContinueOnItemLoad(callback)
     if loaded then callback() end
 end
+loadInstalled("Auctionator/Data_Forever/Suffixes.lua")
 db:SetPrice("8211", 900)
 db:SetPrice("gr:8211:7", 1200)
 ns.batches[8211] = { cost = 1000, complete = true }
 assert(ns.GetQuote(8211, bear).profit == -145)
 loaded = true
+assert(ns.GetQuote(8211, bear).profit == -145, "The vest loaded before Auctionator's suffixes")
+loadSuffixes()
 assert(ns.GetQuote(8211, bear).profit == 140)
 assert(ns.GetQuote(8211, eagle).profit == -145)
 

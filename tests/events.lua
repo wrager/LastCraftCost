@@ -57,6 +57,7 @@ Auctionator = { State = { CurrentRealm = "Alpha Alliance" }, API = { v1 = {
         return price
     end,
 } } }
+Auctionator.Utilities = { SuffixesToLabel = { ["of the Bear"] = 7 }, SuffixesExtraChecks = {} }
 loadEvents(addonName, ns)
 assert(events.ADDON_LOADED and not ns.RefreshBags and not ns.AttachBags)
 assert(not events.TRADE_SKILL_ITEM_CRAFTED_RESULT and not events.CHAT_MSG_LOOT)
@@ -159,3 +160,44 @@ fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 tick()
 assert(tooltip.profit == 140 and marker == "+" and sellingMarker == "+")
+
+local function loadSuffixes(beforeEvent)
+    local utilities = { SuffixesToLabel = {}, SuffixesExtraChecks = {} }
+    Auctionator.Utilities = utilities
+    local redraws = 0
+    function Auctionator.API.v1.GetAuctionPriceByItemLink(_, link)
+        assert(link == vest)
+        return (utilities.SuffixesToLabel["of the Bear"] or utilities.SuffixesExtraChecks[1]) and 1200 or 900
+    end
+    function ns.RefreshSelling()
+        redraws = redraws + 1
+        sellingMarker = ns.GetQuote(8211, vest).mark
+    end
+    events, onEvent, onPrice, sellingReady = {}, nil, nil, false
+    loadEvents(addonName, ns)
+    fire("PLAYER_LOGIN")
+    fire("PLAYER_ENTERING_WORLD")
+    tick()
+    assert(tooltip.profit == -145 and marker == "-" and sellingMarker == "-")
+    for id = 9001, 9020 do fire("ITEM_DATA_LOAD_RESULT", id, true) end
+    if #queue > 0 then tick() end
+    assert(redraws == 1, "Unrelated item loads must not redraw the auction lists")
+    fire("ITEM_DATA_LOAD_RESULT", 9021, true)
+    fire("ITEM_DATA_LOAD_RESULT", 8211, true)
+    tick()
+    assert(redraws == 2, "A deferred suffix check must not swallow the vest's own load event")
+
+    if beforeEvent then utilities.SuffixesToLabel["of the Bear"] = 7 end
+    fire("ITEM_DATA_LOAD_RESULT", 10259, true)
+    if not beforeEvent then utilities.SuffixesExtraChecks[1] = 12722 end
+    fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+    assert(tooltip.profit == 140)
+    if #queue > 0 then tick() end
+    assert(marker == "+" and sellingMarker == "+" and redraws == 3,
+        "Markers missed the loaded vest's variant price after Auctionator learned its suffix")
+    fire("ITEM_DATA_LOAD_RESULT", 10259, true)
+    fire("ITEM_DATA_LOAD_RESULT", 9021, true)
+    assert(#queue == 0, "Stop checking after Auctionator has its suffixes")
+end
+loadSuffixes(true)
+loadSuffixes(false)

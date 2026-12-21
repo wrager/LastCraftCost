@@ -28,6 +28,7 @@ for (const code of locales) {
 assert.match(toc, /^## Category-ruRU: Лоты$/m);
 
 const auctionatorFiles = [
+  "Auctionator/Data_Forever/Suffixes.lua",
   "Auctionator/Source/API/Internal.lua",
   "Auctionator/Source/API/v1/GetAuctionPrice.lua",
   "Auctionator/Source/API/v1/GetVendorPrice.lua",

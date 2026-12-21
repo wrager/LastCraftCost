@@ -1,9 +1,16 @@
 local addonName, ns = ...
 local frame = CreateFrame("Frame")
 local queued, loggedIn, inWorld, active, watchingAuctionator
+local pendingSuffixes
 
 local function refresh()
-    queued = false
+    local checkOnly = queued == "suffixes"
+    queued = nil
+    if pendingSuffixes and (next(pendingSuffixes.SuffixesToLabel) or next(pendingSuffixes.SuffixesExtraChecks)) then
+        pendingSuffixes = nil
+    elseif checkOnly then
+        return
+    end
     ns.RefreshTooltips()
     if watchingAuctionator then ns.RefreshSelling() end
     ns.RefreshBlizzard()
@@ -11,9 +18,9 @@ local function refresh()
 end
 
 function ns.ScheduleRefresh()
-    if not active or queued then return end
-    queued = true
-    C_Timer.After(0, refresh)
+    if not active then return end
+    if not queued then C_Timer.After(0, refresh) end
+    queued = "refresh"
 end
 
 local events = ns.CraftEvents
@@ -29,6 +36,10 @@ local function connect()
     end
     if not watchingAuctionator and ns.HasAuctionator() then
         watchingAuctionator = true
+        local utilities = Auctionator.Utilities
+        if utilities and utilities.SuffixesToLabel and utilities.SuffixesExtraChecks then
+            pendingSuffixes = utilities
+        end
         ns.WatchSelling()
         local register = Auctionator.API.v1.RegisterForDBUpdate
         if register then register(addonName, ns.ScheduleRefresh) end
@@ -63,7 +74,15 @@ function events.MODIFIER_STATE_CHANGED(key)
 end
 
 function events.ITEM_DATA_LOAD_RESULT(itemID, success)
-    if ns.Readable(success) and ns.CostAndThreshold(itemID) then ns.ScheduleRefresh() end
+    if not ns.Readable(success) then return end
+    if ns.CostAndThreshold(itemID) then
+        ns.ScheduleRefresh()
+    elseif pendingSuffixes and not queued then
+        -- Auctionator builds the localized suffix index from a different item.
+        -- Check next frame so its load callback can run after ours.
+        queued = "suffixes"
+        C_Timer.After(0, refresh)
+    end
 end
 
 events.BAG_UPDATE_DELAYED = ns.ScheduleRefresh
