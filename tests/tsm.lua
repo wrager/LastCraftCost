@@ -42,7 +42,7 @@ C_AuctionHouse = {
         checks = checks + 1
         return location.slot ~= rejected
     end,
-    CancelAuction = function(id) assert(id == secondLot.auctionID) end,
+    CancelAuction = function(id) assert(id == firstLot.auctionID or id == secondLot.auctionID) end,
     GetNumOwnedAuctions = function() return 2 end,
     GetOwnedAuctionInfo = function(i)
         if i == 2 then return bothLots and secondLot or { status = 0, itemKey = privateKey } end
@@ -240,10 +240,11 @@ assert(mark(owned) == "+" and mark(twin) == "+", "Failed cancellation must resto
 C_AuctionHouse.CancelAuction(secondLot.auctionID)
 now = now + 4
 ns.RefreshTSM()
+tick()
 assert(not mark(owned) and not mark(twin), "Refreshing early must not end a pending cancellation")
-now = now + 2
-ns.RefreshTSM()
-assert(mark(owned) == "+" and mark(twin) == "+", "Restore active auctions after TSM's cancellation timeout")
+now = now + 1
+tick()
+assert(mark(owned) == "+" and mark(twin) == "+", "The timer must restore active markers without a refresh")
 C_AuctionHouse.CancelAuction(secondLot.auctionID)
 ns.CloseTSM()
 assert(not tick and not mark(owned) and not mark(twin))
@@ -251,12 +252,19 @@ ns.WatchTSM()
 tick()
 assert(mark(owned) == "+" and mark(twin) == "+", "Opening the auction house must discard old cancellations")
 secondLot.buyoutAmount, firstPrice.text = 350, "3s 50c"
+C_AuctionHouse.CancelAuction(firstLot.auctionID)
+assert(mark(owned) == "+" and not mark(twin))
+now = now + 5
 C_AuctionHouse.CancelAuction(secondLot.auctionID)
 tick()
-assert(not mark(owned) and mark(twin) == "+", "Visible buyouts distinguish the auctions even with counts hidden")
+assert(not mark(owned) and mark(twin) == "+", "A new request before the next tick must release the expired lot")
 ns.TSMAuctionCancelled(0)
 tick()
 assert(not mark(owned), "A confirmed cancellation can precede the owned list update")
+now = now + 6
+tick()
+ns.RefreshTSM()
+assert(not mark(owned) and mark(twin) == "+", "A confirmed cancellation must not time out")
 bothLots, firstPrice.text = false, "3s 14c"
 twin:Hide()
 ns.RefreshTSM()

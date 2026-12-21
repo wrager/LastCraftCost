@@ -45,19 +45,25 @@ local function watchRow(row)
     row:HookScript("OnHide", function(hidden) ns.ShowMarker(hidden, nil, true) end)
 end
 
+local function cancelFailed()
+    cancelling[pendingCancel] = nil
+    pendingCancel = nil
+    inventory = nil
+end
+
+local function expireCancel()
+    if pendingCancel and GetTime() >= cancelDeadline then cancelFailed() end
+end
+
 local function cancelStarted(auctionID)
     auctionID = ns.Readable(auctionID)
     if not ticker or type(auctionID) ~= "number" or auctionID <= 0 then return end
+    expireCancel()
     pendingCancel = auctionID
     -- TSM's AuctionHouseWrapper rechecks active listings after a five-second timeout.
     cancelDeadline = GetTime() + 5
     cancelling[auctionID] = true
     ns.RefreshTSM()
-end
-
-local function cancelFailed()
-    cancelling[pendingCancel] = nil
-    pendingCancel = nil
 end
 
 function ns.TSMCancelError(_, message)
@@ -82,10 +88,6 @@ local function rememberAuction(items, id, info)
     id = ns.ItemID(id)
     local auctionID = ns.Readable(info.auctionID)
     if not id or not cancelling[auctionID] then return end
-    if auctionID == pendingCancel and GetTime() >= cancelDeadline then
-        cancelFailed()
-        return
-    end
     local auctions = items.listings[id] or {}
     auctions[#auctions + 1] = info
     items.listings[id] = auctions
@@ -382,6 +384,7 @@ local function showSale(root, id, buyout, quantity)
 end
 
 local function update()
+    expireCancel()
     local root = auctionWindow()
     if not root then
         if window then
