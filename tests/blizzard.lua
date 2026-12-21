@@ -136,30 +136,34 @@ local auctions = {
 }
 house.AuctionsFrame = auctions
 house.ItemSellList, house.CommoditiesSellList = listing(other), listing(mine)
-local all, goods = auctions.AllAuctionsList.ScrollBox, house.CommoditiesSellList.ScrollBox
+local all = auctions.AllAuctionsList.ScrollBox
 all.ready = false
 ns.RefreshBlizzard()
 all.ready = true
 all.refresh()
-assert(all.row.mark == "=" and goods.row.mark == "=")
-assert(auctions.ItemList.ScrollBox.row.mark == "-" and not auctions.CommoditiesList.ScrollBox.row.mark)
-assert(not auctions.BidsList.ScrollBox.refresh and not house.ItemSellList.ScrollBox.row.mark)
-goods.release(goods.row, 1)
-assert(not goods.row.mark)
-for _, data in ipairs({ other, mixed, mine, alt, mine, other }) do
-    goods.row.data = data
-    goods.refresh()
-    assert(goods.row.mark == (data == mine and "=" or nil))
+assert(all.row.mark == "=")
+for _, list in ipairs({ house.ItemSellList, house.CommoditiesSellList, auctions.ItemList,
+    auctions.CommoditiesList, auctions.BidsList }) do
+    local box = list.ScrollBox
+    for _, data in ipairs({ mine, mixed, other, alt, equipment }) do
+        box.row.data = data
+        ns.RefreshBlizzard()
+        assert(not box.row.mark, "Only the dedicated list of owned auctions can show markers")
+    end
 end
-auctions.ItemList:SetVisible(false)
-assert(not auctions.ItemList.ScrollBox.row.mark, "A hidden list kept its old marker")
+all.release(all.row, 1)
+assert(not all.row.mark)
+all.refresh()
+assert(all.row.mark == "=")
+auctions.AllAuctionsList:SetVisible(false)
+assert(not all.row.mark, "A hidden list kept its old marker")
 auctions.bids = true
-auctions.ItemList:SetVisible(true)
-assert(not auctions.ItemList.ScrollBox.row.mark)
-auctions.ItemList:SetVisible(false)
+auctions.AllAuctionsList:SetVisible(true)
+assert(not all.row.mark)
+auctions.AllAuctionsList:SetVisible(false)
 auctions.bids, market["i:2841"] = false, 314
-auctions.ItemList:SetVisible(true)
-assert(auctions.ItemList.ScrollBox.row.mark == "-", "Restore the marker without a scroll event")
+auctions.AllAuctionsList:SetVisible(true)
+assert(all.row.mark == "+", "Restore the marker without a scroll event")
 ns.RefreshBlizzard()
 assert(all.row.mark == "+" and own.buyoutAmount == 240)
 own.status = Enum.AuctionStatus.Sold

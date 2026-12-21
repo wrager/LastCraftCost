@@ -29,15 +29,10 @@ local function watchSale(form)
     showSale(form)
 end
 
-local function rowQuote(data, ownedList)
+local function auctionQuote(data)
     data = ns.Readable(data)
     if type(data) ~= "table" or (canaccesstable and not canaccesstable(data)) then return end
-    if ownedList then
-        if ns.Readable(data.status) ~= Enum.AuctionStatus.Active then return end
-    elseif not ns.Readable(data.containsOwnerItem) or ns.Readable(data.totalNumberOfOwners) ~= 1 then
-        -- A single price level can combine our auctions with another seller's.
-        return
-    end
+    if ns.Readable(data.status) ~= Enum.AuctionStatus.Active then return end
     local key = ns.Readable(data.itemKey)
     if key and canaccesstable and not canaccesstable(key) then return end
     local id = key and ns.ItemID(key.itemID) or ns.ItemID(data.itemID)
@@ -48,16 +43,16 @@ local function clearMarker(_, row)
     ns.ShowMarker(row, nil, true)
 end
 
-local function watchList(list, auctions)
+local function watchAuctions(auctions)
+    local list = auctions and auctions.AllAuctionsList
     local box = list and list.ScrollBox
     if not box or not box.ForEachFrame or not box.HasView or not box.RegisterCallback then return end
     if not lists[box] then
-        local ownedList = auctions and list == auctions.AllAuctionsList
         local function refresh()
             if not box:HasView() then return end
-            local visible = list:IsVisible() and not (auctions and auctions:IsDisplayingBids())
+            local visible = list:IsVisible() and not auctions:IsDisplayingBids()
             box:ForEachFrame(function(row)
-                local quote = visible and rowQuote(row:GetRowData(), ownedList) or nil
+                local quote = visible and auctionQuote(row:GetRowData()) or nil
                 ns.ShowMarker(row, quote, true)
             end)
         end
@@ -75,12 +70,5 @@ function ns.RefreshBlizzard()
     if not frame then return end
     watchSale(frame.ItemSellFrame)
     watchSale(frame.CommoditiesSellFrame)
-    watchList(frame.ItemSellList)
-    watchList(frame.CommoditiesSellList)
-    local auctions = frame.AuctionsFrame
-    if auctions then
-        watchList(auctions.AllAuctionsList, auctions)
-        watchList(auctions.ItemList, auctions)
-        watchList(auctions.CommoditiesList, auctions)
-    end
+    watchAuctions(frame.AuctionsFrame)
 end

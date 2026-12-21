@@ -1,4 +1,8 @@
 local _, ns = ...
+local offers, offersBox = cancellingTab()
+tab.CurrentPricesListing = offers.ResultsListing
+local offer = offersBox.rows[1]
+offer.rowData = { itemLink = sword.itemLink, itemID = sword.itemID }
 ns.WatchSelling()
 ns.RefreshSelling({})
 AuctionatorSellingTabMixin.OnLoad(tab)
@@ -31,6 +35,13 @@ local function checkColumns()
     assert(cost.point[4] == profit.point[4] and cost.point[5] > profit.point[5])
 end
 local list = assert(first.textures[1], "Missing triangle texture for the indicator")
+for _, owners in ipairs({ 1, 2, 0 }) do
+    offer.rowData.totalNumberOfOwners = math.max(1, owners)
+    offer.rowData.containsOwnerItem = owners > 0
+    tab.CurrentPricesListing:UpdateTable()
+    ns.RefreshSelling()
+    assert(#offer.textures == 0 and #offer.labels == 0, "Leave the public price list unmarked")
+end
 local equal = first.labels[1]
 assert(list.path == "Interface\\Buttons\\UI-SortArrow" and list.width > 0 and list.height > 0)
 local function greenUp()
