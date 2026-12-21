@@ -49,7 +49,11 @@ const localSources = new Map([
   ["tsm-installed", [
     "TradeSkillMaster/App/API.lua",
     "TradeSkillMaster/LibTSMUtil/Source/Format/MoneyFormatter.lua",
+    "TradeSkillMaster/LibTSMTypes/Source/Item/BonusIds.lua",
+    "TradeSkillMaster/LibTSMTypes/Source/Item/ItemString.lua",
     "TradeSkillMaster/LibTSMService/Source/Item/VendorBuy.lua",
+    "TradeSkillMaster/LibTSMService/Source/AuctionDB/AuctionDB.lua",
+    "TradeSkillMaster/LibTSMApp/Source/Config/AuctionDBConfig.lua",
   ]],
 ]);
 
