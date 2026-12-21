@@ -62,6 +62,10 @@ function events.MODIFIER_STATE_CHANGED(key)
     if key == "LSHIFT" or key == "RSHIFT" then ns.RefreshTooltips() end
 end
 
+function events.ITEM_DATA_LOAD_RESULT(itemID, success)
+    if ns.Readable(success) and ns.CostAndThreshold(itemID) then ns.ScheduleRefresh() end
+end
+
 events.BAG_UPDATE_DELAYED = ns.ScheduleRefresh
 function events.AUCTION_HOUSE_SHOW()
     if ns.HasTSM() then ns.WatchTSM() end

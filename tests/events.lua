@@ -127,3 +127,35 @@ assert(events.AUCTION_CANCELED and events.UI_ERROR_MESSAGE)
 fire("AUCTION_CANCELED", 0)
 fire("UI_ERROR_MESSAGE", 1, "Unrelated error")
 assert(#queue == 0)
+
+local vest = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
+local loaded, tooltip, marker, sellingMarker = false
+ns.batches[8211] = { complete = true, cost = 1000 }
+ns.batches[8212] = { complete = false }
+function Auctionator.API.v1.GetAuctionPriceByItemLink(caller, link)
+    assert(caller == addonName and link == vest)
+    return loaded and 1200 or 900
+end
+function ns.RefreshTooltips() tooltip = ns.GetQuote(8211, vest) end
+function ns.RefreshBlizzard() marker = ns.GetQuote(8211, vest).mark end
+function ns.RefreshSelling() sellingMarker = ns.GetQuote(8211, vest).mark end
+fire("BAG_UPDATE_DELAYED")
+tick()
+assert(tooltip.profit == -145 and marker == "-" and sellingMarker == "-")
+loaded = true
+fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+assert(tooltip.profit == 140 and marker == "-" and sellingMarker == "-" and #queue == 0)
+assert(events.ITEM_DATA_LOAD_RESULT, "No item load notification to refresh stale vest markers")
+
+local hidden = {}
+function issecretvalue(value) return value == hidden end
+fire("ITEM_DATA_LOAD_RESULT", 8211, false)
+fire("ITEM_DATA_LOAD_RESULT", 8211, hidden)
+fire("ITEM_DATA_LOAD_RESULT", hidden, true)
+fire("ITEM_DATA_LOAD_RESULT", 8212, true)
+fire("ITEM_DATA_LOAD_RESULT", 8213, true)
+assert(#queue == 0)
+fire("ITEM_DATA_LOAD_RESULT", 8211, true)
+fire("ITEM_DATA_LOAD_RESULT", 8211, true)
+tick()
+assert(tooltip.profit == 140 and marker == "+" and sellingMarker == "+")
