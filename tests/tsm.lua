@@ -482,6 +482,24 @@ links[1], links[2], bound, amount.text = enchantedBear, bear, 1, "1"
 ns.RefreshTSM()
 assert(not panel.hidden and not profit.hidden and profit.text:match("^%+<140>"),
     "A bound enchanted vest must not hide the sellable vest with the same name")
+manual:Hide()
+queue:Show()
+title.text, buyout.text, quantity.text = manualTitle.text, "12s 0c", "1"
+tick()
+local queueProfit = not panel.hidden and not profit.hidden and profit.text:match("^%+<140>")
+editor:Show()
+editTitle.text, input.text, count.text = title.text, "12s 0c", "1"
+tick()
+local editorProfit = not panel.hidden and not profit.hidden and profit.text:match("^%+<140>")
+assert(queueProfit and editorProfit, "A bound variant must not hide profit in the posting queue or its editor")
+input.text = "9s 0c"
+tick()
+assert(not profit.hidden and profit.text:match("^%-<145>") and buyout.text == "12s 0c")
+editor:Hide()
+tick()
+assert(not profit.hidden and profit.text:match("^%+<140>"), "Closing the editor restores the queue price")
+queue:Hide()
+manual:Show()
 amount.text = "2"
 tick()
 assert(not cost.hidden and profit.hidden, "The enchanted vest cannot increase the sellable quantity")

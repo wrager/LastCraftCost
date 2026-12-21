@@ -299,7 +299,7 @@ local function sellableQuantity(item)
     return count
 end
 
-local function manualLimit(item)
+local function singleVariantQuantity(item)
     local count = sellableQuantity(item)
     if not item.alternatives then return count end
     -- TSM can show the same name for different enchants. Only a single sellable variant identifies the offer.
@@ -328,8 +328,8 @@ local function readForm(buyoutRow, label)
                     local id = item.id
                     local quantity = tonumber((readRow(row, text)))
                     if editing and text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" then
-                        if not quantity or quantity > 5000 or quantity > manualLimit(item) then return id end
-                    elseif item.alternatives then
+                        if not quantity or quantity > 5000 or quantity > singleVariantQuantity(item) then return id end
+                    elseif item.alternatives and singleVariantQuantity(item) == 0 then
                         return id
                     end
                     local ok, buyout = pcall(TSM_API.ParseMoneyString, price or "")
