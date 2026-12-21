@@ -8,6 +8,8 @@
 
 All three interfaces leave public offers unmarked. This includes the player's own offers, other sellers' offers and mixed price rows. Blizzard search results, Auctionator's `CurrentPricesListing` and TradeSkillMaster's `AuctionScrollTable` keep their native indicators.
 
+For links without a color prefix, LastCraftCost passes the full item string to the price source. This preserves the variant. Auctionator can return a base price while item data loads. A successful `ITEM_DATA_LOAD_RESULT` for an item with a saved cost refreshes the visible tooltips and markers together.
+
 ## Blizzard
 
 [Blizzard.lua](../LastCraftCost/Blizzard.lua) reads the item, buyout and quantity from the item and commodity forms on the Sell tab. It reads the buyout directly because the form total can include a bid when no buyout is set. Only active rows in the player's Auctions list get markers. The item link supplies the variant when available. Releasing a row or switching to bids clears its marker.
@@ -30,9 +32,11 @@ The price source requests `DBMinBuyout` for the current market and `vendorBuy` f
 
 **Manual quantity.** The bag total by item ID can include bound gear and other variants. LastCraftCost counts matching unbound stacks at valid bag locations accepted by `C_AuctionHouse.IsSellItemValid`. Bag updates invalidate the count. The limit is the smaller of the sellable count and 5000. Exceeding it leaves only the unit cost. The calculation does not depend on the Post button. The queue uses its own displayed quantity. Its editor keeps the stack size locked.
 
-**Item matching.** The bag list, auctioning log and My Auctions use different column sets. Their labels contain names and icons. LastCraftCost matches them to bag and active auction links using `TSM_API.ToItemString` and `GetItemName`. The original link goes to the price source. Unresolved or ambiguous rows stay unmarked. A sale form with several possible variants of one item can still show the shared cost.
+**Item matching.** The bag list, auctioning log and My Auctions use different column sets. Their labels contain names and icons. LastCraftCost matches them to bag and active auction links using `TSM_API.ToItemString` and `GetItemName`. Unresolved or ambiguous rows stay unmarked. If variants of one item share a name, the manual form shows profit only when exactly one variant can be sold from the bags. Otherwise it shows the shared cost.
 
-**Auction status.** Sold rows and rows awaiting cancellation stay clear. LastCraftCost observes the cancellation ID and matches it against owned auctions. TradeSkillMaster does not expose a row's auction ID. With time hidden, LastCraftCost compares the variant, visible quantity, buyout and bid. If several lots still match, all their markers stay hidden until the status is resolved. A failed cancellation or a refresh after the five-second timeout can restore the active marker. A confirmed cancellation stays hidden until the lot leaves the owned list.
+**Auction status.** Sold rows and rows awaiting cancellation stay clear. LastCraftCost observes the cancellation ID and matches it against owned auctions. TradeSkillMaster does not expose a row's auction ID. With time hidden, LastCraftCost compares the variant, visible quantity, buyout and bid. A zero buyout identifies a bid-only lot. A restricted value gives no information. If several lots still match, all their markers stay hidden until the status is resolved.
+
+A failed cancellation restores the active marker. After five seconds without a response, the timer checks active auctions again even if the list has not changed. A confirmed cancellation stays hidden until the lot leaves the owned list.
 
 Releasing a row clears its marker immediately. Closing the auction house stops the timer and clears pending cancellations. Changes to TradeSkillMaster's layout can prevent detection. Check the forms, scrolling and switching back to Blizzard in the game after an update.
 
