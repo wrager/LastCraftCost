@@ -123,3 +123,7 @@ local reset = 0
 function ns.ResetScanPrices() reset = reset + 1 end
 fire("AUCTION_HOUSE_CLOSED")
 assert(reset == 1)
+assert(events.AUCTION_CANCELED and events.UI_ERROR_MESSAGE)
+fire("AUCTION_CANCELED", 0)
+fire("UI_ERROR_MESSAGE", 1, "Unrelated error")
+assert(#queue == 0)

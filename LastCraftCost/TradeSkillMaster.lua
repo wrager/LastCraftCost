@@ -34,10 +34,106 @@ local function auctionWindow()
     end
 end
 
+local cancelling = {}
+local cancelHooked, pendingCancel, cancelDeadline
+local watchedRows = setmetatable({}, { __mode = "k" })
+
+local function watchRow(row)
+    if watchedRows[row] then return end
+    watchedRows[row] = true
+    -- TSM hides pooled rows before reassigning them between timer updates.
+    row:HookScript("OnHide", function(hidden) ns.ShowMarker(hidden, nil, true) end)
+end
+
+local function cancelStarted(auctionID)
+    auctionID = ns.Readable(auctionID)
+    if not ticker or type(auctionID) ~= "number" or auctionID <= 0 then return end
+    pendingCancel = auctionID
+    -- TSM's AuctionHouseWrapper rechecks active listings after a five-second timeout.
+    cancelDeadline = GetTime() + 5
+    cancelling[auctionID] = true
+    ns.RefreshTSM()
+end
+
+local function cancelFailed()
+    cancelling[pendingCancel] = nil
+    pendingCancel = nil
+end
+
+function ns.TSMCancelError(_, message)
+    if not pendingCancel then return end
+    message = ns.Readable(message)
+    if message and (message == ERR_ITEM_NOT_FOUND or message == ERR_NOT_ENOUGH_MONEY or message == ERR_AUCTION_DATABASE_ERROR) then
+        cancelFailed()
+        ns.RefreshTSM()
+    end
+end
+
+function ns.TSMAuctionCancelled(auctionID)
+    auctionID = ns.Readable(auctionID)
+    -- Acknowledgements can pass zero. Suppress the marker until the owned list drops the auction.
+    if pendingCancel and (auctionID == 0 or auctionID == pendingCancel) then
+        pendingCancel = nil
+        ns.RefreshTSM()
+    end
+end
+
+local function rememberAuction(items, id, info)
+    id = ns.ItemID(id)
+    local auctionID = ns.Readable(info.auctionID)
+    if not id or not cancelling[auctionID] then return end
+    if auctionID == pendingCancel and GetTime() >= cancelDeadline then
+        cancelFailed()
+        return
+    end
+    local auctions = items.listings[id] or {}
+    auctions[#auctions + 1] = info
+    items.listings[id] = auctions
+end
+
+local function columnText(row, cell)
+    if not cell or not cell:IsShown() then return end
+    local left = ns.Readable(cell:GetLeft())
+    if not left then return end
+    for _, region in ipairs({ row:GetRegions() }) do
+        local text = textOf(region)
+        local x = text and ns.Readable(region:GetLeft())
+        if x and math.abs(x - left) < 1 then return text end
+    end
+end
+
+local function columnPrice(row, cell)
+    local text = columnText(row, cell)
+    if not text then return end
+    local ok, price = pcall(TSM_API.ParseMoneyString, text)
+    if ok then return ns.Readable(price) end
+end
+
+local function awaitingCancel(id, row, cells)
+    local auctions = inventory.listings[id]
+    if not auctions then return false end
+    -- rowItem already skipped the visible "..." on pending rows.
+    if columnText(row, cells.timeLeft) then return false end
+    -- TSM does not expose a row's auction ID or populate hidden columns.
+    -- Suppress every match if the visible data cannot distinguish identical lots.
+    local quantity = tonumber(columnText(row, cells.stackSize) or "")
+    local buyout = columnPrice(row, cells.buyout)
+    local bid = columnPrice(row, cells.currentBid)
+    for _, info in ipairs(auctions) do
+        local count = ns.Readable(info.quantity)
+        local price = ns.Readable(info.buyoutAmount)
+        local current = ns.Readable(info.bidAmount) or price
+        if (not quantity or not count or quantity == count)
+            and (not buyout or not price or buyout == price)
+            and (not bid or not current or bid == current) then return true end
+    end
+    return false
+end
+
 -- The item cells contain colored names and icons rather than item links.
 -- Resolve only unambiguous names from this character's bags and active auctions.
 local function ownedItems()
-    local items = { names = {}, bags = {}, auctions = {}, pending = {} }
+    local items = { names = {}, bags = {}, auctions = {}, pending = {}, listings = {} }
     local function add(id, source)
         id = ns.ItemID(id)
         if id then
@@ -54,7 +150,10 @@ local function ownedItems()
         local info = ns.Readable(C_AuctionHouse.GetOwnedAuctionInfo(index))
         if info and (not canaccesstable or canaccesstable(info)) and ns.Readable(info.status) == Enum.AuctionStatus.Active then
             local key = ns.Readable(info.itemKey)
-            if key and (not canaccesstable or canaccesstable(key)) then add(key.itemID, items.auctions) end
+            if key and (not canaccesstable or canaccesstable(key)) then
+                add(key.itemID, items.auctions)
+                rememberAuction(items, key.itemID, info)
+            end
         end
     end
     return items
@@ -111,9 +210,11 @@ local function markRows(header, current, quotes)
             for _, row in ipairs({ content:GetChildren() }) do
                 if visible(row) and row.highlightSelected then
                     local id = rowItem(row, mine)
+                    if mine and id and awaitingCancel(id, row, cells) then id = nil end
                     if id and (log or bags and inventory.bags[id] or mine and inventory.auctions[id]) then
                         if quotes[id] == nil then quotes[id] = ns.GetQuote(id) or false end
                         if quotes[id] then
+                            watchRow(row)
                             ns.ShowMarker(row, quotes[id], true)
                             current[row] = true
                         end
@@ -260,6 +361,10 @@ end
 function ns.WatchTSM()
     if ticker or type(TSM_API.IsUIVisible) ~= "function" or type(TSM_API.GetItemName) ~= "function"
         or type(TSM_API.ParseMoneyString) ~= "function" or type(TSM_API.GetBagQuantity) ~= "function" then return end
+    if not cancelHooked and type(C_AuctionHouse.CancelAuction) == "function" then
+        hooksecurefunc(C_AuctionHouse, "CancelAuction", cancelStarted)
+        cancelHooked = true
+    end
     -- Pooled fields replace their scripts on reuse. Observe only while the AH is open.
     ticker = C_Timer.NewTicker(0.15, update)
 end
@@ -268,5 +373,6 @@ function ns.CloseTSM()
     if ticker then ticker:Cancel() end
     if panel then panel:Hide() end
     clearPrevious({})
+    cancelling, pendingCancel, cancelDeadline = {}, nil, nil
     ticker, inventory, window = nil, nil, nil
 end

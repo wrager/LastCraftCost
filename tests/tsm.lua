@@ -15,11 +15,18 @@ C_Container = {
     GetContainerNumSlots = function() return #slots end,
     GetContainerItemID = function(_, i) return slots[i] end,
 }
+local firstLot = { auctionID = 9812244701, itemKey = { itemID = 2841 }, quantity = 6, buyoutAmount = 314 }
+local secondLot = { auctionID = 9812244702, itemKey = firstLot.itemKey, quantity = 4, buyoutAmount = 314, status = 0 }
+local bothLots = false
+local now = 1000
+function GetTime() return now end
 C_AuctionHouse = {
+    CancelAuction = function(id) assert(id == secondLot.auctionID) end,
     GetNumOwnedAuctions = function() return 2 end,
     GetOwnedAuctionInfo = function(i)
-        if i == 2 then return { status = 0, itemKey = privateKey } end
-        return { status = mine and 0 or 1, itemKey = { itemID = 2841 } }
+        if i == 2 then return bothLots and secondLot or { status = 0, itemKey = privateKey } end
+        firstLot.status = mine and 0 or 1
+        return firstLot
     end,
 }
 C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, 1333 end }
@@ -58,6 +65,7 @@ local function frame(parent, kind, value)
     function node:GetChildren() return unpack(self.children) end
     function node:GetRegions() return unpack(self.labels) end
     function node:GetText() return self.text end
+    function node:GetLeft() return self.left end
     function node:GetParent() return parent end
     function node:IsVisible() return not self.hidden and (not parent or parent:IsVisible()) end
     function node:IsShown() return not self.hidden end
@@ -108,7 +116,9 @@ OtherWindow, TSMWindow = frame(), root
 OtherWindow.resizeBtn = true
 label(root, BROWSE)
 local bags, bagItem = listing(root, { item = {}, selected = {}, operation = {}, group = {} })
-local owned = listing(root, { item = {}, currentBid = {}, timeLeft = {}, stackSize = {} })
+local auctionCells = { item = {}, currentBid = frame(), timeLeft = frame(), stackSize = frame(), buyout = frame() }
+auctionCells.stackSize.left, auctionCells.buyout.left, auctionCells.currentBid.left = 260, 300, 410
+local owned = listing(root, auctionCells)
 local log = listing(root, { item = {}, index = {}, info = {}, operation = {}, buyout = {} })
 local others = listing(root, { item = {}, seller = {}, ilvl = {}, buyout = {} })
 local queue = frame(root)
@@ -140,6 +150,88 @@ assert(not mark(owned))
 pending:Hide()
 tick()
 assert(mark(owned) == "+")
+local twin = frame(owned:GetParent(), "Button")
+twin.highlightSelected = true
+frame(twin, "FontString", "|T1333:0|t " .. bronze)
+local firstCount = frame(owned, "FontString", "6")
+local secondCount = frame(twin, "FontString", "4")
+firstCount.left, secondCount.left = 260, 260
+local firstPrice = frame(owned, "FontString", "3s 14c")
+local secondPrice = frame(twin, "FontString", "3s 14c")
+firstPrice.left, secondPrice.left = 300, 300
+auctionCells.timeLeft:Hide()
+bothLots = true
+ns.RefreshTSM()
+assert(mark(owned) == "+" and mark(twin) == "+")
+C_AuctionHouse.CancelAuction(secondLot.auctionID)
+tick()
+assert(mark(owned) == "+" and not mark(twin), "With time hidden clear only the auction being cancelled")
+firstCount.text, secondCount.text = "4", "6"
+tick()
+assert(not mark(owned) and mark(twin) == "+", "Cancellation must follow the auction after sorting")
+auctionCells.stackSize:Hide()
+firstCount:Hide()
+secondCount:Hide()
+tick()
+assert(not mark(owned) and not mark(twin), "Both rows are ambiguous when counts are hidden")
+auctionCells.timeLeft.left, pending.left = 520, 520
+auctionCells.timeLeft:Show()
+pending:Show()
+local timeLeft = frame(twin, "FontString", "2h")
+timeLeft.left = 520
+tick()
+assert(not mark(owned) and mark(twin) == "+", "The visible pending status distinguishes otherwise identical rows")
+auctionCells.timeLeft:Hide()
+pending:Hide()
+timeLeft:Hide()
+secondLot.bidAmount = 301
+local firstBid = frame(owned, "FontString", "3s 1c")
+local secondBid = frame(twin, "FontString", "3s 14c")
+firstBid.left, secondBid.left = 410, 410
+ns.RefreshTSM()
+assert(not mark(owned) and mark(twin) == "+", "A visible bid distinguishes auctions with the same buyout")
+firstBid:Hide()
+secondBid:Hide()
+secondLot.bidAmount = nil
+ERR_AUCTION_DATABASE_ERROR = "Auction database error"
+ns.TSMCancelError(0, "Unrelated error")
+tick()
+assert(not mark(owned) and not mark(twin))
+ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
+tick()
+assert(mark(owned) == "+" and mark(twin) == "+", "Failed cancellation must restore the marker")
+C_AuctionHouse.CancelAuction(secondLot.auctionID)
+now = now + 4
+ns.RefreshTSM()
+assert(not mark(owned) and not mark(twin), "Refreshing early must not end a pending cancellation")
+now = now + 2
+ns.RefreshTSM()
+assert(mark(owned) == "+" and mark(twin) == "+", "Restore active auctions after TSM's cancellation timeout")
+C_AuctionHouse.CancelAuction(secondLot.auctionID)
+ns.CloseTSM()
+assert(not tick and not mark(owned) and not mark(twin))
+ns.WatchTSM()
+tick()
+assert(mark(owned) == "+" and mark(twin) == "+", "Opening the auction house must discard old cancellations")
+secondLot.buyoutAmount, firstPrice.text = 350, "3s 50c"
+C_AuctionHouse.CancelAuction(secondLot.auctionID)
+tick()
+assert(not mark(owned) and mark(twin) == "+", "Visible buyouts distinguish the auctions even with counts hidden")
+ns.TSMAuctionCancelled(0)
+tick()
+assert(not mark(owned), "A confirmed cancellation can precede the owned list update")
+bothLots, firstPrice.text = false, "3s 14c"
+twin:Hide()
+ns.RefreshTSM()
+assert(mark(owned) == "+" and not mark(twin))
+bags:Hide()
+if bags.scripts.OnHide then bags.scripts.OnHide(bags) end
+bags:Show()
+bagItem.text = "|T1333:0|t |cffFFFFFFCopper Bar|r"
+assert(not mark(bags), "A pooled row must lose its marker before the next ticker update")
+bagItem.text = "|T1333:0|t " .. bronze
+tick()
+assert(mark(bags) == "+" and #bags.textures == 1)
 quantity.text, buyout.text = "1", "2s 40c"
 tick()
 assert(profit.text:match("^%-<20>"))
