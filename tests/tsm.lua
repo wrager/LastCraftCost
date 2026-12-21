@@ -3,6 +3,8 @@ local tick, panel
 local open, mine, slots, price = false, true, { 2841 }, 314
 local available = 14
 local links = {}
+local bound, invalid, rejected
+local checks = 0
 MAXIMUM_BID_PRICE = 1000000
 local bronze = "|cffFFFFFFBronze Bar|r"
 local names = { [2841] = "Bronze Bar", [2840] = "Copper Bar", [4000] = "Bronze Bar" }
@@ -15,14 +17,31 @@ NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0
 C_Container = {
     GetContainerNumSlots = function() return #slots end,
     GetContainerItemID = function(_, i) return slots[i] end,
-    GetContainerItemLink = function(_, i) return links[i] end,
+    GetContainerItemLink = function(_, i) return links[i] or "item:" .. slots[i] end,
+    GetContainerItemInfo = function(bag, i)
+        return {
+            itemID = slots[i], hyperlink = C_Container.GetContainerItemLink(bag, i),
+            stackCount = links[i] and 1 or available, isBound = i == bound,
+        }
+    end,
 }
+ItemLocation = { CreateEmpty = function()
+    return {
+        SetBagAndSlot = function(self, bag, slot) assert(bag == 0) self.slot = slot end,
+        IsValid = function(self) return self.slot ~= invalid end,
+    }
+end }
 local firstLot = { auctionID = 9812244701, itemKey = { itemID = 2841 }, quantity = 6, buyoutAmount = 314 }
 local secondLot = { auctionID = 9812244702, itemKey = firstLot.itemKey, quantity = 4, buyoutAmount = 314, status = 0 }
 local bothLots = false
 local now = 1000
 function GetTime() return now end
 C_AuctionHouse = {
+    IsSellItemValid = function(location, showError)
+        assert(showError == false and location:IsValid() and location.slot ~= bound)
+        checks = checks + 1
+        return location.slot ~= rejected
+    end,
     CancelAuction = function(id) assert(id == secondLot.auctionID) end,
     GetNumOwnedAuctions = function() return 2 end,
     GetOwnedAuctionInfo = function(i)
@@ -40,10 +59,7 @@ end }
 TSM_API = {
     IsUIVisible = function(key) assert(key == "AUCTION") return open end,
     GetItemName = function(item) return names[item] or names[tonumber(item:match("^i:(%d+)$"))] end,
-    GetBagQuantity = function(item)
-        assert(item == "i:2841")
-        return available
-    end,
+    GetBagQuantity = function(item) return item == "i:2841" and available or #slots end,
     GetCustomPriceValue = function(source, item)
         assert(source == "DBMinBuyout" and item == "i:2841")
         return price
@@ -259,18 +275,32 @@ editor.hidden = true
 tick()
 assert(not panel.hidden and profit.text:match("^%-<20>"))
 queue.hidden = true
+assert(checks == 0, "Queue prices use the displayed quantity")
 local manual = frame(root)
-label(frame(manual), bronze)
+local manualTitle = label(frame(manual), bronze)
 local amount = field(manual, AUCTION_HOUSE_QUANTITY_LABEL, "14", true)
 local manualPrice = field(frame(manual), AUCTION_HOUSE_BUYOUT_LABEL, "3s 14c", true)
+local post = frame(manual, "Button")
+function post:IsEnabled() return false end
 tick()
 assert(profit.text:match("^%+<704>") and #panel.labels == 4)
+price = nil
+tick()
+assert(not mark(bags) and not profit.hidden and profit.text:match("^%+<704>"), "A manual sale needs no market price")
+for _, value in ipairs({ "", "0", "1.5", "-1" }) do
+    amount.text = value
+    tick()
+    assert(not cost.hidden and profit.hidden and amount.text == value)
+end
 amount.text = "15"
 tick()
 assert(not cost.hidden and profit.hidden, "Manual quantity exceeds bag contents")
 available, amount.text = 6000, "5001"
-tick()
+ns.RefreshTSM()
 assert(not cost.hidden and profit.hidden, "Manual quantity exceeds TSM's limit")
+amount.text = "5000"
+tick()
+assert(not profit.hidden and profit.text:match("^%+<251500>") and not post:IsEnabled())
 amount.text, manualPrice.text = "14", "10000s 1c"
 tick()
 assert(not cost.hidden and profit.hidden, "Buyout exceeds the auction house limit")
@@ -336,9 +366,39 @@ ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
 bagItem.text, ownedItem.text = vestRow(eagleName), vestRow(bearName)
 tick()
 assert(mark(bags) == "-" and not mark(owned), "Another vest in the bags is not an active auction")
+manualTitle.text = "|cffFFFFFF" .. bearName .. "|r"
+manualPrice.text, amount.text = "12s 0c", "2"
+local otherBear = "item:8211::::::519:103:14:1485:::::::::"
+variants[otherBear] = variants[bear]
+links[2], bound = otherBear, 2
+ns.RefreshTSM()
+assert(not panel.hidden and not cost.hidden and profit.hidden, "One of two matching vests is bound")
+amount.text = "1"
+tick()
+assert(not profit.hidden and profit.text:match("^%+<140>") and amount.text == "1")
+amount.text, bound, rejected = "2", nil, 2
+ns.RefreshTSM()
+assert(not cost.hidden and profit.hidden, "The auction house rejected the second vest")
+rejected, invalid = nil, 2
+ns.RefreshTSM()
+assert(not cost.hidden and profit.hidden, "An invalid bag location does not increase the limit")
+invalid = nil
+ns.RefreshTSM()
+assert(not profit.hidden and profit.text:match("^%+<280>"), "Both vests can be sold")
+local before = checks
+tick()
+assert(checks > 0 and checks == before, "Avoid validating the same bag slots on every tick")
+links[2] = eagle
+ns.RefreshTSM()
+assert(not cost.hidden and profit.hidden, "The Eagle vest cannot increase the Bear limit")
+amount.text = "1"
+tick()
+assert(not profit.hidden and profit.text:match("^%+<140>") and manualPrice.text == "12s 0c")
 names[variants[eagle]] = bearName
 ns.RefreshTSM()
 assert(not mark(owned), "Do not guess a variant from a shared display name")
+assert(not panel.hidden and not cost.hidden and profit.hidden)
+manualTitle.text = bronze
 mine, firstLot.itemKey, firstLot.itemLink = false, oldKey, nil
 Auctionator, slots, links = nil, { 2841 }, {}
 bagItem.text, ownedItem.text = "|T1333:0|t " .. bronze, "|T1333:0|t " .. bronze

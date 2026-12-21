@@ -149,11 +149,19 @@ local function ownedItems()
             items.pending[key] = item
         end
         item[source] = true
+        return item
     end
     for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local id = ns.ItemID(C_Container.GetContainerItemID(bag, slot))
-            if id then add(id, C_Container.GetContainerItemLink(bag, slot), "inBags") end
+            local info = ns.Readable(C_Container.GetContainerItemInfo(bag, slot))
+            if info and (not canaccesstable or canaccesstable(info)) then
+                local item = add(info.itemID, info.hyperlink, "inBags")
+                local count = ns.ItemID(info.stackCount)
+                if item and count and ns.Readable(info.isBound) == false and ns.Readable(info.hyperlink) then
+                    item.slots = item.slots or {}
+                    table.insert(item.slots, { bag = bag, slot = slot, count = count })
+                end
+            end
         end
     end
     for index = 1, C_AuctionHouse.GetNumOwnedAuctions() do
@@ -266,6 +274,22 @@ local function readRow(row, label)
     return value, false
 end
 
+local function sellableQuantity(item)
+    -- Bag updates rebuild the inventory. Only validate the selected variant once per inventory.
+    if item.sellable then return item.sellable end
+    if not item.slots then return 0 end
+    local location = ItemLocation:CreateEmpty()
+    local count = 0
+    for _, entry in ipairs(item.slots) do
+        location:SetBagAndSlot(entry.bag, entry.slot)
+        if location:IsValid() and ns.Readable(C_AuctionHouse.IsSellItemValid(location, false)) then
+            count = count + entry.count
+        end
+    end
+    item.sellable = count
+    return count
+end
+
 local function readForm(buyoutRow, label)
     local price, editing = readRow(buyoutRow, label)
     local content = buyoutRow:GetParent()
@@ -281,13 +305,8 @@ local function readForm(buyoutRow, label)
                     local id = item.id
                     if item.ambiguous then return id end
                     local quantity = tonumber((readRow(row, text)))
-                    if editing and quantity then
-                        local limit = 5000
-                        if text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" then
-                            local available = ns.ItemID(TSM_API.GetBagQuantity("i:" .. id))
-                            limit = math.min(limit, available or 0)
-                        end
-                        if quantity > limit then return id end
+                    if editing and quantity and text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" then
+                        if quantity > 5000 or quantity > sellableQuantity(item) then return id end
                     end
                     local ok, buyout = pcall(TSM_API.ParseMoneyString, price or "")
                     buyout = ok and ns.ValidPrice(buyout)
@@ -376,7 +395,7 @@ end
 
 function ns.WatchTSM()
     if ticker or type(TSM_API.IsUIVisible) ~= "function" or type(TSM_API.GetItemName) ~= "function"
-        or type(TSM_API.ParseMoneyString) ~= "function" or type(TSM_API.GetBagQuantity) ~= "function" then return end
+        or type(TSM_API.ParseMoneyString) ~= "function" then return end
     if not cancelHooked and type(C_AuctionHouse.CancelAuction) == "function" then
         hooksecurefunc(C_AuctionHouse, "CancelAuction", cancelStarted)
         cancelHooked = true
