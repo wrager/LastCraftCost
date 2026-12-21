@@ -63,6 +63,8 @@ end
 local function price(id, link, reagent)
     if not ns.ItemID(id) then return end
     if link and (type(link) ~= "string" or tonumber(link:match("item:(%d+)")) ~= id) then return end
+    -- Auctionator accepts item strings and colored links but misses uncolored hyperlinks.
+    if link then link = link:match("^|H(item:[^|]+)|h") or link end
     local first, second = auctionatorPrice, tsmPrice
     if LastCraftCostSettings and LastCraftCostSettings.priority == "TradeSkillMaster" then
         first, second = second, first

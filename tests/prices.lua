@@ -58,7 +58,9 @@ assert(ns.AuctionPrice(id, link) == 314 and ns.ReagentPrice(id) == 3.5)
 ah[link], vendor[id] = nil, nil
 assert(not ns.AuctionPrice(id, link))
 
-local sword = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r"
+local swordItem = "item:2847::::::::32:1490:::::::::"
+local uncolored = "|H" .. swordItem .. "|h[Copper Shortsword]|h"
+local sword = "|cnIQ2:" .. uncolored .. "|r"
 local tsm = {
     DBMinBuyout = { ["i:2841"] = 60, ["i:2847"] = 1100, ["i:2847::i32"] = 1200 },
     vendorBuy = { ["i:2841"] = 80 },
@@ -72,7 +74,7 @@ TSM_API = {
     end,
     ToItemString = function(value)
         if value == link then return "i:2841" end
-        if value == sword then return "i:2847::i32" end
+        if value == sword or value == swordItem then return "i:2847::i32" end
     end,
 }
 assert(ns.HasAuctionator() and ns.HasTSM())
@@ -88,12 +90,17 @@ ah[2840] = 220
 assert(ns.ReagentPrice(2840) == 220 and tsmReads == 4)
 assert(ns.AuctionPrice(2847, sword) == 1200 and ns.AuctionPrice(2847) == 1100)
 assert(not ns.AuctionPrice(id, sword))
+ah[swordItem] = 1300
+local before = tsmReads
+assert(ns.AuctionPrice(2847, uncolored) == 1300 and tsmReads == before)
+assert(not ns.AuctionPrice(id, uncolored))
 ns.batches = { [id] = { complete = true, cost = 75 } }
 assert(ns.GetQuote(id).profit == -18)
 ah[id] = 100
 assert(ns.GetQuote(id).profit == 20)
 
 LastCraftCostSettings = { priority = "TradeSkillMaster" }
+assert(ns.AuctionPrice(2847, uncolored) == 1200)
 assert(ns.GetQuote(id).profit == -18 and ns.batches[id].cost == 75)
 auctionReads, tsmReads = 0, 0
 ah[id], vendor[id] = 100, 10
