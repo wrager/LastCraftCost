@@ -21,11 +21,12 @@
 - [x] Accept prices of any age. A successful craft with an unknown reagent cost hides the previous estimate. Later price updates and priority changes leave recorded costs intact.
 - [x] Copy selected reagents before TradeSkillMaster clears its tables. Price each successful craft separately and discard the selection when a series ends.
 - [x] Request the hovered variant's price and count matching copies for Shift. Keep the saved unit cost by item ID. Omit an uncertain bag total.
-- [x] Preserve the variant in uncolored links. Refresh market markers and Shift when item data loads.
+- [x] Preserve the variant in uncolored links. Refresh market markers and Shift when item data or Auctionator's localized suffixes load.
 - [x] Mark eligible sale items and active auctions in the player's own lists. Keep all public offers unmarked, including the player's own and mixed rows.
 - [x] Limit manual TradeSkillMaster quantities to sellable copies of the selected variant and the form limit. Exclude bound variants with the same name. Keep the cost visible during invalid input.
+- [x] Show cost and profit in the TradeSkillMaster queue and editor for grouped gear with a shared item ID. Keep bound copies out of the match. Mark identifiable posting log entries and leave the cancellation log clear.
 - [x] Clear reused rows and hide pending cancellations even with the time column hidden. Avoid assigning a marker to an ambiguous lot.
-- [x] Distinguish bid-only auctions from lots with a buyout. Restore active markers after five seconds without a cancellation response.
+- [x] Distinguish bid-only auctions from lots with a buyout. Restore active markers after five seconds without a cancellation response, independently for each request.
 - [x] Check TradeSkillMaster pricing with and without current AuctionDB data. Keep vendor prices and manual calculations available independently.
 - [x] Use Auctionator's undercut result for each checked auction even with TradeSkillMaster selected. Hide the marker when the scan finds no buyout.
 - [x] Simulate Auctionator alone, TradeSkillMaster alone, both and neither. Record the results in [CHECKS.md](../CHECKS.md).

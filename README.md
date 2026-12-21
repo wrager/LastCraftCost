@@ -12,6 +12,7 @@ TradeSkillMaster needs AuctionDB data for your market to quote auction prices. W
 - **Item tooltips** show the age and cost of the last craft. Hold Shift for its date, time, crafter, break-even price and estimated auction profit per item, per stack and for matching copies in your bags. Gear uses its own price when available. Only copies with the same traits count toward the bag total.
 - **Market estimates** appear on your sale items and in your own auction list. Green `▲` means profit, red `▼` means loss and gray `=` means break-even. Your entered price affects only the sale form. Public lists of sellers never show these markers, even on your offers.
 - **Auctionator's Cancelling tab** uses the lowest unit buyout found by the undercut scan for each checked auction, even when you prefer TradeSkillMaster.
+- **TradeSkillMaster** can group gear with different stats under one name. The queue and its editor still show the shared cost and profit at your buyout. The posting log shows a market marker only when the variant is clear. The cancellation log stays unmarked.
 
 **Example from tests.** A bronze bar cost 2s 48c to make. Selling 14 bars at 3s 14c each would earn 7s 4c after the 5% fee and material costs.
 
