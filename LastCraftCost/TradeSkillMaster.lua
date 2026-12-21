@@ -1,4 +1,4 @@
-local _, ns = ...
+local addonName, ns = ...
 local ticker, panel, window, inventory
 local marked = {}
 
@@ -35,7 +35,7 @@ local function auctionWindow()
 end
 
 local cancelDeadlines, cancelled = {}, {}
-local cancelHooked
+local cancelHooked, groupsHooked
 local watchedRows = setmetatable({}, { __mode = "k" })
 
 local function watchRow(row)
@@ -140,10 +140,28 @@ local function awaitingCancel(item, row, cells)
     return false
 end
 
+local function postingString(item, groups)
+    local key, base = item.itemString, "i:" .. item.id
+    if key == base or not TSM_API.GetGroupPathByItem or not TSM_API.GetGroupItems then return key end
+    local path = TSM_API.GetGroupPathByItem(key)
+    if not path then return key end
+    local members = groups[path]
+    if not members then
+        members = {}
+        for _, member in ipairs(TSM_API.GetGroupItems(path, false, {})) do
+            members[member] = true
+        end
+        groups[path] = members
+    end
+    -- TSM gives an explicit variant precedence even when its base is in the same group.
+    if members[base] and not members[key] then return base end
+    return key
+end
+
 -- The item cells contain colored names and icons rather than item links.
 -- Resolve only unambiguous names from this character's bags and active auctions.
 local function ownedItems()
-    local items = { names = {}, pending = {}, listings = {} }
+    local items = { names = {}, posting = {}, pending = {}, listings = {} }
     local function add(id, link, source)
         id = ns.ItemID(id)
         if not id then return end
@@ -182,34 +200,78 @@ local function ownedItems()
             end
         end
     end
+    local groups = {}
+    for _, item in pairs(items.pending) do
+        if item.slots or item.atAuction then item.postingString = postingString(item, groups) end
+    end
     return items
+end
+
+local function indexName(index, name, item)
+    local matches = index[name]
+    if matches == nil then
+        index[name] = { item, id = item.id, inBags = item.inBags }
+    elseif matches and matches.id == item.id then
+        table.insert(matches, item)
+        matches.inBags = matches.inBags or item.inBags
+    else
+        index[name] = false
+    end
 end
 
 local function resolveNames()
     for key, item in pairs(inventory.pending) do
-        local name = ns.Readable(TSM_API.GetItemName(item.itemString))
-        if name then
-            inventory.pending[key] = nil
-            local known = inventory.names[name]
-            if known == nil then
-                inventory.names[name] = item
-            elseif known and known.id == item.id then
-                known.alternatives = known.alternatives or {}
-                table.insert(known.alternatives, item)
-                known.inBags = known.inBags or item.inBags
-            else
-                inventory.names[name] = false
+        if not item.name then
+            item.name = ns.Readable(TSM_API.GetItemName(item.itemString))
+            if item.name then indexName(inventory.names, item.name, item) end
+        end
+        if item.postingString then
+            local name = item.name
+            if item.postingString ~= item.itemString then
+                name = ns.Readable(TSM_API.GetItemName(item.postingString))
+            end
+            if name then
+                indexName(inventory.posting, name, item)
+                item.postingString = nil
             end
         end
+        if item.name and not item.postingString then inventory.pending[key] = nil end
     end
 end
 
-local function namedItem(text)
+local function namedItems(text, index)
     local name = text and text:match("|c%x%x%x%x%x%x%x%x(.-)|r")
-    if name then return inventory.names[name] end
+    if name then return index[name] end
 end
 
-local function rowItem(row, mine)
+local function sellableQuantity(item)
+    -- Bag updates rebuild the inventory. Validate each candidate only once per inventory.
+    if item.sellable then return item.sellable end
+    if not item.slots then return 0 end
+    local location = ItemLocation:CreateEmpty()
+    local count = 0
+    for _, entry in ipairs(item.slots) do
+        location:SetBagAndSlot(entry.bag, entry.slot)
+        if ns.Readable(location:IsValid()) and ns.Readable(C_AuctionHouse.IsSellItemValid(location, false)) then
+            count = count + entry.count
+        end
+    end
+    item.sellable = count
+    return count
+end
+
+local function singleVariant(matches, includeAuctions)
+    local result
+    for _, item in ipairs(matches) do
+        if (includeAuctions and item.atAuction) or sellableQuantity(item) > 0 then
+            if result then return end
+            result = item
+        end
+    end
+    return result
+end
+
+local function rowItem(row, mine, log)
     local item
     for _, region in ipairs({ row:GetRegions() }) do
         -- My Auctions shows its left action icon only on sold rows, even with the bid column hidden.
@@ -218,9 +280,15 @@ local function rowItem(row, mine)
         local text = textOf(region)
         if text == "..." then return end
         if text and text:match("^|T%d+:0|t ") then
-            item = namedItem(text)
+            local matches = namedItems(text, mine and inventory.names or inventory.posting)
             local icon = tonumber(text:match("^|T(%d+)"))
-            if item and (item.alternatives or select(5, C_Item.GetItemInfoInstant(item.id)) ~= icon) then return end
+            if not matches or select(5, C_Item.GetItemInfoInstant(matches.id)) ~= icon then return end
+            if #matches == 1 then
+                item = matches[1]
+            elseif not mine then
+                -- The posting log keeps the group name after an item leaves the bags.
+                item = singleVariant(matches, log)
+            end
         end
     end
     return item
@@ -239,7 +307,7 @@ local function markRows(header, current, quotes, posting)
             if not content then return end
             for _, row in ipairs({ content:GetChildren() }) do
                 if visible(row) and row.highlightSelected then
-                    local item = rowItem(row, mine)
+                    local item = rowItem(row, mine, log)
                     if mine and item and awaitingCancel(item, row, cells) then item = nil end
                     if item and (log or bags and item.inBags or mine and item.atAuction) then
                         if quotes[item] == nil then quotes[item] = ns.GetQuote(item.id, item.link) or false end
@@ -255,13 +323,13 @@ local function markRows(header, current, quotes, posting)
     end
 end
 
-local function findProduct(form)
+local function findProduct(form, index)
     for _, group in ipairs({ form:GetChildren() }) do
         if visible(group) then
             for _, child in ipairs({ group:GetChildren() }) do
                 if visible(child) then
-                    local item = namedItem(caption(child))
-                    if item and item.inBags then return item end
+                    local matches = namedItems(caption(child), index)
+                    if matches and matches.inBags then return matches end
                 end
             end
         end
@@ -282,36 +350,6 @@ local function readRow(row, label)
     return value, false
 end
 
-local function sellableQuantity(item)
-    -- Bag updates rebuild the inventory. Validate each candidate only once per inventory.
-    if item.sellable then return item.sellable end
-    if not item.slots then return 0 end
-    local location = ItemLocation:CreateEmpty()
-    local count = 0
-    for _, entry in ipairs(item.slots) do
-        location:SetBagAndSlot(entry.bag, entry.slot)
-        if ns.Readable(location:IsValid()) and ns.Readable(C_AuctionHouse.IsSellItemValid(location, false)) then
-            count = count + entry.count
-        end
-    end
-    item.sellable = count
-    return count
-end
-
-local function singleVariantQuantity(item)
-    local count = sellableQuantity(item)
-    if not item.alternatives then return count end
-    -- TSM can show the same name for different enchants. Only a single sellable variant identifies the offer.
-    for _, other in ipairs(item.alternatives) do
-        local available = sellableQuantity(other)
-        if available > 0 then
-            if count > 0 then return 0 end
-            count = available
-        end
-    end
-    return count
-end
-
 local function findQuantity(buyoutRow, editing)
     local content = buyoutRow:GetParent()
     local quantityRows = editing and content:GetParent() or content
@@ -330,14 +368,14 @@ local function findQuantity(buyoutRow, editing)
 end
 
 local function readForm(state)
-    local item = findProduct(state.form)
-    if not item then return end
-    local id = item.id
+    local manual = state.editing and state.quantityLabel == AUCTION_HOUSE_QUANTITY_LABEL .. ":"
+    local matches = findProduct(state.form, manual and inventory.names or inventory.posting)
+    if not matches then return end
+    local id = matches.id
     local quantity = tonumber((readRow(state.quantityRow, state.quantityLabel)))
-    if state.editing and state.quantityLabel == AUCTION_HOUSE_QUANTITY_LABEL .. ":" then
-        if not quantity or quantity > 5000 or quantity > singleVariantQuantity(item) then return id end
-    elseif item.alternatives and singleVariantQuantity(item) == 0 then
-        return id
+    if manual then
+        local item = singleVariant(matches)
+        if not item or not quantity or quantity > 5000 or quantity > sellableQuantity(item) then return id end
     end
     local ok, buyout = pcall(TSM_API.ParseMoneyString, state.price or "")
     buyout = ok and ns.ValidPrice(buyout)
@@ -435,6 +473,10 @@ function ns.WatchTSM()
     if not cancelHooked and type(C_AuctionHouse.CancelAuction) == "function" then
         hooksecurefunc(C_AuctionHouse, "CancelAuction", cancelStarted)
         cancelHooked = true
+    end
+    if not groupsHooked and type(TSM_API.RegisterGroupItemCallback) == "function" then
+        TSM_API.RegisterGroupItemCallback(addonName, function() inventory = nil end)
+        groupsHooked = true
     end
     -- Pooled fields replace their scripts on reuse. Observe only while the AH is open.
     ticker = C_Timer.NewTicker(0.15, update)

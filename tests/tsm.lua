@@ -138,7 +138,7 @@ local bags, bagItem = listing(root, { item = {}, selected = {}, operation = {}, 
 local auctionCells = { item = {}, currentBid = frame(), timeLeft = frame(), stackSize = frame(), buyout = frame() }
 auctionCells.stackSize.left, auctionCells.buyout.left, auctionCells.currentBid.left = 260, 300, 410
 local owned, ownedItem = listing(root, auctionCells)
-local log = listing(root, { item = {}, index = {}, info = {}, operation = {}, buyout = {} })
+local log, logItem = listing(root, { item = {}, index = {}, info = {}, operation = {}, buyout = {} })
 local publicOffer = listing(root, {
     item = {}, ilvl = {}, qty = {}, timeLeft = {}, seller = {}, itemBuyout = {}, buyout = {},
 })
@@ -558,6 +558,87 @@ slots[2], links[2] = nil, nil
 ns.RefreshTSM()
 assert(not mark(owned) and not profit.hidden and profit.text:match("^%+<140>"),
     "An auction with the same name is not a second sellable bag variant")
+
+do
+    ns.CloseTSM()
+    local base, exact, changed, reads = "i:8211", false, nil, 0
+    function TSM_API.RegisterGroupItemCallback(tag, callback)
+        assert(tag == "LastCraftCost" and not changed)
+        changed = callback
+    end
+    function TSM_API.GetGroupPathByItem(item)
+        if item == variants[bear] or item == variants[eagle] then return "Armor" end
+    end
+    function TSM_API.GetGroupItems(path, nested, result)
+        assert(path == "Armor" and not nested and not next(result))
+        reads = reads + 1
+        result[1] = base
+        if exact then result[2] = variants[bear] end
+        return result
+    end
+    names[variants[eagle]] = eagleName
+    local vest = names[8211]
+    manual:Hide()
+    queue:Show()
+    title.text, buyout.text, quantity.text = "|cffFFFFFF" .. vest .. "|r", "12s 0c", "1"
+    bagItem.text, logItem.text, ownedItem.text = vestRow(vest), vestRow(vest), vestRow(eagleName)
+    mine = false
+    ns.WatchTSM()
+    tick()
+    assert(not panel.hidden and cost.text == "<1000>" and not profit.hidden and profit.text:match("^%+<140>"),
+        "The posting queue can show the base name instead of the sellable vest's name")
+    assert(mark(bags) == "+" and mark(log) == "+", "Use the sellable Bear link for posting")
+    names[8211] = nil
+    ns.RefreshTSM()
+    assert(panel.hidden and not mark(bags))
+    names[8211] = vest
+    tick()
+    assert(not panel.hidden and mark(bags) == "+", "Retry a missing group name without rebuilding the inventory")
+    slots[2], links[2] = 8211, eagle
+    ns.RefreshTSM()
+    assert(not mark(bags) and not mark(log))
+    assert(not panel.hidden and not cost.hidden and not profit.hidden and profit.text:match("^%+<140>"),
+        "Two sellable variants share a cost and a queue price but have different market prices")
+    editor:Show()
+    editTitle.text, input.text, count.text = title.text, "9s 0c", "1"
+    tick()
+    assert(not panel.hidden and not cost.hidden and not profit.hidden and profit.text:match("^%-<145>"))
+    assert(not mark(bags) and not mark(log) and buyout.text == "12s 0c")
+    editor:Hide()
+    slots[2], links[2], mine = nil, nil, true
+    ns.RefreshTSM()
+    assert(mark(bags) == "+" and mark(owned) == "-" and not mark(log),
+        "After posting the Eagle, its grouped log row must not inherit the remaining Bear's price")
+    slots[1], links[1] = nil, nil
+    ns.RefreshTSM()
+    assert(not mark(bags) and mark(owned) == "-" and mark(log) == "-" and panel.hidden,
+        "The posting log can still identify a single active variant after the bags empty")
+    slots, links, mine = { 8211, 8211 }, { bear, eagle }, false
+    bound = 2
+    ns.RefreshTSM()
+    assert(mark(bags) == "+" and mark(log) == "+" and profit.text:match("^%+<140>"))
+    bound, rejected = nil, 2
+    ns.RefreshTSM()
+    assert(mark(bags) == "+", "A rejected variant cannot supply a market price")
+    rejected = nil
+    ns.RefreshTSM()
+    assert(not mark(bags))
+    local previous = reads
+    exact = true
+    changed()
+    tick()
+    assert(mark(bags) == "-" and mark(log) == "-", "Only the Eagle now uses the base name")
+    bagItem.text = vestRow(bearName)
+    tick()
+    assert(mark(bags) == "+" and reads == previous + 1, "Read a shared group once per inventory")
+    slots[3], names[4000] = 4000, vest
+    ns.RefreshTSM()
+    assert(panel.hidden and not mark(log), "A shared name across different item IDs has no shared cost")
+    queue:Hide()
+    manual:Show()
+    ns.CloseTSM()
+    ns.WatchTSM()
+end
 manualTitle.text = bronze
 mine, firstLot.itemKey, firstLot.itemLink = false, oldKey, nil
 Auctionator, slots, links = nil, { 2841 }, {}
