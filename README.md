@@ -6,9 +6,11 @@ Install and enable **Auctionator** or **TradeSkillMaster** in WoW Forever 1.60.1
 
 With both enabled, choose **Settings > AddOns > LastCraftCost > Preferred price source**. Auctionator is the default. LastCraftCost checks the other addon only when the first has no price for that item. Changing this setting keeps your saved costs intact.
 
+TradeSkillMaster needs AuctionDB data for your market to quote auction prices. Without a quote from either addon, you can still see saved costs and try a buyout in the sale form.
+
 - **Selling** in Blizzard, Auctionator or TradeSkillMaster shows your last material cost per item and total profit for the selected quantity. Change the buyout to try another price. You control posting and cancellation.
-- **Item tooltips** show the age and cost of the last craft. Hold Shift for its date, time, crafter, break-even price and estimated auction profit per item, per stack and for all copies in your bags.
-- **Market estimates** appear on your own sale items and auctions. Green `▲` means profit, red `▼` means loss and gray `=` means break-even. Markers stay hidden on other sellers' listings and when data is missing.
+- **Item tooltips** show the age and cost of the last craft. Hold Shift for its date, time, crafter, break-even price and estimated auction profit per item, per stack and for matching copies in your bags. Gear uses its own price when available. Only copies with the same traits count toward the bag total.
+- **Market estimates** appear on your sale items and in your own auction list. Green `▲` means profit, red `▼` means loss and gray `=` means break-even. Your entered price affects only the sale form. Public lists of sellers never show these markers, even on your offers.
 - **Auctionator's Cancelling tab** uses the lowest unit buyout found by the undercut scan for each checked auction, even when you prefer TradeSkillMaster.
 
 **Example from tests.** A bronze bar cost 2s 48c to make. Selling 14 bars at 3s 14c each would earn 7s 4c after the 5% fee and material costs.

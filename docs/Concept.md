@@ -16,6 +16,8 @@ Prices can be any age. LastCraftCost saves the resulting cost per item and keeps
 
 ## Recording a craft
 
+When a craft starts, LastCraftCost copies the slot, item ID and quantity of each selected reagent. TradeSkillMaster can then reuse or clear its tables. The selection lasts through the series until it ends, stops or another recipe starts. Each success uses the prices available at that moment.
+
 1. At each successful craft, add up the cost of the direct reagents, including materials already owned. Do not expand intermediate recipes.
 2. Divide the total by the midpoint of the recipe's output range. Ignore bonus output. Round the result up to a copper.
 3. If the recipe output quantity, required ingredients or any reagent cost is unknown, record the identified item without a cost. This hides the old estimate. Later scans never reprice a craft.
@@ -30,7 +32,13 @@ The tooltip counts full 24-hour periods since the craft. Shift shows the local d
 
 Shift and markers use the auction price of the finished item from the preferred addon or the other source if needed. A missing auction price hides the tooltip profit lines and market markers. [Auctionator's undercut scan](Auctionator.md#auctionator-360) can supply a price for an individual auction.
 
-Shift shows profit per item, then for the hovered stack and all copies in the current character's bags. Only quantities above one get extra lines. Equal quantities share one line. An item link has no physical stack, so only the bag total can follow the unit profit. The bag count excludes equipped items, bank storage and mail.
+The saved cost is shared by item ID on the same market. When available, the item link identifies the variant for a market quote. A source can return a general price. If the link is unavailable, LastCraftCost can request a price by item ID.
+
+Shift shows profit per item, then for the hovered stack and matching copies in the current character's bags. Only quantities above one get extra lines. Equal quantities share one line. An item link has no physical stack, so only the bag total can follow the unit profit. The bag count excludes equipped items, bank storage and mail.
+
+Matching gear has the same suffix, gems, enchantment, bonuses and relevant level and stat modifiers. Two physical copies can have different unique IDs. If a matching item's quantity or equipment variant cannot be determined, Shift omits the bag total.
+
+**Test data.** Each vest cost 1000c. A Bear vest priced at 1200c earns 140c after the fee. Hovering over either of two Bear vests shows 280c for both. An Eagle vest priced at 900c loses 145c and counts separately.
 
 Sale forms use your unit buyout and selected quantity, even without a market price. Clearing either field or setting it to zero hides the profit and leaves the unit cost visible. Editing the buyout leaves market markers unchanged.
 

@@ -19,14 +19,19 @@
 - [x] Separate pricing, market identity and UI integration from cost storage. Keep estimates from 0.2.0 available across addons on the same market. Keep different markets separate.
 - [x] Offer Auctionator by default and TradeSkillMaster as the other choice. Use one source per reagent. Consult the other source only if the preferred one has no price. Store no copies of reagent prices.
 - [x] Accept prices of any age. A successful craft with an unknown reagent cost hides the previous estimate. Later price updates and priority changes leave recorded costs intact.
-- [x] Keep the tooltip and Shift details. Show one marker per eligible item or auction owned by the player. Leave other sellers' offers unmarked.
+- [x] Copy selected reagents before TradeSkillMaster clears its tables. Price each successful craft separately and discard the selection when a series ends.
+- [x] Request the hovered variant's price and count matching copies for Shift. Keep the saved unit cost by item ID. Omit an uncertain bag total.
+- [x] Mark eligible sale items and active auctions in the player's own lists. Keep all public offers unmarked, including the player's own and mixed rows.
+- [x] Limit manual TradeSkillMaster quantities to sellable copies of the selected variant and the form limit. Keep the cost visible during invalid input.
+- [x] Clear reused rows and hide pending cancellations even with the time column hidden. Avoid assigning a marker to an ambiguous lot.
+- [x] Check TradeSkillMaster pricing with and without current AuctionDB data. Keep vendor prices and manual calculations available independently.
 - [x] Use Auctionator's undercut result for each checked auction even with TradeSkillMaster selected. Hide the marker when the scan finds no buyout.
 - [x] Simulate Auctionator alone, TradeSkillMaster alone, both and neither. Record the results in [CHECKS.md](../CHECKS.md).
 
 ### In-game checks for the player
 
 - [ ] Verify both Blizzard sale forms, Auctionator, TradeSkillMaster manual posting and the posting queue in WoW Forever. Check scrolling, tab changes and duplicate displays.
-- [ ] Check the four configurations in game and record the results separately in [CHECKS.md](../CHECKS.md).
+- [ ] Verify crafting, matching equipment, public offers and undercut results. Check the four configurations and record the player's results separately in [CHECKS.md](../CHECKS.md#task-06-in-game-checks-for-the-player).
 
 ## 07. Clean up the repository and set up releases
 

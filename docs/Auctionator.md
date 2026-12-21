@@ -4,29 +4,37 @@
 
 [Prices.lua](../LastCraftCost/Prices.lua) builds the market key from the game region, realm group and faction. With regional unique names it uses the ruleset. Otherwise it uses the first connected realm in alphabetical order or the normalized realm name. This preserves the 0.2.0 keys in `LastCraftCostDB` even without Auctionator. Neutral auctions have no separate key.
 
-[Selling.lua](../LastCraftCost/Selling.lua) shows the saved cost per item and estimates total profit from the form's buyout and quantity. [Quote.lua](../LastCraftCost/Quote.lua) applies the fee once to that total. Markers use the market price per item. They appear on the player's own items and listings only. LastCraftCost never starts a search, edits a price, posts an auction or cancels one.
+[Selling.lua](../LastCraftCost/Selling.lua) shows the saved cost per item and estimates total profit from the form's buyout and quantity. [Quote.lua](../LastCraftCost/Quote.lua) applies the fee once to that total. Markers use the market price per item. LastCraftCost never starts a search, edits a price, posts an auction or cancels one.
+
+All three interfaces leave public offers unmarked. This includes the player's own offers, other sellers' offers and mixed price rows. Blizzard search results, Auctionator's `CurrentPricesListing` and TradeSkillMaster's `AuctionScrollTable` keep their native indicators.
 
 ## Blizzard
 
-[Blizzard.lua](../LastCraftCost/Blizzard.lua) reads the item, buyout and quantity from the item and commodity forms on the Sell tab. It reads the buyout directly because the form total can include a bid when no buyout is set. In the Auctions list, only active auctions get markers. A price row shared with another seller gets no marker.
+[Blizzard.lua](../LastCraftCost/Blizzard.lua) reads the item, buyout and quantity from the item and commodity forms on the Sell tab. It reads the buyout directly because the form total can include a bid when no buyout is set. Only active rows in the player's Auctions list get markers. The item link supplies the variant when available. Releasing a row or switching to bids clears its marker.
 
 ## Auctionator 360
 
 - **Materials.** The price source reads `GetAuctionPriceByItemID` and `GetVendorPriceByItemID`. Vendor coverage depends on previous visits.
 - **Selling list.** Read `itemCount` and request the market price by link. Groups share a marker. `SetItemInfo` clears reused buttons and `UpdateGroupHeights` refreshes them. A price can remain in the database after listings disappear.
 - **Sale form.** Two columns next to Refresh show the last material cost per item and total profit. Use the unit buyout from `Price:GetAmount()` and the exact count from `Quantity:GetNumber()`, including one. Apply the fee once to the full sale. Empty or zero buyout or quantity hides only the profit row. Bids and market prices do not affect the calculation.
-- **Cancelling.** Begin with the preferred source's market estimate. Match `UndercutStatus` to the auction ID in `rowData.id`. The reported minimum unit buyout replaces that auction's estimate even when TradeSkillMaster has priority or nobody undercuts the player. A result without a buyout hides the marker. A new scan or closing the auction house clears scan results.
+- **Cancelling.** Begin with the preferred source's market estimate. Match `UndercutStatus` to the auction ID in `rowData.id`. The reported minimum unit buyout replaces that auction's estimate even when TradeSkillMaster has priority or nobody undercuts the player. A result without a buyout hides the marker. Rows flagged as cancelled stay clear even after a scan. A new scan or closing the auction house clears scan results.
 - **Refresh.** Scan callbacks and a hook on `Database:SetPrice` catch late price updates.
 
 **Test data.** A bronze bar costs 248c to make. TradeSkillMaster quotes 314c, so two auctions for that bar both show a profit. Auctionator finds a minimum of 240c for the first auction. Only its marker changes to a loss. A scan result without a buyout for the second auction clears its marker.
 
 ## TradeSkillMaster
 
-The price source requests `DBMinBuyout` for the current market and `vendorBuy` for reagents through `TSM_API.GetCustomPriceValue`. It skips the alternate market. TradeSkillMaster can round the vendor price per unit when a vendor sells bundles.
+The price source requests `DBMinBuyout` for the current market and `vendorBuy` for reagents through `TSM_API.GetCustomPriceValue`. It skips the alternate market. The core addon alone does not guarantee AuctionDB data. Vendor prices can still be available without auction data. TradeSkillMaster can round the vendor price per unit when a vendor sells bundles. Pricing works independently of auction window support.
 
 [TradeSkillMaster.lua](../LastCraftCost/TradeSkillMaster.lua) uses `TSM_API.IsUIVisible` to detect the auction window. The public API does not expose the selected sale. While the window is visible, LastCraftCost reads the labels and fields used by 4.15.14. The open editor takes precedence over the posting queue. The calculation uses the unit buyout and quantity, including edits before saving. TradeSkillMaster's recipe calculations and posting rules stay in place.
 
-The bag list, auctioning log and My Auctions use different column sets. LastCraftCost checks those columns and matches visible names to the player's bags and active auctions. Unresolved or ambiguous names get no estimate. Sold and pending auction rows get no marker. Changing the layout or hiding identifying columns can prevent detection. Check the forms, scrolling and switching back to Blizzard in the game after a TradeSkillMaster update.
+**Manual quantity.** The bag total by item ID can include bound gear and other variants. LastCraftCost counts matching unbound stacks at valid bag locations accepted by `C_AuctionHouse.IsSellItemValid`. Bag updates invalidate the count. The limit is the smaller of the sellable count and 5000. Exceeding it leaves only the unit cost. The calculation does not depend on the Post button. The queue uses its own displayed quantity. Its editor keeps the stack size locked.
+
+**Item matching.** The bag list, auctioning log and My Auctions use different column sets. Their labels contain names and icons. LastCraftCost matches them to bag and active auction links using `TSM_API.ToItemString` and `GetItemName`. The original link goes to the price source. Unresolved or ambiguous rows stay unmarked. A sale form with several possible variants of one item can still show the shared cost.
+
+**Auction status.** Sold rows and rows awaiting cancellation stay clear. LastCraftCost observes the cancellation ID and matches it against owned auctions. TradeSkillMaster does not expose a row's auction ID. With time hidden, LastCraftCost compares the variant, visible quantity, buyout and bid. If several lots still match, all their markers stay hidden until the status is resolved. A failed cancellation or a refresh after the five-second timeout can restore the active marker. A confirmed cancellation stays hidden until the lot leaves the owned list.
+
+Releasing a row clears its marker immediately. Closing the auction house stops the timer and clears pending cancellations. Changes to TradeSkillMaster's layout can prevent detection. Check the forms, scrolling and switching back to Blizzard in the game after an update.
 
 [Checks](../CHECKS.md) | [Cost per item](Concept.md)
 

@@ -9,16 +9,22 @@ WoW Forever 1.60.1.71542, interface 16001, Auctionator 360 and TradeSkillMaster 
 
 ## Task 06 in-game checks for the player
 
-These checks are open. Use the same character and market for the four configurations. **Do not press Enter in a sale form or click a cancellation row.** No posting or cancellation is needed.
+These checks are open. Use the same character and market for all four configurations. **Do not press Enter in a sale form, post an auction or click a cancellation row.** Use existing listings. Leave a check open if its conditions are unavailable.
 
-- [ ] **Auctionator only.** Check an estimate saved by 0.2.0. Compare Blizzard's Sell tab and Auctionator's Selling tab. Try both a commodity and a piece of equipment. Check that an empty buyout leaves only the cost even with a bid.
-- [ ] **TradeSkillMaster only.** Confirm the old estimate is still visible. Check manual posting and the posting queue. Change the unit buyout and quantity in the editor before saving. Switch to Blizzard with WOW UI. Expect the same total for the same item, quantity and unit buyout. Check that returning to TradeSkillMaster restores a single display.
-- [ ] **Both.** Check the default Auctionator priority, then select TradeSkillMaster in LastCraftCost settings. Compare Shift and markers with the selected source. The saved cost stays the same. Check that an Auctionator undercut scan replaces only the checked auctions' markers, including a missing buyout.
-- [ ] **Neither.** Confirm that crafting, tooltips, markers and sale forms show no LastCraftCost activity. Re-enable either source. The previous estimate should still be available, even after a craft while both sources were off.
-- [ ] Scroll the sale lists, posting log and owned auctions. Check that sold, pending and other sellers' offers stay clear. Watch for duplicate or misplaced markers after scrolling, switching tabs and reopening the auction house.
-- [ ] Check the preferred source and its help text in the client language. Verify the saved preference after a restart.
+- [ ] **Auctionator only.** Check a cost saved by 0.2.0. Enter the same quantity and unit buyout in Blizzard Sell and Auctionator Selling. Expect identical profit.
+- [ ] **TradeSkillMaster only.** Switch to Blizzard with WOW UI. Check the same cost and profit. A market estimate requires AuctionDB data for this market. With no quote, expect the cost and manual sale result to remain available.
+- [ ] **Both.** Check the translated setting and help text. Auctionator is the default. Switch to TradeSkillMaster for an item with two different quotes. Shift and markers should follow the preference. The cost should stay fixed. Check the choice after restarting.
+- [ ] **Neither.** Expect no LastCraftCost activity, even during a craft. Re-enable one source and check the previous cost.
+- [ ] **Crafting.** Use Blizzard and TradeSkillMaster for a recipe with known prices. Check the cost after success and after interrupting a series. Only completed crafts count. If a recipe offers a material choice, check that the selected material is included.
+- [ ] **Blizzard forms.** Try a commodity and gear. Clear the buyout while a bid is present. Only the cost should remain.
+- [ ] **TradeSkillMaster queue.** Compare manual posting and the queue at the same quantity and price. Edit the queue buyout before saving. The quantity stays locked and the total follows the new price.
+- [ ] **Manual input.** Type a price and quantity without leaving the fields. Empty or zero values hide profit. With one sellable vest and one bound copy, entering two should hide profit. Entering one should restore it.
+- [ ] **Variants.** Hold Shift over two matching vests and one with different stats. Each quote should match its market marker. The bag total for the matching pair should exclude the third vest.
+- [ ] **Listings.** Check sale items and active auctions in the player's own lists. No LastCraftCost markers should appear in public results, even for your own or mixed offers.
+- [ ] **Auctionator scan.** With TradeSkillMaster preferred, scan existing auctions for undercuts. Only checked lots should change to the scanned minimum or lose their marker if no buyout was found. Start another scan or reopen the auction house to clear the results.
+- [ ] **Row reuse.** Scroll, sort, hide the time column in My Auctions, switch between TradeSkillMaster and Blizzard and reopen the auction house. Expect no stale or duplicate markers. Sold or pending rows should stay clear if present.
 
-**Test data.** At a cost of 2s 48c and a unit buyout of 3s 14c, look for a profit of 50c for one bronze bar and 7s 4c for 14. Clearing the quantity or buyout should hide the profit. The cost stays visible even without a market quote.
+**Test data.** At a cost of 2s 48c and a unit buyout of 3s 14c, profit is 50c for one bronze bar, 7s 4c for 14 and 14s 8c for 28. At 2s 62c, one breaks even and two earn 1c. At 2s 40c, one loses 20c. Editing these prices leaves market markers unchanged.
 
 ## Repeat for the next build
 
@@ -36,7 +42,12 @@ For the sword at 14s 50c cost, try 15s 26c, 15s 27c and 15s 28c. Expect a 1c los
 - [x] Simulated all four addon configurations, including a saved estimate across a switch from Auctionator to neither addon and then to TradeSkillMaster. Checked market separation, source priority, missing prices and successful and interrupted crafts.
 - [x] Simulated Blizzard's two sale forms, Auctionator's sale and cancellation tabs and TradeSkillMaster's manual form, queue, editor and reused rows. Checked the bronze bar totals above and markers after switching or scrolling.
 - [x] Checked settings, tooltips and selling in 11 locales, English and Portuguese aliases and the English fallback.
-- [x] Ran installed Auctionator modules for pricing, grouped items and undercut results. Ran TradeSkillMaster's API, money formatter and vendor price module with test data and simulated dependencies. These tests do not query a live market or render the game UI.
+- [x] Cleared and reused selected reagent tables after the craft call. The selected material added 11c to a 29c recipe for a total of 40c. Later successes used updated prices. Interrupted series and different recipes did not inherit the selection.
+- [x] Checked matching equipment, unknown links, distinct prices, ambiguous names and hidden bag totals. The test Bear vest earned 140c per item and 280c for two. The Eagle vest lost 145c separately.
+- [x] Checked public results, sold rows, cancellation with hidden time, sorting, failed and confirmed cancellation, timeout and closing the window. Checked bound items, invalid slots, rejected sales, the 5000 limit and correcting invalid quantities.
+- [x] Ran installed Auctionator modules for pricing, grouped items and undercut results. Ran TradeSkillMaster's API, money formatter, item strings, vendor pricing, AuctionDB and price source configuration with simulated dependencies. Checked missing data, current and alternate markets and fallback to Auctionator.
+
+The local installation had no `TradeSkillMaster_AppHelper`. Tests supplied synthetic market data and simulated game functions. No live prices or rendered windows were checked.
 
 The build verifies the manifest, anvil icon, all ten Lua files and the MIT license in the archive.
 
