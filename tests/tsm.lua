@@ -65,6 +65,7 @@ TSM_API = {
         return price
     end,
     ParseMoneyString = function(value)
+        if value == "0c" then return 0 end
         local silver, copper = value:match("^(%d+)s (%d+)c$")
         assert(silver and copper)
         return silver * 100 + copper
@@ -189,7 +190,7 @@ tick()
 assert(mark(owned) == "+")
 local twin = frame(owned:GetParent(), "Button")
 twin.highlightSelected = true
-frame(twin, "FontString", "|T1333:0|t " .. bronze)
+local twinItem = frame(twin, "FontString", "|T1333:0|t " .. bronze)
 local firstCount = frame(owned, "FontString", "6")
 local secondCount = frame(twin, "FontString", "4")
 firstCount.left, secondCount.left = 260, 260
@@ -389,6 +390,38 @@ ownedItem.text = vestRow(bearName)
 tick()
 assert(not mark(owned))
 bothLots = false
+ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
+
+bothLots, secondLot.itemLink = true, eagle
+secondLot.bidAmount, secondLot.buyoutAmount = 240, nil
+ownedItem.text, twinItem.text, secondPrice.text = vestRow(eagleName), vestRow(eagleName), "0c"
+twin:Show()
+auctionCells.currentBid:Hide()
+ns.RefreshTSM()
+assert(mark(owned) == "-" and mark(twin) == "-")
+C_AuctionHouse.CancelAuction(secondLot.auctionID)
+tick()
+assert(mark(owned) == "-" and not mark(twin), "Cancelling a bid-only vest must leave the buyout vest marked")
+firstPrice.text, secondPrice.text = "0c", "3s 14c"
+tick()
+assert(not mark(owned) and mark(twin) == "-", "The bid-only cancellation follows the row after sorting")
+local secret, inaccessible = {}, {}
+function issecretvalue(value) return value == secret end
+function canaccessvalue(value) return value ~= inaccessible end
+secondLot.buyoutAmount = secret
+ns.RefreshTSM()
+assert(not mark(owned) and not mark(twin), "A restricted buyout cannot distinguish the lots")
+secondLot.buyoutAmount, secondLot.bidAmount = 314, inaccessible
+firstPrice.text = "3s 14c"
+auctionCells.currentBid:Show()
+firstBid:Show()
+secondBid:Show()
+ns.RefreshTSM()
+assert(not mark(owned) and not mark(twin), "A restricted bid cannot identify the pending lot by its buyout")
+bothLots = false
+twin:Hide()
+firstBid:Hide()
+secondBid:Hide()
 ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
 bagItem.text, ownedItem.text = vestRow(eagleName), vestRow(bearName)
 tick()

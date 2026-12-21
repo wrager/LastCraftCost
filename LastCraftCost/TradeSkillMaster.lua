@@ -124,8 +124,9 @@ local function awaitingCancel(item, row, cells)
     for _, info in ipairs(auctions) do
         local variant = ns.VariantKey(item.id, info.itemLink)
         local count = ns.Readable(info.quantity)
-        local price = ns.Readable(info.buyoutAmount)
-        local current = ns.Readable(info.bidAmount) or price
+        -- TSM displays a missing buyout as zero. A restricted value cannot distinguish rows.
+        local price = ns.IsReadable(info.buyoutAmount) and (info.buyoutAmount or 0)
+        local current = ns.IsReadable(info.bidAmount) and (info.bidAmount or price)
         if (not variant or not item.variant or variant == item.variant)
             and (not quantity or not count or quantity == count)
             and (not buyout or not price or buyout == price)

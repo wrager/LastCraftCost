@@ -1,9 +1,14 @@
 local _, ns = ...
 
+function ns.IsReadable(value)
+    if issecretvalue and issecretvalue(value) then return false end
+    if canaccessvalue and not canaccessvalue(value) then return false end
+    return true
+end
+
 function ns.Readable(value)
-    if issecretvalue and issecretvalue(value) then return nil end
-    if canaccessvalue and not canaccessvalue(value) then return nil end
-    return value
+    if ns.IsReadable(value) then return value end
+    return nil
 end
 
 function ns.ItemID(value)
