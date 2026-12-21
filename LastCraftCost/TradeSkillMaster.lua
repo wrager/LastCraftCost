@@ -109,8 +109,8 @@ local function columnPrice(row, cell)
     if ok then return ns.Readable(price) end
 end
 
-local function awaitingCancel(id, row, cells)
-    local auctions = inventory.listings[id]
+local function awaitingCancel(item, row, cells)
+    local auctions = inventory.listings[item.id]
     if not auctions then return false end
     -- rowItem already skipped the visible "..." on pending rows.
     if columnText(row, cells.timeLeft) then return false end
@@ -120,10 +120,12 @@ local function awaitingCancel(id, row, cells)
     local buyout = columnPrice(row, cells.buyout)
     local bid = columnPrice(row, cells.currentBid)
     for _, info in ipairs(auctions) do
+        local variant = ns.VariantKey(item.id, info.itemLink)
         local count = ns.Readable(info.quantity)
         local price = ns.Readable(info.buyoutAmount)
         local current = ns.Readable(info.bidAmount) or price
-        if (not quantity or not count or quantity == count)
+        if (not variant or not item.variant or variant == item.variant)
+            and (not quantity or not count or quantity == count)
             and (not buyout or not price or buyout == price)
             and (not bid or not current or bid == current) then return true end
     end
@@ -133,17 +135,25 @@ end
 -- The item cells contain colored names and icons rather than item links.
 -- Resolve only unambiguous names from this character's bags and active auctions.
 local function ownedItems()
-    local items = { names = {}, bags = {}, auctions = {}, pending = {}, listings = {} }
-    local function add(id, source)
+    local items = { names = {}, pending = {}, listings = {} }
+    local function add(id, link, source)
         id = ns.ItemID(id)
-        if id then
-            source[id] = true
-            items.pending[id] = true
+        if not id then return end
+        link = ns.Readable(link)
+        local variant = ns.VariantKey(id, link)
+        if link and not variant then return end
+        local key = variant or tostring(id)
+        local item = items.pending[key]
+        if not item then
+            item = { id = id, link = link, variant = variant, itemString = ns.TSMItemString(id, link) }
+            items.pending[key] = item
         end
+        item[source] = true
     end
     for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            add(C_Container.GetContainerItemID(bag, slot), items.bags)
+            local id = ns.ItemID(C_Container.GetContainerItemID(bag, slot))
+            if id then add(id, C_Container.GetContainerItemLink(bag, slot), "inBags") end
         end
     end
     for index = 1, C_AuctionHouse.GetNumOwnedAuctions() do
@@ -151,7 +161,7 @@ local function ownedItems()
         if info and (not canaccesstable or canaccesstable(info)) and ns.Readable(info.status) == Enum.AuctionStatus.Active then
             local key = ns.Readable(info.itemKey)
             if key and (not canaccesstable or canaccesstable(key)) then
-                add(key.itemID, items.auctions)
+                add(key.itemID, info.itemLink, "atAuction")
                 rememberAuction(items, key.itemID, info)
             end
         end
@@ -160,12 +170,16 @@ local function ownedItems()
 end
 
 local function resolveNames()
-    for id in pairs(inventory.pending) do
-        local name = ns.Readable(TSM_API.GetItemName("i:" .. id))
+    for key, item in pairs(inventory.pending) do
+        local name = ns.Readable(TSM_API.GetItemName(item.itemString))
         if name then
-            inventory.pending[id] = nil
-            if inventory.names[name] == nil then
-                inventory.names[name] = id
+            inventory.pending[key] = nil
+            local known = inventory.names[name]
+            if known == nil then
+                inventory.names[name] = item
+            elseif known and known.id == item.id then
+                known.ambiguous = true
+                known.inBags = known.inBags or item.inBags
             else
                 inventory.names[name] = false
             end
@@ -173,13 +187,13 @@ local function resolveNames()
     end
 end
 
-local function itemID(text)
+local function namedItem(text)
     local name = text and text:match("|c%x%x%x%x%x%x%x%x(.-)|r")
     if name then return inventory.names[name] end
 end
 
 local function rowItem(row, mine)
-    local id
+    local item
     for _, region in ipairs({ row:GetRegions() }) do
         -- My Auctions shows its left action icon only on sold rows, even with the bid column hidden.
         if mine and region:GetObjectType() == "Texture" and region.TSMSetTextureAndSize
@@ -187,12 +201,12 @@ local function rowItem(row, mine)
         local text = textOf(region)
         if text == "..." then return end
         if text and text:match("^|T%d+:0|t ") then
-            id = itemID(text)
+            item = namedItem(text)
             local icon = tonumber(text:match("^|T(%d+)"))
-            if id and select(5, C_Item.GetItemInfoInstant(id)) ~= icon then return end
+            if item and (item.ambiguous or select(5, C_Item.GetItemInfoInstant(item.id)) ~= icon) then return end
         end
     end
-    return id
+    return item
 end
 
 local function markRows(header, current, quotes)
@@ -209,13 +223,13 @@ local function markRows(header, current, quotes)
             if not content then return end
             for _, row in ipairs({ content:GetChildren() }) do
                 if visible(row) and row.highlightSelected then
-                    local id = rowItem(row, mine)
-                    if mine and id and awaitingCancel(id, row, cells) then id = nil end
-                    if id and (log or bags and inventory.bags[id] or mine and inventory.auctions[id]) then
-                        if quotes[id] == nil then quotes[id] = ns.GetQuote(id) or false end
-                        if quotes[id] then
+                    local item = rowItem(row, mine)
+                    if mine and item and awaitingCancel(item, row, cells) then item = nil end
+                    if item and (log or bags and item.inBags or mine and item.atAuction) then
+                        if quotes[item] == nil then quotes[item] = ns.GetQuote(item.id, item.link) or false end
+                        if quotes[item] then
                             watchRow(row)
-                            ns.ShowMarker(row, quotes[id], true)
+                            ns.ShowMarker(row, quotes[item], true)
                             current[row] = true
                         end
                     end
@@ -230,8 +244,8 @@ local function findProduct(form)
         if visible(group) then
             for _, child in ipairs({ group:GetChildren() }) do
                 if visible(child) then
-                    local id = itemID(caption(child))
-                    if id and inventory.bags[id] then return id end
+                    local item = namedItem(caption(child))
+                    if item and item.inBags then return item end
                 end
             end
         end
@@ -262,8 +276,10 @@ local function readForm(buyoutRow, label)
             for _, child in ipairs({ row:GetChildren() }) do
                 local text = visible(child) and caption(child)
                 if text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" or text == AUCTION_STACK_SIZE .. ":" then
-                    local id = findProduct(form)
-                    if not id then return end
+                    local item = findProduct(form)
+                    if not item then return end
+                    local id = item.id
+                    if item.ambiguous then return id end
                     local quantity = tonumber((readRow(row, text)))
                     if editing and quantity then
                         local limit = 5000

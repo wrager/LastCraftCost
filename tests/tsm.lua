@@ -2,6 +2,7 @@ local _, ns = ...
 local tick, panel
 local open, mine, slots, price = false, true, { 2841 }, 314
 local available = 14
+local links = {}
 MAXIMUM_BID_PRICE = 1000000
 local bronze = "|cffFFFFFFBronze Bar|r"
 local names = { [2841] = "Bronze Bar", [2840] = "Copper Bar", [4000] = "Bronze Bar" }
@@ -14,6 +15,7 @@ NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0
 C_Container = {
     GetContainerNumSlots = function() return #slots end,
     GetContainerItemID = function(_, i) return slots[i] end,
+    GetContainerItemLink = function(_, i) return links[i] end,
 }
 local firstLot = { auctionID = 9812244701, itemKey = { itemID = 2841 }, quantity = 6, buyoutAmount = 314 }
 local secondLot = { auctionID = 9812244702, itemKey = firstLot.itemKey, quantity = 4, buyoutAmount = 314, status = 0 }
@@ -37,7 +39,7 @@ C_Timer = { NewTicker = function(delay, callback)
 end }
 TSM_API = {
     IsUIVisible = function(key) assert(key == "AUCTION") return open end,
-    GetItemName = function(item) return names[tonumber(item:match("^i:(%d+)"))] end,
+    GetItemName = function(item) return names[item] or names[tonumber(item:match("^i:(%d+)$"))] end,
     GetBagQuantity = function(item)
         assert(item == "i:2841")
         return available
@@ -118,7 +120,7 @@ label(root, BROWSE)
 local bags, bagItem = listing(root, { item = {}, selected = {}, operation = {}, group = {} })
 local auctionCells = { item = {}, currentBid = frame(), timeLeft = frame(), stackSize = frame(), buyout = frame() }
 auctionCells.stackSize.left, auctionCells.buyout.left, auctionCells.currentBid.left = 260, 300, 410
-local owned = listing(root, auctionCells)
+local owned, ownedItem = listing(root, auctionCells)
 local log = listing(root, { item = {}, index = {}, info = {}, operation = {}, buyout = {} })
 local others = listing(root, { item = {}, seller = {}, ilvl = {}, buyout = {} })
 local queue = frame(root)
@@ -295,6 +297,52 @@ assert(panel.hidden and not mark(bags))
 names[2841] = "Bronze Bar"
 tick()
 assert(not panel.hidden and mark(bags) == "-", "Restore a visible item once TSM learns its name")
+
+local bear = "item:8211::::::519:101:14:1485:::::::::"
+local eagle = "item:8211::::::854:102:14:1485:::::::::"
+local bearName, eagleName = "Wild Leather Vest of the Bear", "Wild Leather Vest of the Eagle"
+local variants = { [bear] = "i:8211:519", [eagle] = "i:8211:854" }
+names[8211], names[variants[eagle]] = "Wild Leather Vest", eagleName
+TSM_API.ToItemString = function(link) return variants[link] end
+ns.batches[8211] = { complete = true, cost = 1000 }
+Auctionator = { API = { v1 = {
+    GetAuctionPriceByItemLink = function(_, link) return ({ [bear] = 1200, [eagle] = 900 })[link] end,
+    GetAuctionPriceByItemID = function() return 900 end,
+} } }
+local function vestRow(name) return "|T1333:0|t |cffFFFFFF" .. name .. "|r" end
+slots, links = { 8211, 8211 }, { bear, eagle }
+local oldKey = firstLot.itemKey
+mine, firstLot.itemKey, firstLot.itemLink = true, { itemID = 8211 }, eagle
+bagItem.text, ownedItem.text = vestRow(names[8211]), vestRow(eagleName)
+ns.RefreshTSM()
+assert(not mark(bags) and mark(owned) == "-", "A grouped base name cannot identify the missing variant")
+names[variants[bear]] = bearName
+tick()
+assert(not mark(bags), "Do not assign either variant price to the shared bag row")
+bagItem.text = vestRow(bearName)
+tick()
+assert(mark(bags) == "+" and mark(owned) == "-", "Use each vest's link for TSM rows and cache quotes separately")
+secondLot.auctionID, secondLot.itemKey, secondLot.itemLink = 9812244703, firstLot.itemKey, bear
+secondLot.buyoutAmount, secondLot.quantity, firstLot.quantity = 314, 1, 1
+bothLots = true
+C_AuctionHouse.CancelAuction(secondLot.auctionID)
+tick()
+assert(mark(owned) == "-", "Cancelling the Bear vest must leave the Eagle vest marked")
+ownedItem.text = vestRow(bearName)
+tick()
+assert(not mark(owned))
+bothLots = false
+ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
+bagItem.text, ownedItem.text = vestRow(eagleName), vestRow(bearName)
+tick()
+assert(mark(bags) == "-" and not mark(owned), "Another vest in the bags is not an active auction")
+names[variants[eagle]] = bearName
+ns.RefreshTSM()
+assert(not mark(owned), "Do not guess a variant from a shared display name")
+mine, firstLot.itemKey, firstLot.itemLink = false, oldKey, nil
+Auctionator, slots, links = nil, { 2841 }, {}
+bagItem.text, ownedItem.text = "|T1333:0|t " .. bronze, "|T1333:0|t " .. bronze
+ns.RefreshTSM()
 open = false
 tick()
 assert(panel.hidden and not mark(bags) and not mark(log))

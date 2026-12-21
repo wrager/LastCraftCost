@@ -43,14 +43,18 @@ local function auctionatorPrice(id, link, reagent)
     return cheaper(auction, readPrice(api.GetVendorPriceByItemID, addonName, id))
 end
 
-local function tsmPrice(id, link, reagent)
-    if not ns.HasTSM() then return end
-    local item = "i:" .. id
+function ns.TSMItemString(id, link)
     if link and type(TSM_API.ToItemString) == "function" then
         local ok, variant = pcall(TSM_API.ToItemString, link)
         variant = ok and ns.Readable(variant)
-        if type(variant) == "string" and tonumber(variant:match("^i:(%d+)")) == id then item = variant end
+        if type(variant) == "string" and tonumber(variant:match("^i:(%d+)")) == id then return variant end
     end
+    return "i:" .. id
+end
+
+local function tsmPrice(id, link, reagent)
+    if not ns.HasTSM() then return end
+    local item = ns.TSMItemString(id, link)
     local auction = readPrice(TSM_API.GetCustomPriceValue, "DBMinBuyout", item)
     if not reagent then return auction end
     return cheaper(auction, readPrice(TSM_API.GetCustomPriceValue, "vendorBuy", item))
