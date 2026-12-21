@@ -33,7 +33,7 @@ function checkBlocks(path, text) {
   }
 }
 
-const localeField = /(?:^|, )(lastCraft|age|unit|saleProfit|quantity|single|breakEven|profit|daySuffix|monthDay|months) = ("[^"\\]*"|\{ "[^"\\]*"(?:, "[^"\\]*"){11} \}|locales\.esES\.\w+)(?=,|$)/g;
+const localeField = /(?:^|, )(lastCraft|age|unit|saleProfit|quantity|single|breakEven|profit|daySuffix|monthDay|months|pricePriority|pricePriorityHint) = ("[^"\\]*"|\{ "[^"\\]*"(?:, "[^"\\]*"){11} \}|locales\.esES\.\w+)(?=,|$)/g;
 
 function parseLocales(text, catalog) {
   let locale;

@@ -52,6 +52,15 @@ test("translations allow only the matching script and localization fields", () =
   check(toc, "## Notes-ruRU: " + sample);
 });
 
+test("price priority labels and hints follow the locale script", () => {
+  for (const field of ["pricePriority", "pricePriorityHint"]) {
+    const setting = field + ' = "' + sample + '",';
+    check(locale, "local locales = {\nruRU = {\n" + setting + "\n},\n}");
+    assert.throws(() => check(locale, "local locales = {\nfrFR = {\n" + setting + "\n},\n}"), /ASCII/);
+    assert.throws(() => check("LastCraftCost/Settings.lua", setting), /ASCII/);
+  }
+});
+
 test("an expected price does not exempt an attachment on the same line", () => {
   const path = "tests/workflow.lua";
   const row = read(path).split("\n").find(line => line.includes(unit) && line.includes("Attachment"));
