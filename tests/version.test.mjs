@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const checker = fileURLToPath(new URL("../scripts/check-version.mjs", import.meta.url));
-const frozen = /Version 0\.3\.0 is already frozen at v0\.3\.0, but files in LastCraftCost\/ changed\. Bump version in package\.json and LastCraftCost\/LastCraftCost\.toc\./;
+const frozen = /Version 0\.3\.0 is already frozen at v0\.3\.0, but files in LastCraftCost\/ changed\. Bump version in package\.json, package-lock\.json and LastCraftCost\/LastCraftCost\.toc\./;
 
 function repository(t, version = "0.3.0") {
   const cwd = mkdtempSync(join(tmpdir(), "lastcraftcost-version-"));
@@ -27,7 +27,11 @@ function repository(t, version = "0.3.0") {
 
   function snapshot() {
     git("add", ".");
-    const commit = git("commit-tree", git("write-tree"), "-m", "Version test");
+    let parents = [];
+    try {
+      parents = ["-p", git("rev-parse", "--quiet", "--verify", "HEAD")];
+    } catch {}
+    const commit = git("commit-tree", git("write-tree"), ...parents, "-m", "Version test");
     git("update-ref", "HEAD", commit);
   }
 
@@ -75,19 +79,30 @@ test("the version check rejects unknown arguments", t => {
   check(/Usage/, "--staged", "other");
 });
 
-test("an older release can be built at its tag without permitting addon changes", t => {
+test("an older release and its untagged doc commits stay valid without permitting addon changes", t => {
   const { git, check, snapshot, setVersion, write } = repository(t);
   git("tag", "-a", "v0.3.0", "-m", "Earlier release");
+  write("README.md", "Documentation update");
+  snapshot();
+  const docsCommit = git("rev-parse", "HEAD");
   setVersion("0.4.0");
   snapshot();
   git("tag", "v0.4.0");
+  git("switch", "--quiet", "--detach", docsCommit);
+  check();
+  check(null, "--staged");
   git("switch", "--quiet", "--detach", "v0.3.0");
   check();
-  check(/older than v0\.4\.0/, "--staged");
   write("LastCraftCost/Main.lua", "return 2\n");
   check(frozen);
+  git("add", "LastCraftCost/Main.lua");
+  check(frozen, "--staged");
   snapshot();
-  check(/older than v0\.4\.0/);
+  check(frozen);
+  setVersion("0.4.0");
+  check(/frozen at v0\.4\.0/);
+  setVersion("0.3.1");
+  check();
 });
 
 test("a release freezes only addon files, including new and committed files", t => {
@@ -134,11 +149,12 @@ test("the original release stays frozen without tags", t => {
   check(/older than v0\.2\.0/);
 });
 
-test("tags are compared numerically and prerelease tags are ignored", t => {
+test("tags are compared numerically and prerelease or non-canonical tags are ignored", t => {
   const { git, check, setVersion } = repository(t);
   git("tag", "v0.10.0");
   git("tag", "v0.9.0");
-  git("tag", "v1.0.0-beta");
+  git("tag", "v0.99.0-beta");
+  git("tag", "v0.099.0");
   setVersion("0.9.1");
   check(/older than v0\.10\.0/);
   setVersion("0.10.1");
