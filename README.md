@@ -20,6 +20,6 @@ Clear **Show in TradeSkillMaster auction window** to hide estimates and markers 
 
 The fixed 5% fee can make estimates inaccurate at neutral auction houses.
 
-LastCraftCost follows your client language. It supports 11 locales including English, Russian, German, French, Italian, Spanish for Spain and Mexico, Brazilian Portuguese, Korean, Simplified Chinese and Traditional Chinese. Other locales use English.
+LastCraftCost follows your client language. It supports 11 locales including English, Russian, German, French, Italian, Spanish for Spain and Mexico, Brazilian Portuguese, Korean, Simplified Chinese and Traditional Chinese. The European Portuguese client uses Brazilian Portuguese. Other locales use English.
 
 [How costs and profit are calculated](docs/Concept.md)

@@ -43,7 +43,8 @@
 - [x] Build and verify a deterministic ZIP with `scripts/build.mjs`. Include only the installable folder, its runtime files and the license.
 - [x] Configure GitHub Actions to test the branch and build the test ZIP. Run the two installed addon suites locally.
 - [ ] Add a real in-game screenshot to `docs/images/` and show it in the README.
-- [ ] After player verification, prepare the release from the tested commit. Adapt version checks from `sbg-vanilla-plus` and retries from `sbg-scout`. Match `v0.3.0`, the package version, TOC and ZIP. Prepare short English release notes and a draft GitHub release with the verified ZIP and checksum.
+- [x] Check the package, lockfile and TOC versions before commits, tests and builds.
+- [ ] After player verification, prepare the release from the tested commit. Adapt retries from `sbg-scout`. Match `v0.3.0`, the package version, TOC and ZIP. Prepare short English release notes and a draft GitHub release with the verified ZIP and checksum.
 - [ ] Test a clean install and an upgrade that preserves saved estimates. Check the CurseForge channel, game version and dependencies. Make retries safe against overwrites and duplicate uploads.
 - [ ] Have the author review the final CurseForge description, images, release notes and files.
 - [ ] Obtain separate approval before publishing on CurseForge.
