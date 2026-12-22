@@ -1,0 +1,23 @@
+package-as: LastCraftCost
+enable-nolib-creation: no
+
+move-folders:
+  LastCraftCost/LastCraftCost: LastCraftCost
+
+license-output: LICENSE
+
+ignore:
+  - .github
+  - .githooks
+  - .gitattributes
+  - .gitignore
+  - .pkgmeta
+  - AGENTS.md
+  - CLAUDE.md
+  - README.md
+  - docs
+  - node_modules
+  - package-lock.json
+  - package.json
+  - scripts
+  - tests

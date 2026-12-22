@@ -1,0 +1,99 @@
+# LastCraftCost checks
+
+WoW Forever 1.60.1.71542, interface 16001, Auctionator 360 and TradeSkillMaster 4.15.14.
+
+## Earlier in-game checks
+
+- [x] The player verified 0.2.0 Beta in game before the repository migration. The ZIP matched all eight installed addon files and the repository license.
+- [x] The player verified the Copper Shortsword before localization. The previous bronze bar tooltip showed 2s 48c in materials and a 2s 62c break-even price.
+
+## Task 06 in-game checks for the player
+
+These checks are open. Use the same character and market for all four configurations. **Do not press Enter in a sale form, post an auction or click a cancellation row.** Use existing listings. Leave a check open if its conditions are unavailable.
+
+- [ ] **Auctionator only.** Check a cost saved by 0.2.0. Enter the same quantity and unit buyout in Blizzard Sell and Auctionator Selling. Expect identical profit.
+- [ ] **TradeSkillMaster only.** Switch to Blizzard with WOW UI. Check the same cost and profit. A market estimate requires AuctionDB data for this market. With no quote, expect the cost and manual sale result to remain available.
+- [ ] **Both.** Check the translated setting and help text. Auctionator is the default. Switch to TradeSkillMaster for an item with two different quotes. Shift and markers should follow the preference. The cost should stay fixed. Check the choice after restarting.
+- [ ] **Neither.** Open **Options > AddOns > LastCraftCost** and hover over **Preferred price source**. Expect an inactive status. Check that tooltips show no estimate and a craft changes no saved cost. Re-enable one source and check the previous cost.
+- [ ] **Crafting.** Use Blizzard and TradeSkillMaster for a recipe with known prices. Check the cost after success and after interrupting a series. Only completed crafts count. If a recipe offers a material choice, check that the selected material is included.
+- [ ] **Copper Ore after a purchase.** Use Auctionator as the preferred source for a purchase you already plan to make.
+  1. After a scan, record the lowest listed price per ore and the unit price on the Auction line of the ore tooltip.
+  2. Buy the cheapest ore in Auctionator. Wait for the list to refresh on its own. Record the new lowest unit price. Leave this check open if the price did not rise or no offers remain.
+  3. Collect the ore. Avoid further searches, scans and the Selling tab. Record the tooltip price per ore just before smelting one Copper Bar, then record the bar's LastCraftCost estimate.
+  4. With no cheaper vendor price, the bar cost should match the ore tooltip at smelting time. **Test data.** If the lowest listing rises from 1s 90c to 5s, expect 1s 90c while the tooltip still shows that price. Expect 5s if the tooltip also rises to 5s.
+  5. Scan again after recording the result. The saved bar cost should stay the same until the next successful smelt.
+- [ ] **Blizzard forms.** Try a commodity and gear. Clear the buyout while a bid is present. Only the cost should remain.
+- [ ] **TradeSkillMaster queue.** Compare manual posting and the queue at the same quantity and price. Edit the queue buyout before saving. The quantity stays locked and the total follows the new price.
+- [ ] **Grouped gear.** Try two sellable vests with different stats under one TradeSkillMaster group name. Expect the cost and profit in the queue and editor. The shared row should have no market marker. With only one sellable variant and a known quote, check its marker in the TradeSkillMaster bag list. A bound copy should leave the calculation visible.
+- [ ] **TradeSkillMaster setting.** With a sale form open, turn off **Show in TradeSkillMaster auction window** in **Options > AddOns > LastCraftCost**. Expect the panel and bag markers to disappear immediately. Turn it on again. Check that they return and the price preference stays the same.
+- [ ] **Manual input.** Type a price and quantity without leaving the fields. Empty or zero values hide profit. Try one sellable vest and a bound vest with the same name, even if the bound vest is enchanted. Entering two should hide profit. Entering one should restore it.
+- [ ] **Variants.** Hold Shift over two matching vests and one with different stats. Once item data loads, each quote should match its market marker without reopening the list. The bag total for the matching pair should exclude the third vest.
+- [ ] **Listings.** Check sale items in Auctionator Selling and the TradeSkillMaster bag list. No LastCraftCost markers should appear in public results, even for your own or mixed offers.
+- [ ] **Auctionator scan.** With TradeSkillMaster preferred, scan existing auctions for undercuts. Only checked lots should change to the scanned minimum or lose their marker if no buyout was found. Start another scan or reopen the auction house to clear the results.
+- [ ] **Row reuse.** Scroll and sort the TradeSkillMaster bag list and the Auctionator Cancelling tab. Switch windows and reopen the auction house. Check that each marker follows its item and no stale or duplicate marker remains.
+
+**Test data.** At a cost of 2s 48c and a unit buyout of 3s 14c, profit is 50c for one bronze bar, 7s 4c for 14 and 14s 8c for 28. At 2s 62c, one breaks even and two earn 1c. At 2s 40c, one loses 20c. Editing these prices leaves market markers unchanged.
+
+## Repeat for the next build
+
+- [ ] Hover over a crafted item. Check for one blank line before the yellow craft age label and unit cost. Hold Shift. Look for a gray date and time without a prefix. The break-even and profit labels should be white. Release Shift without moving the mouse. Only the original cost line should remain. On a banker, check the full name and class color of the crafter. Older records can have a partial or missing name.
+- [ ] Split a stack and hold Shift over one part. Check incoming and outgoing mail stacks too. Check the stack profit and the bag total. Combine the stacks and check that the total appears only once.
+- [ ] Craft two Iron Buckles from one Iron Bar with a known price. Each buckle should cost half the bar price, rounded up to a copper. Verify the same cost on a banker in the same market.
+- [ ] Check the two columns beside Refresh. Try one item, two and Max. The unit cost should stay fixed. Check the total profit and quantity, including one. Clear the buyout or count. Only the cost should remain.
+- [ ] Open Cancelling and check an active crafted auction. Compare the marker with the last market price, run an undercut scan and check the new minimum. Scroll and reopen the auction house. Watch for stale or duplicate markers. Avoid clicking rows as this can cancel an auction.
+- [ ] Restart WoW. Look for the anvil next to LastCraftCost in the same category as Auctionator. Check the translated addon description, tooltip and sale form.
+
+For the sword at 14s 50c cost, try 15s 26c, 15s 27c and 15s 28c. Expect a 1c loss, zero and a 1c profit. Clearing the buyout hides the result. **Do not press Enter. It can post the auction.**
+
+## Automated
+
+- [x] Tested the pricing addons together, separately and with both absent. Without a price source, settings showed the inactive status and the saved database stayed untouched. Enabling a source later activated craft tracking.
+- [x] Followed a craft from one character to a banker. The 248c cost was absent on a different market and returned on the original market. Changing the preferred source switched the Shift estimate from a 50c profit to a 20c loss.
+- [x] Checked selected materials, interrupted crafts and errors before a cast. A successful craft with missing prices removed the old cost. The store retained valid 0.2.0 costs and unknown fields. Invalid timestamps did not break tooltips.
+- [x] Checked all 11 translations, two aliases and the English fallback. Ran tooltip, setting and sale form tests in English, Russian, French, Simplified Chinese and an unsupported locale.
+- [x] Checked gear variants, matching bag totals, stacks in bags and mail, and equipment prices after item data loaded. Duplicate notifications queued one refresh.
+- [x] Checked both Blizzard forms and Auctionator Selling. The bronze bar totals matched the test data above. Public offers stayed clear. The undercut scan updated individual Auctionator Cancelling rows and suppressed missing buyouts.
+- [x] Checked TradeSkillMaster bag markers, ambiguous group names, row reuse, manual quantity limits and panel width. Invalid or bound copies did not increase the sellable count. The checkbox stopped and restarted the panel and timer.
+- [x] Injected window errors. A failed TradeSkillMaster update stopped the timer. Recording a craft still updated the tooltip and the other sale windows. Changing the TradeSkillMaster setting left a failed Auctionator adapter paused.
+- [x] Ran `installed` against Auctionator 360. Compared market keys with the installed realm lookup for an empty realm list and all five `RegionalUniqueNamesEnabled` rulesets. Checked prices, bag groups and undercut results.
+- [x] Ran `tsm-installed` against TradeSkillMaster 4.15.14. Checked pricing and formatted item names with and without a quality icon. The installed code built the manual form, queue, editor, cancellation details and bag columns. Only the three sale forms showed the panel.
+
+These tests use simulated game frames and market data. They cannot verify rendered positions, live prices or player actions.
+
+Use a full Git clone and Node.js 22 or newer. Run the following commands from the repository root. Install the Git hooks in each new clone. Set `WOW_ADDONS_DIR` for the installed tests. Without it, the default run reports both as skipped.
+
+```powershell
+npm ci --ignore-scripts
+npm run hooks:install
+git config --local --get core.hooksPath
+npm run test:language
+npm run check:language -- history HEAD
+$env:WOW_ADDONS_DIR = 'D:\games\World of Warcraft\_forever_\Interface\AddOns'
+npm test
+npm run build
+```
+
+To run only the installed tests, use `npm run test:lua -- installed tsm-installed`.
+
+- `scripts/check-lua.mjs` compiles addon and test code as Lua 5.1. It limits addon modules to 250 lines and rejects UI references in Core and removed identifiers in both layers. Keep the TradeSkillMaster adapter within 220 lines.
+- `scripts/check-version.mjs` checks the staged version before a commit and the working files during tests and builds. After a tag, changing the addon requires a higher version in both the package and the TOC.
+- `scripts/build.mjs` creates a deterministic ZIP in `dist/`. It checks the TOC, icon, 13 modules in `Core/` and `UI/`, and MIT license against the extracted bytes. Compare the printed SHA-256 across builds of the same sources.
+
+## Repository language
+
+Write all tracked text in English using ASCII, including paths, branch names, full commit messages, scripts and tests. Review the wording by hand. ASCII alone cannot identify a language.
+
+- Keep translations in `LastCraftCost/Core/Locale.lua` and localized Notes and Category fields in the TOC. Use the matching script for each locale. Tests read the catalog.
+- Only Markdown in `docs/dev/` may include the robot symbol in a single final credit. Describe arrows in words in player documentation.
+- The binary exceptions are the uncompressed 128x128 32-bit TGA icon and PNG screenshots in `docs/images/`.
+
+Check that `core.hooksPath` reports `.githooks`. The pre-commit hook reads the index. The commit-msg hook checks the subject and body. The pre-push hook checks both branch names and outgoing history. The build checks the working files before packaging.
+
+## Updating main
+
+1. Fetch `origin`. Record the current `origin/main` commit and branch from it without tracking. Push the working branch after local checks.
+2. Wait for `LastCraftCost language` to succeed on the exact commit. GitHub Actions uses the policy on that commit to check the branch and history, run tests and build the test ZIP. The installed addon tests run locally.
+3. Fetch again. If `origin/main` changed, integrate the new commits and repeat the affected checks. Otherwise fast-forward `main` to the verified commit and push normally. Confirm the remote tip.
+4. Wait for the checks on `main`, including `cleanup-merged-branches`. It deletes fully merged, unprotected remote branches without open pull requests. Fetch with `--prune` and remove the merged local branch with `git branch -d`. Before any manual remote cleanup, verify ancestry against `origin/main` and check for open pull requests.
+
+🤖 Generated with GPT 6.3 Astra and Gemini 4 Carbon (High)

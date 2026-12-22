@@ -1,60 +1,51 @@
-# Cost per item
+# How costs and profit are calculated
 
-LastCraftCost needs at least one working price source. With both Auctionator and TradeSkillMaster disabled, it records no crafts and shows no estimates. Enable either addon again to see the last recorded estimates on the same market.
+Characters on the same account and market share the last recorded cost for each item. Even older copies use that cost. A failed or cancelled craft leaves the previous estimate intact.
 
-A successful craft replaces the entry for that item in `LastCraftCostDB`. Characters on the same account and market share the latest estimate, even for older items. A failed or cancelled attempt leaves it intact.
+With both Auctionator and TradeSkillMaster disabled, LastCraftCost records no crafts and shows no estimates. Enable either addon again to see saved costs on the same market.
 
 ## Choosing prices
 
-Under **Settings > AddOns > LastCraftCost > Preferred price source**, choose Auctionator or TradeSkillMaster. The account-wide preference defaults to Auctionator. It applies in every auction window.
+Open **Options > AddOns > LastCraftCost** and choose a **Preferred price source**. The account-wide default is Auctionator.
 
-For each direct reagent, LastCraftCost asks the preferred addon for its auction and vendor purchase prices. It uses the cheaper of the two or the only price available. It checks the other addon only if the first is unavailable or has neither price.
-
-Prices can be any age. LastCraftCost saves the resulting cost per item and keeps no copy of reagent prices. A change of source affects market forecasts and future crafts. It leaves past costs intact.
+For each reagent, LastCraftCost uses the cheaper of the auction and vendor prices from the preferred addon. If only one price is available, it uses that price. It checks the other addon only if the first has neither price.
 
 **Test data.** Auctionator knows only an auction price of 100c for a reagent. TradeSkillMaster reports 60c at auction and 80c from a vendor. With Auctionator first, the reagent costs 100c. With TradeSkillMaster first, it costs 60c. The choice starts over for each reagent.
 
+Prices can be old. TradeSkillMaster needs AuctionDB data for your market to quote auction prices. Changing the source updates market estimates and affects future crafts. It leaves saved costs intact.
+
 ## Recording a craft
 
-When a craft starts, LastCraftCost copies the slot, item ID and quantity of each selected reagent. TradeSkillMaster can then reuse or clear its tables. The selection lasts through the series until it ends, stops or another recipe starts. Each success uses the prices available at that moment.
+LastCraftCost remembers your reagent choices when you start a batch. It checks prices each time a craft succeeds.
 
-1. At each successful craft, add up the cost of the direct reagents, including materials already owned. Do not expand intermediate recipes.
-2. Divide the total by the midpoint of the recipe's output range. Ignore bonus output. Round the result up to a copper.
-3. If the recipe output quantity, required ingredients or any reagent cost is unknown, record the identified item without a cost. This hides the old estimate. Later scans never reprice a craft.
+1. LastCraftCost adds up the prices of the reagents in the recipe, including materials you already own. It uses the market or vendor price even for reagents you crafted yourself.
+2. It divides the total by the midpoint of the recipe's output range and rounds up to whole copper. Bonus output does not affect the cost.
+3. The new unit cost replaces the previous estimate. If the output quantity, a required ingredient or a reagent price is unknown, LastCraftCost deletes the previous estimate for that item. A later scan cannot restore it. Craft the item again when prices are available.
 
 ## Profit and break-even
 
-Profit per item is `floor(buyout * 95 / 100) - cost`. Break-even is `ceil(cost * 100 / 95)`. Both use copper. The fee is fixed at 5%. The calculation ignores deposits and postage. LastCraftCost cannot distinguish neutral auctions, so results there can be inaccurate.
+The sale form uses your buyout per item and the selected quantity. You can try a price even if neither addon has a market price. Clearing the price or quantity hides the profit and leaves the unit cost visible.
 
-One bronze smelt used 2s 20c of copper and 2s 75c of tin. Two bars cost 4s 95c together. Rounding gives 2s 48c per bar and a break-even price of 2s 62c.
+LastCraftCost applies the 5% fee once to the entire sale. It rounds the proceeds down to whole copper and subtracts the material cost for all items sold. Deposits and postage are excluded. The fixed fee can make estimates inaccurate at neutral auction houses.
 
-The tooltip counts full 24-hour periods since the craft. Shift shows the local date and time and the full name of the crafter in their class color. Older entries show the saved name in white or leave it blank.
+The break-even price is the lowest buyout that covers the cost of one item. Divide the unit cost by 0.95 and round up to whole copper.
 
-Shift and markers use the auction price of the finished item from the preferred addon or the other source if needed. A missing auction price hides the tooltip profit lines and market markers. [Auctionator's undercut scan](Auctionator.md#auctionator-360) can supply a price for an individual auction.
+**Test data.** Copper worth 2s 20c and tin worth 2s 75c make two Bronze Bars. Dividing 4s 95c by two and rounding up gives 2s 48c per bar. The break-even price is 2s 62c. At 3s 14c each, one bar earns 50c, 14 bars earn 7s 4c and 28 bars earn 14s 8c. Multiplying the single bar's profit by 14 would miss 4c because of rounding.
 
-The player's auction lists show markers for active lots. Switching windows keeps pending cancellations hidden. When several lots look identical, TradeSkillMaster can show a marker only once the row's status is clear.
+## Reading item tooltips
 
-The saved cost is shared by item ID on the same market. When available, the item link identifies the variant for a market quote. A source can return a general price. If the link is unavailable, LastCraftCost can request a price by item ID.
+The tooltip counts full 24-hour periods since the craft. Hold **Shift** to see the local date and time, the crafter's name in their class color and the break-even price. If the class is unknown, the name appears in white.
 
-Shift shows profit per item, then for the hovered stack and matching copies in the current character's bags. Only quantities above one get extra lines. Equal quantities share one line. An item link has no physical stack, so only the bag total can follow the unit profit. The bag count excludes equipped items, bank storage and mail.
+For the finished item, LastCraftCost checks the preferred addon's auction price first. If that price is missing, it checks the other addon. With a price available, **Shift** shows profit for one item, the stack under your cursor in bags or mail and matching copies in your bags. Only quantities above one get extra lines. Equal quantities share one line. An item link has no physical stack. The bag total excludes equipped items, bank storage and mail.
 
-Matching gear has the same suffix, gems, enchantment, bonuses and relevant level and stat modifiers. Two physical copies can have different unique IDs. If a matching item's quantity or equipment variant cannot be determined, Shift omits the bag total.
+Gear variants share the saved cost but may have different market prices. LastCraftCost requests the variant's price when it has an item link. A price source may supply a general price. Matching gear has the same suffix, gems, enchantment, bonuses and relevant level and stat modifiers. If the quantity or variant is unclear, the tooltip omits the bag total.
 
 **Test data.** Each vest cost 1000c. A Bear vest priced at 1200c earns 140c after the fee. Hovering over either of two Bear vests shows 280c for both. An Eagle vest priced at 900c loses 145c and counts separately.
 
-Sale forms use your unit buyout and selected quantity, even without a market price. Clearing either field or setting it to zero hides the profit and leaves the unit cost visible. Editing the buyout leaves market markers unchanged.
+## Reading market markers
 
-Apply the 5% fee once per quantity. With a unit buyout of 3s 14c and a cost of 2s 48c per bar, profit is 50c for one, 7s 4c for 14 and 14s 8c for 28.
+Markers in Auctionator's **Selling** tab and TradeSkillMaster's bag list use the market price per item. A green up-arrow means profit, a red down-arrow means loss and a gray `=` means break-even. Changing your buyout affects only the sale form. Without a market price, the marker and tooltip profit lines disappear. Public listings stay unmarked.
 
-## Migrating older estimates
+On Auctionator's **Cancelling** tab, an undercut scan replaces the market price for each checked auction with the lowest unit buyout it finds. This also applies when you prefer TradeSkillMaster. If the scan finds no buyout, the marker disappears. Starting another scan or closing the auction house clears the results.
 
-With WoW closed, open `WTF\Account\<account>\SavedVariables`. If `LastCraftCost.lua` is absent, copy the last version's file to that name. Keep the original. Rename the table in the copy to `LastCraftCostDB`.
-
-| Previous file | Table to rename |
-| --- | --- |
-| `auctionator-last-craft-price.lua` | `AuctionatorLastCraftPriceDB` |
-| `GoblinRemembers.lua` | `GoblinRemembersDB` |
-
-Older estimates may include bonus output. The next successful craft replaces them.
-
-[Auction integrations](Auctionator.md) | [Roadmap](tasks.md)
+Clear **Show in TradeSkillMaster auction window** to hide the sale panel and bag markers there. This leaves your price preference and saved costs unchanged.

@@ -48,10 +48,7 @@ function parseManifest(text) {
 }
 
 function documentation(path, text) {
-  if (path === "README.md") {
-    text = text.replace("Green `\u25b2` means profit, red `\u25bc` means loss", "");
-  }
-  if (/^(?:README|CHECKS|docs\/(?:dev\/.+|Concept|Auctionator|tasks|WoW_Forever_Loss_Protection_Spec))\.md$/.test(path)) {
+  if (/^docs\/dev\/.+\.md$/.test(path)) {
     return text.replace(/\u{1f916} Generated\x20with [A-Za-z0-9][A-Za-z0-9 .+()-]*(?:\r?\n)?$/u, (line, offset) =>
       offset === 0 || text[offset - 1] === "\n" ? "" : line);
   }

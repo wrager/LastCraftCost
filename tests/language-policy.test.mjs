@@ -27,15 +27,19 @@ test("paths, Markdown, dotfiles, policy code and messages use ASCII", () => {
   assert.throws(() => check("code.lua", "\ufeffcode"), /ASCII/);
 });
 
-test("only the documented markers and the final credit may use symbols", () => {
+test("only developer Markdown permits a single final credit", () => {
   const signature = "\u{1f916} Generated\x20with Test Model 1 (High)";
-  check("README.md", read("README.md"));
-  check("docs/dev/note.md", "Text\r\n" + signature + "\r\n");
-  assert.throws(() => check("README.md", "Other \u25b2"), /ASCII/);
-  assert.throws(() => check("CHECKS.md", signature + "\nMore"), /ASCII/);
-  assert.throws(() => check("CHECKS.md", "Prefix " + signature), /ASCII/);
-  assert.throws(() => check("script.lua", signature), /ASCII/);
-  assert.throws(() => check("README.md", signature + "\n" + signature), /ASCII/);
+  const dev = "docs/dev/note.md";
+  check(dev, "Text\r\n" + signature + "\r\n");
+  check("docs/dev/archive/spec.md", signature);
+  for (const text of [signature + "\nMore", "Prefix " + signature, signature + "\n" + signature]) {
+    assert.throws(() => check(dev, text), /ASCII/);
+  }
+  for (const path of ["README.md", "docs/Concept.md", "AGENTS.md", "CLAUDE.md", "CHECKS.md",
+    "docs/Auctionator.md", "docs/tasks.md", "docs/WoW_Forever_Loss_Protection_Spec.md", "docs/dev/script.lua"]) {
+    assert.throws(() => check(path, signature), /ASCII/);
+    assert.throws(() => check(path, "Green `\u25b2` means profit, red `\u25bc` means loss"), /ASCII/);
+  }
 });
 
 test("translations allow only the matching script and localization fields", () => {
@@ -57,7 +61,7 @@ test("price priority labels and hints follow the locale script", () => {
     const setting = field + ' = "' + sample + '",';
     check(locale, "local locales = {\nruRU = {\n" + setting + "\n},\n}");
     assert.throws(() => check(locale, "local locales = {\nfrFR = {\n" + setting + "\n},\n}"), /ASCII/);
-    assert.throws(() => check("LastCraftCost/Settings.lua", setting), /ASCII/);
+    assert.throws(() => check("LastCraftCost/UI/Settings.lua", setting), /ASCII/);
   }
 });
 
