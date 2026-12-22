@@ -47,7 +47,7 @@ function repository(t) {
     check(["pre-push"], expectedError, [local, tip, remote, base].join(" ") + "\n");
   }
 
-  return { cwd, check, stage, commitObject, push };
+  return { cwd, env, git, check, stage, commitObject, push };
 }
 
 test("staged reads the index and worktree reads the current file", t => {
@@ -66,6 +66,26 @@ test("message checks the body even when the subject is English", t => {
   const { cwd, check } = repository(t);
   writeFileSync(join(cwd, "message.txt"), "Update notes\n\n" + russian + "\n");
   check(["message", "message.txt"], "commit message");
+});
+
+test("message ignores editor hints and the verbose diff but checks retained comments", t => {
+  const { cwd, env, git, check } = repository(t);
+  const path = join(cwd, "COMMIT_EDITMSG");
+  for (const prefix of ["#", ";"]) {
+    git(["config", "core.commentChar", prefix]);
+    const hints = prefix + " " + russian + "\r\n";
+    const scissors = prefix + " ------------------------ >8 ------------------------\r\n";
+    writeFileSync(path, "Update translations\r\n\r\n" + hints + scissors + "diff --git a/x b/x\r\n+" + russian);
+    check(["message", path]);
+    writeFileSync(path, "Update translations\n\n" + russian + "\n" + scissors);
+    check(["message", path], "commit message");
+  }
+  writeFileSync(path, "Update translations\n\n; " + russian + "\n");
+  git(["config", "commit.cleanup", "whitespace"]);
+  check(["message", path], "commit message");
+  git(["config", "--unset", "commit.cleanup"]);
+  env.GIT_EDITOR = ":";
+  check(["message", path], "commit message");
 });
 
 test("pre-push checks both branch names and accepts a clean new branch", t => {

@@ -132,10 +132,26 @@ function checkPush() {
   }
 }
 
+function checkMessage(path) {
+  const editing = process.env.GIT_EDITOR !== ":";
+  const cleanup = git(["config", "--get", "--default=default", "commit.cleanup"]).toString().trim();
+  let message = utf8.decode(readFileSync(path));
+  if (editing) {
+    const scissors = git(["stripspace", "--comment-lines"], "------------------------ >8 ------------------------");
+    const lines = message.split(/\r?\n/);
+    const cut = lines.indexOf(utf8.decode(scissors).trimEnd());
+    if (cut >= 0) message = lines.slice(0, cut).join("\n");
+  }
+  if (cleanup === "strip" || (editing && cleanup === "default")) {
+    message = utf8.decode(git(["stripspace", "--strip-comments"], message));
+  }
+  checkText(message);
+}
+
 function main([mode, arg, extra]) {
   if (extra === undefined) {
     if (mode === "worktree" && arg === undefined) return withContext("worktree", checkWorktree, " ");
-    if (mode === "message" && arg) return withContext("commit message", () => checkText(utf8.decode(readFileSync(arg))));
+    if (mode === "message" && arg) return withContext("commit message", () => checkMessage(arg));
     if (mode === "branch" && arg) return withContext("branch", () => checkText(arg));
     if (mode === "history") return checkHistory(arg ?? "HEAD");
     if (mode === "pre-push" && arg === undefined) return checkPush();
