@@ -34,10 +34,9 @@ Enum.BagIndex = { Backpack = 0 }
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
 local hidden = {}
 issecretvalue = function(value) return value == hidden end
-ns.batches = {
-    [101] = { complete = true, cost = 100000, date = now, crafter = "Test Smith", crafterClass = "MAGE" },
-    [102] = { complete = true, cost = 20, date = now - 3 * 86400 },
-}
+ns.OpenMarket("Test")
+ns.SaveBatch(101, 100000, now, "Test Smith", "MAGE")
+ns.SaveBatch(102, 20, now - 3 * 86400)
 local prices, reads = { [101] = 110000, [102] = 21 }, 0
 Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, id)
@@ -163,20 +162,19 @@ assert(bag:visible() == 7 and bag:value(threshold) == "<105264>" .. unit)
 assert(bag:value(profit) == "+<4500>" .. unit and bag:GetRightLine(7).color[2] == 1)
 assert(link:value(profit) == "-<1>" .. unit and reads > 0)
 
-ns.batches[101] = { complete = true, cost = 1450, date = now }
-ns.batches[102] = { complete = true, cost = 19, date = now }
+ns.SaveBatch(101, 1450, now)
+ns.SaveBatch(102, 19, now)
 ns.RefreshTooltips()
 assert(bag:NumLines() == 7 and bag:value(label(0)) == "<1450>" .. unit and bag:value(threshold) == "<1527>" .. unit)
 assert(bag:value(made) == "")
 nameColor = bag:GetRightLine(5).color
 assert(nameColor[1] == 1 and nameColor[2] == 1 and nameColor[3] == 1)
-ns.batches[101].crafter = "Smith"
-ns.batches[101].crafterClass = "UNKNOWN"
+ns.SaveBatch(101, 1450, now, "Smith", "UNKNOWN")
 ns.RefreshTooltips()
 nameColor = bag:GetRightLine(5).color
 assert(bag:value(made) == "Smith" and nameColor[1] == 1 and nameColor[2] == 1 and nameColor[3] == 1)
 GetClassColor = nil
-ns.batches[101].crafterClass = "MAGE"
+ns.SaveBatch(101, 1450, now, "Smith", "MAGE")
 ns.RefreshTooltips()
 assert(bag:value(made) == "Smith" and bag:GetRightLine(5).color[1] == 1)
 assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
@@ -203,11 +201,11 @@ ns.RefreshTooltips()
 checkLabelColors(comparison)
 assert(bag:NumLines() == 7 and bag:visible() == 7 and link:NumLines() == 7 and comparison:NumLines() == 4)
 
-ns.batches[101] = { complete = false }
+ns.SaveBatch(101, nil)
 ns.RefreshTooltips()
 assert(bag:visible() == 2 and bag:value("Seller") == "Banker")
 assert(not bag:GetLeftLine(2).shown)
-ns.batches[101] = { complete = true, cost = 1, date = now + 60 }
+ns.SaveBatch(101, 1, now + 60)
 ns.RefreshTooltips()
 assert(bag:NumLines() == 7 and bag:value(label(0)) == "<1>" .. unit and bag:value(threshold) == "<2>" .. unit)
 assert(bag:GetLeftLine(2).shown and bag:GetLeftLine(2).text == " ")
@@ -224,17 +222,17 @@ assert(reused.text == threshold and reused.color[1] == 1 and reused.color[2] == 
 assert(bag:value(last) == "<1>" .. unit)
 
 comparison.shown = false
-ns.batches[102] = nil
+ns.SaveBatch(102, nil)
 ns.RefreshTooltips()
 assert(link:visible() == 2 and link:value("Mail") == "Attachment")
 assert(not comparison.shown and comparison:value(label(0)) == "<19>" .. unit)
-ns.batches[102] = { complete = true, cost = 20, date = now }
+ns.SaveBatch(102, 20, now)
 ns.RefreshTooltips()
 assert(link:NumLines() == 7 and link:value(label(0)) == "<20>" .. unit and link:value(threshold) == "<22>" .. unit)
 
 bag:replace({ id = 103 })
 assert(bag:NumLines() == 0)
-ns.batches[103] = ns.batches[102]
+ns.SaveBatch(103, 20, now)
 ns.RefreshTooltips()
 assert(bag:value(label(0)) == "<20>" .. unit)
 bag:replace({ id = hidden, hyperlink = hidden })
@@ -272,7 +270,7 @@ local function total(value, count)
     return value .. " " .. string.format(ns.Text.quantity, count)
 end
 
-ns.batches[2841] = { complete = true, date = now, cost = 248 }
+ns.SaveBatch(2841, 248, now)
 prices[2841] = 314
 local bars = tooltip({ id = 2841 })
 local source = { getterName = "GetBagItem", getterArgs = { 0, 1 } }
@@ -359,7 +357,7 @@ C_Item = {}
 function C_Item.GetItemInfoInstant(id)
     return id, nil, nil, id == 8211 and "INVTYPE_CHEST" or ""
 end
-ns.batches[8211] = { complete = true, cost = 1000, date = now }
+ns.SaveBatch(8211, 1000, now)
 prices[8211], prices[bear], prices[eagle] = 900, 1200, 900
 Auctionator.API.v1.GetAuctionPriceByItemLink = function(caller, itemLink)
     assert(shifted and caller == addonName)

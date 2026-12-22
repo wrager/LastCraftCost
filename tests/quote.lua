@@ -1,12 +1,11 @@
 local addonName, ns = ...
 local id, reads, price = 2841, 0, 14000
-local batch = { cost = 15000, complete = true }
 local function quote() return ns.GetQuote(id) end
 
 assert(not quote())
-ns.batches = {}
+ns.OpenMarket("Test")
 assert(not quote())
-ns.batches[id] = batch
+ns.SaveBatch(id, 15000)
 Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, item)
         assert(caller == addonName and item == id)
@@ -22,13 +21,15 @@ for _, row in ipairs({
     assert(q.mark == row[2] and q.profit == row[3], price)
     assert(q.price == price and q.cost == 15000 and q.threshold == 15790)
 end
-batch.cost, price = 19, 21
+ns.SaveBatch(id, 19)
+price = 21
 assert(quote().threshold == 20 and quote().profit == 0 and quote().mark == "=")
-batch.cost = 20
+ns.SaveBatch(id, 20)
 assert(quote().threshold == 22 and quote().profit == -1 and quote().mark == "-")
-batch.complete = false
+ns.SaveBatch(id, nil)
 assert(not quote() and not ns.CostAndThreshold(id))
-batch.complete = true
+ns.SaveBatch(id, 20)
+local batch = ns.GetBatch(id)
 
 local secret = {}
 issecretvalue = function(value) return value == secret end
@@ -57,7 +58,7 @@ assert(not quote() and cost == 20 and threshold == 22)
 price, reads = 23, 0
 local q = quote()
 assert(q.mark == "+" and q.profit == 1 and reads == 1)
-ns.batches[id] = nil
+ns.SaveBatch(id, nil)
 assert(not quote())
 
 assert(ns.FormatProfit(704, "+", tostring, "total") == "+704 total")

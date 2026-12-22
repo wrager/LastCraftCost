@@ -59,7 +59,7 @@ local copper = {
     itemLink = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r",
     itemCount = 2, locations = { slot, {} },
 }
-ns.batches[2847] = { cost = 1450, complete = true }
+ns.SaveBatch(2847, 1450)
 prices[copper.itemLink] = 2000
 first:SetItemInfo(copper)
 form.itemInfo = { itemID = copper.itemID, itemLink = copper.itemLink, location = slot, count = 2 }
@@ -138,16 +138,16 @@ prices[copper.itemLink] = nil
 ns.RefreshSelling()
 assert(list.hidden and equal.hidden and not profit.hidden)
 prices[copper.itemLink] = 2000
-ns.batches[2847].complete = false
+ns.SaveBatch(2847, nil)
 ns.RefreshSelling()
 assert(list.hidden and equal.hidden and profit.hidden)
-ns.batches[2847] = { cost = 100000, complete = true }
+ns.SaveBatch(2847, 100000)
 prices[copper.itemLink] = 110000
 form.Price:input("GoldBox", 100000)
 ns.RefreshSelling()
 assert(greenUp() and profit.text == "-<5000>" .. one)
 assert(profit.color[1] == 1 and form.Price:GetAmount() == 100000)
-ns.batches[2847].cost = 95000
+ns.SaveBatch(2847, 95000)
 prices[copper.itemLink] = 100000
 ns.RefreshSelling()
 assert(profit.text == "= <0>" .. one)
@@ -163,12 +163,12 @@ C_CurrencyInfo = nil
 form.Price:input("CopperBox", 100001)
 assert(profit.text == "= <fallback:0>" .. one)
 C_CurrencyInfo = currency
-ns.batches[118] = nil
+ns.SaveBatch(118, nil)
 ns.RefreshSelling()
 assert(second.labels[1].hidden and second.textures[1].hidden)
 ns.RefreshSelling({ SaleItemFrame = { Price = {} }, BagListing = { View = {} } })
 
-ns.batches[2841] = { date = 1800000000, complete = true, cost = 248 }
+ns.SaveBatch(2841, 248, 1800000000)
 form.itemInfo = { itemID = 2841, itemLink = "item:2841", count = 95 }
 form:UpdateSalesPrice(314, 10)
 assert(cost.text == "<248>" and profit.text == "+<50>" .. one)
@@ -198,7 +198,7 @@ assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden
 form.itemInfo = sword
 form:UpdateSalesPrice(1000000)
 assert(cost.text == "<1000000>" and not profit.hidden)
-ns.batches[sword.itemID].complete = false
+ns.SaveBatch(sword.itemID, nil)
 ns.RefreshSelling()
 assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden)
 

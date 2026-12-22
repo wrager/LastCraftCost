@@ -95,7 +95,7 @@ fire("ADDON_LOADED", "Auctionator")
 tick()
 assert(LastCraftCostDB.version == 1)
 assert(not current and reads == 0)
-ns.batches[101] = { complete = true, cost = 15000, date = 1 }
+ns.SaveBatch(101, 15000, 1)
 fire("BAG_UPDATE_DELAYED")
 tick()
 assert(current.profit == -1700 and reads == 1)
@@ -160,8 +160,8 @@ assert(craftErrors == 1 and #queue == 0, "The craft handler must see errors whil
 
 local vest = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local loaded, tooltip, marker, sellingMarker = false
-ns.batches[8211] = { complete = true, cost = 1000 }
-ns.batches[8212] = { complete = false }
+ns.SaveBatch(8211, 1000)
+ns.SaveBatch(8212, nil)
 function Auctionator.API.v1.GetAuctionPriceByItemLink(caller, link)
     assert(caller == addonName and link == vest)
     return loaded and 1200 or 900

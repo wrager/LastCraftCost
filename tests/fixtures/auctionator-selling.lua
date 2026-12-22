@@ -21,7 +21,7 @@ assert(info.itemCount == 2 and #info.locations == 2)
 first:SetItemInfo(info)
 form.itemInfo = Auctionator.Groups.Utilities.ToPostingItem(info)
 assert(form.itemInfo.location == info.locations[1] and form.itemInfo.count == 2)
-ns.batches[2847] = { cost = 1450, complete = true }
+ns.SaveBatch(2847, 1450)
 Auctionator.Database:SetPrice("2847", 2000)
 AuctionatorSellingFrame = tab
 ns.WatchSelling()

@@ -67,7 +67,8 @@ assert(ns.AuctionPrice(reagent) == 13000 and ns.ReagentPrice(reagent) == 12000)
 db:SetPrice(tostring(reagent), 11000)
 assert(ns.ReagentPrice(reagent) == 11000)
 
-ns.batches = { [item] = { cost = 15000, complete = true, date = 123 } }
+ns.OpenMarket("Test")
+ns.SaveBatch(item, 15000, 123)
 local quote
 Auctionator.API.v1.RegisterForDBUpdate(addonName, function()
     quote = ns.GetQuote(item)
@@ -123,7 +124,7 @@ end
 loadInstalled("Auctionator/Data_Forever/Suffixes.lua")
 db:SetPrice("8211", 900)
 db:SetPrice("gr:8211:7", 1200)
-ns.batches[8211] = { cost = 1000, complete = true }
+ns.SaveBatch(8211, 1000)
 assert(ns.GetQuote(8211, bear).profit == -145)
 loaded = true
 assert(ns.GetQuote(8211, bear).profit == -145, "The vest loaded before Auctionator's suffixes")

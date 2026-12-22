@@ -28,7 +28,7 @@ local function mark(row)
         return equal.text
     end
 end
-ns.batches[2841] = { complete = true, cost = 248 }
+ns.SaveBatch(2841, 248)
 prices[bronze.itemLink] = 240
 a.rowData, b.rowData = bronze, unknown
 listing:UpdateTable()
@@ -67,10 +67,10 @@ listing:UpdateTable()
 assert(not mark(a) and not mark(b))
 emit("status", bronze.id, false, 314, 0)
 assert(mark(b) == "+")
-ns.batches[2841].complete = false
+ns.SaveBatch(2841, nil)
 ns.RefreshSelling()
 assert(not mark(b))
-ns.batches[2841].complete = true
+ns.SaveBatch(2841, 248)
 a.rowData, b.rowData = unknown, nil
 box.callback()
 assert(not mark(a) and not mark(b))

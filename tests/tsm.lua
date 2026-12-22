@@ -8,14 +8,15 @@ local slots, checks = {}, 0
 local function stack(link, count)
     return { itemID = ns.LinkItemID(link), hyperlink = link, stackCount = count, isBound = false }
 end
-Auctionator = nil
 Enum = { BagIndex = { Backpack = 0 } }
 NUM_TOTAL_EQUIPPED_BAG_SLOTS, MAXIMUM_BID_PRICE = 0, 1000000
 BROWSE, BUYOUT = "Browse", "Buyout"
 AUCTION_HOUSE_BUYOUT_LABEL = "Buyout Price"
 AUCTION_HOUSE_QUANTITY_LABEL, AUCTION_STACK_SIZE = "Quantity", "Stack Size"
 LastCraftCostSettings = { tsmUI = true }
-ns.batches = { [2841] = { cost = 248 }, [8211] = { cost = 1000 } }
+ns.OpenMarket("Test")
+ns.SaveBatch(2841, 248)
+ns.SaveBatch(8211, 1000)
 function InCombatLockdown() return combat end
 function canaccesstable(value) return not value.private end
 C_Container = {
@@ -47,7 +48,7 @@ TSM_API = {
 }
 
 local function frame(parent, kind, value)
-    local node = form:CreateFontString()
+    local node = createRegion()
     node.TSMSetDebugObject, node.parent = true, parent
     node.children, node.text = {}, value
     function node:IsForbidden() return false end
@@ -85,6 +86,9 @@ local function listing(root, cells)
     return row, frame(row, "FontString", "|T1333:0|t " .. bronze)
 end
 local function mark(row)
+    for _, label in ipairs(row.labels) do
+        if label.text == "=" and not label.hidden then return "=" end
+    end
     local arrow = row.textures[1]
     if arrow and not arrow.hidden then return arrow.coords[3] == 1 and "+" or "-" end
 end
@@ -206,6 +210,9 @@ do
     bag.scripts.OnHide(bag)
     assert(not mark(bag))
     name.text = "|T1333:0|t |cnIQ2:Bronze Bar|r |A:Professions-ChatIcon-Quality-Tier3:17:15::1|a"
+    prices["i:2841"] = 262
+    adapter.tick()
+    assert(mark(bag) == "=" and bag.textures[1].hidden, "A break-even price replaces the arrow with an equal sign")
     prices["i:2841"] = 240
     adapter.tick()
     assert(mark(bag) == "-" and #bag.textures == 1)

@@ -104,7 +104,8 @@ ah[swordItem] = 1300
 local before = tsmReads
 assert(ns.AuctionPrice(2847, uncolored) == 1300 and tsmReads == before)
 assert(not ns.AuctionPrice(id, uncolored))
-ns.batches = { [id] = { complete = true, cost = 75 } }
+ns.OpenMarket("Test")
+ns.SaveBatch(id, 75)
 assert(ns.GetQuote(id).profit == -18)
 ah[id] = 100
 assert(ns.GetQuote(id).profit == 20)

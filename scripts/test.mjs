@@ -63,6 +63,10 @@ const localSources = new Map([
     "TradeSkillMaster/LibTSMUtil/Source/UI/Color.lua",
     "TradeSkillMaster/LibTSMService/Source/UI/Theme.lua",
     "TradeSkillMaster/LibTSMUI/Source/Util/UIUtils.lua",
+    "TradeSkillMaster/LibTSMUI/Source/Components/List/ListRow.lua",
+    "TradeSkillMaster/LibTSMUI/Source/Components/List/List.lua",
+    "TradeSkillMaster/LibTSMUI/Source/Components/List/ScrollTable.lua",
+    "TradeSkillMaster/LibTSMUI/Source/Components/Dialog/DialogFrame.lua",
     "TradeSkillMaster/App/AuctionUI/AuctioningBagScrollTable.lua",
     "TradeSkillMaster/App/AuctionUI/PostingPriceFields.lua",
     "TradeSkillMaster/App/AuctionUI/ShoppingPostDialogPriceView.lua",
@@ -168,7 +172,11 @@ async function run(suite, locale) {
         await lua.doString('loadEvents = compileAddon(eventSource, "@UI/Events.lua")');
       }
     }
-    if (["selling", "cancelling", "tsm"].includes(suite)) {
+    if (["selling", "cancelling", "tsm", "blizzard", "installed"].includes(suite)) {
+      const fixture = join("tests", "fixtures", "widgets.lua");
+      await chunk(fixture, read(fixture));
+    }
+    if (["selling", "cancelling"].includes(suite)) {
       const fixture = join("tests", "fixtures", "selling.lua");
       await chunk(fixture, read(fixture));
     }

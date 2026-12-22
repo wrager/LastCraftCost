@@ -1,8 +1,9 @@
 local addonName, ns = ...
 gsub, strmatch = string.gsub, string.match
 strfind, strsub, gmatch, max = string.find, string.sub, string.gmatch, math.max
-format, strlower, tinsert = string.format, string.lower, table.insert
-min, abs, floor = math.min, math.abs, math.floor
+format, strlower = string.format, string.lower
+tinsert, tremove = table.insert, table.remove
+min, abs, floor, ceil = math.min, math.abs, math.floor, math.ceil
 function wipe(t)
     for key in pairs(t) do t[key] = nil end
     return t
@@ -164,7 +165,8 @@ assert(ns.HasTSM() and ns.HasPrices() and not ns.HasAuctionator())
 assert(login())
 assert(not TSM_API.GetCustomPriceValue("DBMinBuyout", "i:2841"))
 assert(not ns.AuctionPrice(2320) and ns.ReagentPrice(2320) == 10)
-ns.batches = { [2841] = { cost = 248, complete = true } }
+ns.OpenMarket("Test")
+ns.SaveBatch(2841, 248)
 assert(not ns.GetQuote(2841))
 assert(ns.SaleResult(TSM_API.ParseMoneyString(colored), ns.CostAndThreshold(2841), 14) == 704)
 local adapter = ns.TSMAdapter
@@ -243,10 +245,16 @@ quality = 3
 local crafted = UIUtils.GetDisplayItemName("i:2847")
 assert(ns.DisplayItemName(crafted) == "Copper Shortsword" and crafted:find(icon, 1, true))
 
+-- TSM chains style setters while constructing frames even without a renderer.
+local function chain(self) return self end
+local function recording(t) return setmetatable(t, { __index = function() return chain end }) end
 local Frame = {}
-Frame.__index = Frame
+function Frame:__index(key)
+    if Frame[key] then return Frame[key] end
+    if key:match("^Set") or key:match("^TSM") or key:match("^Enable") or key:match("^Register") then return chain end
+end
 local function frame(kind)
-    return setmetatable({ kind = kind or "Frame", TSMSetDebugObject = true, children = {}, regions = {} }, Frame)
+    return setmetatable({ kind = kind or "Frame", children = {}, regions = {} }, Frame)
 end
 function Frame:AddChild(child)
     child.parent = self
@@ -257,21 +265,29 @@ function Frame:Label(text)
     local label = frame("FontString")
     label.parent, label.text = self, text
     tinsert(self.regions, label)
+    return label
 end
+function Frame:SetParent(parent) parent:AddChild(self) end
+function Frame:SetText(text) self.text = text end
+function Frame:SetScrollChild(child) self.scrollChild = child end
+function Frame:GetScrollChild() return self.scrollChild end
+function Frame:GetWidth() return 400 end
+function Frame:GetHeight() return 20 end
+function Frame:Hide()
+    self.hidden = true
+    if self.OnHide then self:OnHide() end
+end
+function Frame:Show() self.hidden = false end
 function Frame:GetObjectType() return self.kind end
 function Frame:GetParent() return self.parent end
 function Frame:GetChildren() return unpack(self.children) end
 function Frame:GetRegions() return unpack(self.regions) end
-function Frame:GetScrollChild() return self.children[1] end
 function Frame:GetText() return self.text end
 function Frame:IsForbidden() return false end
 function Frame:IsVisible() return not self.hidden and (not self.parent or self.parent:IsVisible()) end
 function Frame:IsShown() return not self.hidden end
 function Frame:HookScript(name, fn) self[name] = fn end
 
--- Let Acquire build the tree even when it chains style setters between child additions.
-local function chain(self) return self end
-local function recording(t) return setmetatable(t, { __index = function() return chain end }) end
 local values = {
     itemString = "i:2847", stackSize = 3, numStacks = 2, numProcessed = 0, buyoutValue = 314, bidValue = 205,
     ["isCommodity and itemBuyout or buyout"] = 314,
@@ -294,11 +310,25 @@ local function formState()
         end,
     })
 end
-local classes, elements = {}, {}
-modules.UIElements = elements
-function elements.Define(name)
-    classes[name] = { _STATE_SCHEMA = recording({}), _AddActionScripts = chain, __private = {}, __protected = {} }
+local define = addon.LibTSMClass.DefineClass
+local Element, BaseFrame = define("Element"), define("BaseFrame")
+local classes, elements = { Element = Element, BaseFrame = BaseFrame }, {}
+modules.UIElements, modules.ComponentRegistry = elements, elements
+function elements.Define(name, base, ...)
+    classes[name] = define(name, assert(classes[base]), ...)
     return classes[name]
+end
+BaseFrame._STATE_SCHEMA = recording({})
+BaseFrame.__static._AddActionScripts = chain
+function BaseFrame:__init() self.frame, self._state = frame(), formState() end
+local function bindElement(self, state, key) state[key] = self return self end
+local function addChild(self, child) self.frame:AddChild(child.frame) return self end
+local function addChildIf(self, condition, child) return condition and self:AddChild(child) or self end
+BaseFrame.BindElement, BaseFrame.AddChild, BaseFrame.AddChildIf = bindElement, addChild, addChildIf
+for _, name in ipairs({ "Acquire", "_CreateUIManager", "_CallbackToSendActionScript", "SetLayout", "SetPadding",
+    "SetRoundedBackgroundColor", "SetBorderColor", "SetMouseEnabled", "SetManager", "SetAction", "SetHeight",
+    "AddCancellable" }) do
+    BaseFrame[name] = chain
 end
 local function bindText(self, text)
     if type(text) == "table" then text = rawget(text, "value") end
@@ -308,53 +338,74 @@ local function bindText(self, text)
     end
     return self
 end
-function elements.New(kind)
+function elements.New(kind, key)
+    if classes[kind] and kind ~= "BaseFrame" then
+        local element = classes[kind]()
+        element:Acquire()
+        return element
+    end
     local input = kind == "Input" or kind == "NumberInput"
-    local element = recording({
-        frame = frame(input and "EditBox" or "Frame"), _state = formState(), __super = recording({}),
-        SetText = bindText, SetValue = bindText,
-        BindElement = function(self, state, key) state[key] = self return self end,
-        AddChild = function(self, child) self.frame:AddChild(child.frame) return self end,
-        AddChildIf = function(self, condition, child) return condition and self:AddChild(child) or self end,
+    local child = frame(input and "EditBox" or "Frame")
+    child.key = key
+    return recording({
+        frame = child, SetText = bindText, SetValue = bindText, BindElement = bindElement,
+        AddChild = addChild, AddChildIf = addChildIf,
     })
-    if classes[kind] then classes[kind].Acquire(element) end
-    return element
+end
+
+local function texture() return frame("Texture") end
+local function fontString(_, parent) return parent:Label() end
+local function newRecorder() return recording({}) end
+Element._STATE_SCHEMA, Element.Draw = newRecorder(), chain
+function Element:__init() self._state = formState() end
+function Element:_CreateFrame(parent) return parent and parent:AddChild(frame()) or frame() end
+function Element:_CreateScrollFrame(parent) return (parent or self._frame):AddChild(frame("ScrollFrame")) end
+function Element:_CreateButton(parent) return parent:AddChild(frame("Button")) end
+Element._CreateFontString, Element._CreateTexture = fontString, texture
+Element._CreateRectangle, Element._CreateScrollbar, Element._GetOneShotPublisher = newRecorder, newRecorder, newRecorder
+Element._GetDimension, Element._CreateUIManager = Frame.GetWidth, chain
+library.DefineInternalClassType = library.DefineClassType
+modules.Rectangle, modules.Range, modules.DelayTimer = {}, {}, { New = newRecorder }
+modules.ObjectPool = { New = function(_, class) return { Get = function() return class() end } end }
+modules.Reactive = { CreateStateSchema = newRecorder }
+modules["UI.TextureAtlas"] = { GetWidth = function() return 14 end }
+modules["Util.Widgets"] = {
+    CreateButton = function() return frame("Button") end, CreateTexture = texture, CreateFontString = fontString,
+}
+modules["Lua.Table"].KeyByValue = function(t, value)
+    for key, entry in pairs(t) do if entry == value then return key end end
+end
+for _, name in ipairs({ "List/ListRow", "List/List", "List/ScrollTable", "Dialog/DialogFrame" }) do
+    loadInstalled("TradeSkillMaster/LibTSMUI/Source/Components/" .. name .. ".lua", "TradeSkillMaster", addon)
 end
 for _, name in ipairs({ "AuctioningBagScrollTable", "PostingPriceFields", "ShoppingPostDialogPriceView",
     "AuctioningPostDetails", "AuctioningCancelDetails", "AuctioningEditDialog" }) do
     loadInstalled("TradeSkillMaster/App/AuctionUI/" .. name .. ".lua", "TradeSkillMaster", addon)
 end
 
-local function buildBagTable()
-    local container = frame()
-    local header = container:AddChild(frame())
-    local scroll = container:AddChild(frame("ScrollFrame"))
-    local row = scroll:AddChild(frame()):AddChild(frame("Button"))
-    row.highlightSelected = true
-    local bags = recording({
-        __super = { __init = function(_, columns) header.cells = columns end },
-        _data = { item_tooltip = {} },
-        _query = { Iterator = function()
-            return function(_, previous)
-                if not previous then return 1, "i:2847", itemInfo.GetTexture(), "Post", "Weapons" end
-            end
-        end },
-    })
-    local class = classes.AuctioningBagScrollTable
-    class.__init(bags)
-    for key in pairs(header.cells) do bags._data[key] = {} end
-    class.__protected._HandleQueryUpdate(bags)
-    for key in pairs(header.cells) do row:Label(assert(bags._data[key][1])) end
-    return container, row
+function classes.AuctioningBagScrollTable:Populate()
+    local cols = {}
+    for id in pairs(self._colInfo) do tinsert(cols, { id = id, width = 100 }) end
+    self._settings, self._settingsKey = { bags = { cols = cols } }, "bags"
+    self._query = { Iterator = function()
+        return function(_, previous)
+            if not previous then return 1, "i:2847", itemInfo.GetTexture(), "Post", "Weapons" end
+        end
+    end }
+    self:_HandleQueryUpdate()
 end
 
-local bags, row = buildBagTable()
+local bags = classes.AuctioningBagScrollTable()
+bags:Populate()
+local row = bags._rowElements[1]._frame
 local manual = elements.New("ShoppingPostDialogPriceView").frame
 values.stackSize = 2
 local queue = elements.New("AuctioningPostDetails").frame
 values.stackSize, values.buyoutValue = 1, 500
 local editor = elements.New("AuctioningEditDialog").frame
 local cancel = elements.New("AuctioningCancelDetails").frame
+assert(editor.children[1].key == "titleRow", "The editor must include the DialogFrame title")
+assert(row.highlightSelected:GetObjectType() == "Texture", "Expected a ListRow selection texture")
 
 Enum, NUM_TOTAL_EQUIPPED_BAG_SLOTS = { BagIndex = { Backpack = 0 } }, 0
 C_Container = {
@@ -374,7 +425,7 @@ C_AuctionHouse = { IsSellItemValid = function(location) return location:IsValid(
 UISpecialFrames, TSMAuctionWindow = { "TSMAuctionWindow" }, frame()
 TSMAuctionWindow.resizeBtn = true
 TSMAuctionWindow:AddChild(frame()):Label(BROWSE)
-TSMAuctionWindow:AddChild(bags)
+TSMAuctionWindow:AddChild(bags._frame)
 TSMAuctionWindow:AddChild(manual)
 local panel, sale, marker
 function CreateFrame(kind, _, parent)
@@ -395,15 +446,17 @@ function ns.ShowMarker(button, quote, inRow)
     assert(button == row and inRow)
     marker = quote
 end
-ns.batches[2847] = { cost = 50 }
+ns.SaveBatch(2847, 50)
 assert(adapter.isAvailable())
 adapter.open()
 assert(marker and marker.price == 60 and marker.mark == "+")
 assert(not panel.hidden and sale.id == 2847 and sale.buyout == 314 and sale.count == 3)
+bags:Draw()
+assert(not marker, "ListRow reuse must clear its previous marker")
 manual.hidden = true
 TSMAuctionWindow:AddChild(queue)
 adapter.tick()
-assert(not panel.hidden and sale.id == 2847 and sale.buyout == 314 and sale.count == 2)
+assert(marker and not panel.hidden and sale.id == 2847 and sale.buyout == 314 and sale.count == 2)
 TSMAuctionWindow:AddChild(editor)
 adapter.tick()
 assert(not panel.hidden and sale.id == 2847 and sale.buyout == 500 and sale.count == 1)

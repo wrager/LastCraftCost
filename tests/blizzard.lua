@@ -1,5 +1,8 @@
 local _, ns = ...
 local bronze, sword = 2841, 2847
+ns.OpenMarket("Test")
+ns.SaveBatch(bronze, 248)
+ns.SaveBatch(sword, 1450)
 local inCombat = true
 function InCombatLockdown() return inCombat end
 
@@ -9,15 +12,24 @@ end
 C_Item = { GetItemID = function(item) return assert(item.id) end }
 function CreateFrame(kind, name, parent)
     assert(kind == "Frame" and not name and not parent.anchor)
-    local anchor = {}
+    local anchor = createRegion()
     parent.anchor = anchor
     function anchor:SetSize(width, height) assert(width >= 260 and height == 32) end
     function anchor:SetPoint(_, owner) assert(owner == parent) end
     return anchor
 end
 
-function ns.ShowSale(anchor, id, buyout, quantity)
-    anchor.id, anchor.buyout, anchor.quantity = id, buyout, quantity
+local function checkDisplay(form, cost, profit, count)
+    local costLabel, amount, profitLabel, result = unpack(form.anchor.labels)
+    assert(costLabel.point[1] == "TOPLEFT" and amount.point[1] == "TOPRIGHT")
+    assert(profitLabel.point[5] < costLabel.point[5] and result.point[1] == "TOPRIGHT")
+    assert(costLabel.hidden == (not cost) and amount.hidden == (not cost))
+    assert(profitLabel.hidden == (not profit) and result.hidden == (not profit))
+    if cost then assert(amount.text == "<" .. cost .. ">") end
+    if profit then
+        local suffix = count == 1 and ns.Text.single or string.format(ns.Text.quantity, count)
+        assert(result.text == profit .. " " .. suffix, result.text)
+    end
 end
 function hooksecurefunc(form, method, callback)
     assert(method == "UpdateTotalPrice" and not form.update)
@@ -60,39 +72,42 @@ inCombat = false
 assert(adapter.isAvailable())
 adapter.refresh()
 adapter.refresh()
-assert(item.anchor.id == sword and item.anchor.buyout == 1527 and item.anchor.quantity == 1)
-assert(not commodity.anchor.id)
+assert(#item.anchor.labels == 4, "Blizzard should display both rows of the sale widget")
+checkDisplay(item, 1450, "= <0>", 1)
+checkDisplay(commodity)
 item.bid, item.PriceInput.value = 900, 0
 item:UpdateTotalPrice()
-assert(item.anchor.id == sword and item.anchor.buyout == 0 and item.total == 900)
+assert(item.total == 900)
+checkDisplay(item, 1450)
 item.PriceInput.value, item.quantity = 1528, 3
 item:UpdateTotalPrice()
-assert(item.anchor.buyout == 1528 and item.anchor.quantity == 3)
+checkDisplay(item, 1450, "+<4>", 3)
 item.visible = false
 item:OnHide()
-assert(not item.anchor.id)
+checkDisplay(item)
 commodity.visible = true
 commodity:OnShow()
-assert(commodity.anchor.id == bronze and commodity.anchor.quantity == 1)
+checkDisplay(commodity, 248, "+<50>", 1)
 commodity.quantity = 14
 commodity:UpdateTotalPrice()
-assert(commodity.anchor.buyout == 314 and commodity.anchor.quantity == 14)
+checkDisplay(commodity, 248, "+<704>", 14)
 commodity.quantity = 0
 commodity:UpdateTotalPrice()
-assert(commodity.anchor.id == bronze and commodity.anchor.quantity == 0)
+checkDisplay(commodity, 248)
 commodity.item = location(nil)
 commodity:UpdateTotalPrice()
-assert(not commodity.anchor.id)
+checkDisplay(commodity)
 commodity.item = location(sword)
 commodity:UpdateTotalPrice()
-assert(commodity.anchor.id == sword)
+checkDisplay(commodity, 1450)
 commodity.item = nil
 commodity:UpdateTotalPrice()
-assert(not commodity.anchor.id)
+checkDisplay(commodity)
 
 item.visible, commodity.item = true, location(bronze)
 adapter.refresh()
-assert(item.anchor.id == sword and commodity.anchor.id == bronze)
+checkDisplay(item, 1450, "+<4>", 3)
+checkDisplay(commodity, 248)
 local calls = 0
 function commodity:GetItem()
     calls = calls + 1
@@ -101,4 +116,5 @@ end
 commodity:UpdateTotalPrice()
 commodity:UpdateTotalPrice()
 assert(calls == 1 and ns.IsAdapterDegraded())
-assert(not item.anchor.id and not commodity.anchor.id, "A Blizzard failure must clear both sale displays")
+checkDisplay(item)
+checkDisplay(commodity)
