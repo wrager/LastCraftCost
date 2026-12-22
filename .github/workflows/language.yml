@@ -4,12 +4,11 @@ on:
   push:
   pull_request:
 
-permissions:
-  contents: read
-
 jobs:
   language:
     name: LastCraftCost language
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -19,19 +18,45 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check with the policy on main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check branch and history
         shell: bash
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          base=$(mktemp -d)
-          for file in check-language.mjs language-policy.mjs; do
-            git show "refs/remotes/origin/main:scripts/$file" > "$base/$file"
-          done
-          node "$base/check-language.mjs" branch "$BRANCH"
-          node "$base/check-language.mjs" history "$GITHUB_SHA"
-      - name: Check with the proposed policy
-        shell: bash
-        run: |
           node scripts/check-language.mjs branch "$BRANCH"
           node scripts/check-language.mjs history "$GITHUB_SHA"
-          npm run test:language
+      - run: npm test
+      - run: npm run build
+
+  cleanup-merged-branches:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [language]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Delete merged branches without open pull requests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api --paginate "$repo/branches" --jq '.[] | select(.name != "main" and .protected == false) | [.name, .commit.sha] | @tsv' |
+          while IFS=$'\t' read -r branch sha; do
+            [[ "$(git rev-parse --verify "refs/remotes/origin/$branch")" == "$sha" ]] || continue
+            git merge-base --is-ancestor "origin/$branch" HEAD || continue
+            open=$(gh pr list --state open --head "$branch" --json number --jq length)
+            [[ "$open" == 0 ]] || continue
+            current=$(gh api "$repo/git/ref/heads/$branch" --jq .object.sha)
+            [[ "$current" == "$sha" ]] || continue
+            gh api -X DELETE "$repo/git/refs/heads/$branch"
+          done

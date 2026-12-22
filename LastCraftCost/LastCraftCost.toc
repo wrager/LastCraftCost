@@ -25,7 +25,8 @@
 ## Category-zhCN: 拍卖
 ## Category-zhTW: 拍賣
 ## Author: wrager
-## Version: 0.2.0
+## X-License: MIT
+## Version: 0.3.0
 ## OptionalDeps: Auctionator, TradeSkillMaster
 ## SavedVariables: LastCraftCostDB, LastCraftCostSettings
 

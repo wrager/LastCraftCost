@@ -49,5 +49,3 @@ Use [BigWigs](https://github.com/BigWigsMods/BigWigs/blob/master/.pkgmeta) and [
 ## 08. Audit the addon and repository and plan the first release
 
 - [ ] Audit the full addon and repository against the agreed requirements, previous decisions and deferred work. Identify overlooked requirements, risks and missing checks, including gaps outside this roadmap. Deliver findings with evidence and a prioritized release plan with dependencies and acceptance criteria. Include tasks 06 and 07 before release. Schedule the author's review of all final CurseForge materials separately from approval to publish. Limit this task to the audit and plan.
-
-🤖 Generated with GPT 6.3 Astra

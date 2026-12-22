@@ -58,5 +58,3 @@ With WoW closed, open `WTF\Account\<account>\SavedVariables`. If `LastCraftCost.
 Older estimates may include bonus output. The next successful craft replaces them.
 
 [Auction integrations](Auctionator.md) | [Roadmap](tasks.md)
-
-🤖 Generated with GPT 6.3 Astra

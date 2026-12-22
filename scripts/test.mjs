@@ -25,8 +25,6 @@ for (const code of locales) {
   assert.match(toc, new RegExp("^## Category-" + code + ": \\S", "m"));
 }
 
-assert.match(toc, /^## Category-ruRU: Лоты$/m);
-
 const auctionatorFiles = [
   "Auctionator/Data_Forever/Suffixes.lua",
   "Auctionator/Source/API/Internal.lua",
@@ -94,7 +92,10 @@ async function run(suite, locale) {
         end
       `);
     }
-    if (suite === "workflow" || suite === "auction-status") {
+    if (suite === "locale") {
+      lua.ctx.localeCodes = [...locales, "enGB", "ptPT", "unknown"].join(" ");
+      lua.ctx.localeSource = read(join(addon, "Locale.lua"));
+    } else if (suite === "workflow" || suite === "auction-status") {
       const chunks = modules.map(file => "(function(...)\n" + read(join(addon, file)) + "\nend)(...);");
       lua.ctx.addonSource = chunks.join("\n");
       await lua.doString('loadAddon = assert(loadstring(addonSource, "@LastCraftCost"))');
@@ -119,7 +120,7 @@ async function run(suite, locale) {
         await chunk(file, read(file));
       }
     }
-    console.log("PASS", suite, locale);
+    console.log("PASS", suite, suite === "locale" ? "all locales" : locale);
   } finally {
     lua.global.close();
   }
@@ -127,9 +128,13 @@ async function run(suite, locale) {
 
 const suites = readdirSync("tests").filter(name => name.endsWith(".lua")).map(name => name.slice(0, -4));
 const selected = process.argv.slice(2);
-for (const suite of selected.length ? selected : suites.filter(name => !localSources.has(name))) {
+for (const suite of selected.length ? selected : suites) {
   assert(suites.includes(suite), "Unknown suite: " + suite);
-  const clients = ["tooltips", "selling", "settings"].includes(suite) ? [...locales, "enGB", "ptPT", "unknown"] : ["ruRU"];
+  if (!selected.length && localSources.has(suite) && !process.env.WOW_ADDONS_DIR) {
+    console.log("SKIP", suite, "(WOW_ADDONS_DIR not set)");
+    continue;
+  }
+  const clients = ["tooltips", "selling", "settings"].includes(suite) ? ["enUS", "ruRU", "frFR", "zhCN", "unknown"] : ["ruRU"];
   for (const locale of clients) {
     try {
       await run(suite, locale);

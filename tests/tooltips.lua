@@ -118,23 +118,11 @@ local function tooltip(data)
     return tip
 end
 
-local translations = {
-    enUS = { "Last crafted", "%dd ago", " each", "20 Dec 20:10", "Auction: break-even", "Auction: profit" },
-    ruRU = { "Последнее изготовление", "%d дн.", " / шт.", "20 дек 20:10", "Аукцион: без убытка от", "Аукцион: прибыль" },
-    deDE = { "Zuletzt hergestellt", "vor %d Tg.", " / Stk.", "20. Dez. 20:10", "Auktion: Kostendeckung", "Auktion: Gewinn" },
-    esES = { "Última fabricación", "hace %d d", " / ud.", "20 dic 20:10", "Subasta: precio mínimo", "Subasta: beneficio" },
-    esMX = { "Última fabricación", "hace %d d", " / ud.", "20 dic 20:10", "Subasta: precio mínimo", "Subasta: ganancia" },
-    frFR = { "Dernière fabrication", "il y a %d j", " / unité", "20 déc. 20:10", "Enchères : seuil de rentabilité", "Enchères : bénéfice" },
-    itIT = { "Ultima creazione", "%d g fa", " / unità", "20 dic 20:10", "Asta: prezzo di pareggio", "Asta: profitto" },
-    ptBR = { "Última fabricação", "há %d d", " / un.", "20 dez 20:10", "Leilão: preço de equilíbrio", "Leilão: lucro" },
-    koKR = { "마지막 제작", "%d일 전", " /개", "12월 20일 20:10", "경매: 손익분기점", "경매: 이익" },
-    zhCN = { "上次制作", "%d天前", " /件", "12月20日 20:10", "拍卖行：保本价", "拍卖行：利润" },
-    zhTW = { "上次製作", "%d天前", " /件", "12月20日 20:10", "拍賣場：損益平衡價", "拍賣場：利潤" },
-}
-translations.ptPT = translations.ptBR
-local last, age, unit, made, threshold, profit = unpack(translations[clientLocale] or translations.enUS)
+local last, unit = ns.Text.lastCraft, " " .. ns.Text.unit
+local threshold, profit = ns.Text.breakEven, ns.Text.profit
+local made = ns.CraftDate(now)
 local function label(days)
-    return last .. ": " .. string.format(age, days)
+    return ns.CraftAge(now - days * 86400)
 end
 
 local bag = tooltip({ id = 101 })
@@ -266,13 +254,8 @@ C_Container = {
         return contents[index] and contents[index][slot]
     end,
 }
-local quantities = {
-    ruRU = "/ %d шт.", deDE = "/ %d Stk.", frFR = "/ %d unités", itIT = "/ %d unità",
-    esES = "/ %d uds.", esMX = "/ %d uds.", ptBR = "/ %d un.", ptPT = "/ %d un.",
-    zhCN = "/ %d件", zhTW = "/ %d件", koKR = "/ %d개",
-}
 local function total(value, count)
-    return value .. " " .. string.format(quantities[clientLocale] or "/ %d items", count)
+    return value .. " " .. string.format(ns.Text.quantity, count)
 end
 
 ns.batches[2841] = { complete = true, date = now, cost = 248 }

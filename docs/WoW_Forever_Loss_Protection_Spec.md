@@ -9,5 +9,3 @@ Historical requirements for WoW Forever 1.60.1. See [LastCraftCost](Concept.md) 
 - Use a 5% fee. Ignore deposits and postage. Never scan, post auctions or modify other addons.
 
 In a test case, two crafts costing 29c each produced three items in total. The batch cost was 20c per item after rounding. A 21c buyout lost 1c. Break-even was 22c.
-
-🤖 Generated with GPT 6.3 Astra

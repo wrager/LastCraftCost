@@ -6,6 +6,7 @@ import { checkSnapshot, checkText } from "./language-policy.mjs";
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const objectId = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const blobs = new Map();
+const legacyBaseline = "7cb4523e5d9fe533798c2c192ee9eb049735b857";
 
 function git(args, input) {
   const result = spawnSync("git", ["--no-replace-objects", ...args], {
@@ -102,6 +103,9 @@ function checkHistory(ref, base) {
   if (base && !/^0+$/.test(base)) {
     const previous = git(["cat-file", "--batch-check=%(objectname)"], base + "^{commit}\n").toString().trim();
     if (objectId.test(previous)) revisions.push("^" + previous);
+  } else if (git(["cat-file", "--batch-check=%(objecttype)"], legacyBaseline + "^{commit}\n").toString().trim() === "commit") {
+    if (tip === legacyBaseline) return;
+    revisions.push("^" + legacyBaseline);
   }
   const ids = git(["rev-list", ...revisions, "--"]).toString().split("\n").filter(Boolean);
   readObjects(ids, "commit", (id, bytes) => {

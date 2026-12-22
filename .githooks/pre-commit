@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node scripts/check-language.mjs staged
+node scripts/check-version.mjs --staged && exec node scripts/check-language.mjs staged

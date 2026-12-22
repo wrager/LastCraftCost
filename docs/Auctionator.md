@@ -49,5 +49,3 @@ The owned list can change before TradeSkillMaster redraws its rows. LastCraftCos
 Releasing a row clears its marker immediately. Closing the auction house stops the timer and clears pending cancellations. Changes to TradeSkillMaster's layout can prevent detection. Check the forms, scrolling and switching back to Blizzard in the game after an update.
 
 [Checks](../CHECKS.md) | [Cost per item](Concept.md)
-
-🤖 Generated with GPT 6.3 Astra

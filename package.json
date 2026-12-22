@@ -1,16 +1,18 @@
 {
   "name": "LastCraftCost",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
+  "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node scripts/test.mjs",
-    "test:language": "npm run test:language:policy && npm run test:language:git",
-    "test:language:policy": "node --test tests/language-policy.test.mjs",
-    "test:language:git": "node --test tests/language-git.test.mjs",
+    "test": "node scripts/check-version.mjs && node scripts/check-language.mjs worktree && npm run test:node && node scripts/test.mjs",
+    "test:lua": "node scripts/test.mjs",
+    "test:node": "node --test tests/*.test.mjs",
+    "test:language": "node --test tests/language-policy.test.mjs tests/language-git.test.mjs",
     "hooks:install": "node scripts/install-hooks.mjs",
     "check:language": "node scripts/check-language.mjs",
-    "build": "node scripts/check-language.mjs worktree && pwsh -NoProfile -NonInteractive -File scripts/build.ps1"
+    "check:version": "node scripts/check-version.mjs",
+    "build": "node scripts/check-language.mjs worktree && node scripts/check-version.mjs && node scripts/build.mjs"
   },
   "devDependencies": {
     "wasmoon-lua5.1": "1.18.13"

@@ -10,7 +10,7 @@ TradeSkillMaster needs AuctionDB data for your market to quote auction prices. W
 
 - **Selling** in Blizzard, Auctionator or TradeSkillMaster shows your last material cost per item and total profit for the selected quantity. Change the buyout to try another price. You control posting and cancellation.
 - **Item tooltips** show the age and cost of the last craft. Hold Shift for its date, time, crafter, break-even price and estimated auction profit per item, per stack and for matching copies in your bags. Gear uses its own price when available. Only copies with the same traits count toward the bag total.
-- **Market estimates** appear on your sale items and in your own auction list. Green `▲` means profit, red `▼` means loss and gray `=` means break-even. Your entered price affects only the sale form. Public lists of sellers never show these markers, even on your offers.
+- **Market estimates** appear on your sale items and in your own auction list. A green up-arrow means profit, a red down-arrow means loss and gray `=` means break-even. Your entered price affects only the sale form. Public lists of sellers never show these markers, even on your offers.
 - **Auctionator's Cancelling tab** uses the lowest unit buyout found by the undercut scan for each checked auction, even when you prefer TradeSkillMaster.
 - **Pending cancellations** hide the marker across all three auction windows. If cancellation fails or five seconds pass without a reply, active auctions regain their markers.
 - **TradeSkillMaster** can group gear with different stats under one name. The queue and its editor still show the shared cost and profit at your buyout. The posting log shows a market marker only when the variant is clear. The cancellation log stays unmarked.
@@ -22,5 +22,3 @@ The addon follows your client language. Translations cover English, Russian, Ger
 The fee is always 5%. Results may be wrong at neutral auction houses.
 
 [Cost and saved data](docs/Concept.md) | [Checks](CHECKS.md) | [Git hooks and language rules](CHECKS.md#repository-language)
-
-🤖 Generated with GPT 6.3 Astra

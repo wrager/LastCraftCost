@@ -1,0 +1,67 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+const baseline = {
+  "0.2.0": {
+    commit: "aeaf1743f35bd3c04930f11f278df4f932ad387c",
+    tree: "42e07ba91088cf86ec9527dbb575bab71b10fbc2",
+  },
+};
+const toc = "LastCraftCost/LastCraftCost.toc";
+const staged = process.argv.includes("--staged");
+const git = (...args) => execFileSync("git", ["--no-replace-objects", ...args], { encoding: "utf8" });
+const read = path => staged ? git("show", ":" + path) : readFileSync(path, "utf8");
+
+function readVersion() {
+  const { version } = JSON.parse(read("package.json"));
+  const fields = read(toc).split(/\r?\n/).filter(line => line.startsWith("## Version:"));
+  const manifest = fields.length === 1 && fields[0].match(/^## Version: (\S+)$/)?.[1];
+  const valid = /^\d+\.\d+\.\d+$/;
+  if (typeof version !== "string" || !valid.test(version) || !valid.test(manifest)) {
+    throw new Error("Invalid version in package.json or " + toc + ". Expected X.Y.Z.");
+  }
+  if (version !== manifest) throw new Error("Versions in package.json and " + toc + " do not match.");
+  return version;
+}
+
+function compareVersions(a, b) {
+  const left = a.split(".").map(BigInt);
+  const right = b.split(".").map(BigInt);
+  for (let i = 0; i < left.length; i++) {
+    if (left[i] !== right[i]) return left[i] > right[i] ? 1 : -1;
+  }
+  return 0;
+}
+
+function checkVersion() {
+  const version = readVersion();
+  const tags = git("tag", "--list").split(/\r?\n/).filter(tag => /^v\d+\.\d+\.\d+$/.test(tag));
+  const releases = [...Object.keys(baseline), ...tags.map(tag => tag.slice(1))].sort(compareVersions);
+  const latest = releases.at(-1);
+  const order = compareVersions(version, latest);
+  if (order < 0) throw new Error("Version " + version + " is older than v" + latest + ".");
+  if (order > 0) return;
+
+  const tree = staged ? git("write-tree", "--prefix=LastCraftCost/") : git("rev-parse", "HEAD:LastCraftCost");
+  const dirty = !staged && git("status", "--porcelain", "--untracked-files=all", "--", "LastCraftCost");
+  function requireTree(ref, expected) {
+    if (dirty || tree.trim() !== expected) {
+      throw new Error("Version " + version + " is already frozen at " + ref +
+        ", but files in LastCraftCost/ changed. Bump version in package.json and " + toc + ".");
+    }
+  }
+  const original = baseline[latest];
+  if (original) requireTree(original.commit, original.tree);
+  for (const tag of tags) {
+    if (compareVersions(version, tag.slice(1)) === 0) {
+      requireTree(tag, git("rev-parse", "refs/tags/" + tag + ":LastCraftCost").trim());
+    }
+  }
+}
+
+try {
+  checkVersion();
+} catch (error) {
+  console.error("Version check failed:", error.message);
+  process.exitCode = 1;
+}

@@ -3,6 +3,7 @@ function GetMoneyString(amount, withIcons)
     return "<" .. amount .. ">"
 end
 local addonName = ...
+local ns
 local itemID, noHistory, recipe = 2841, 999, 2659
 local price, material, character, now
 local onEvent, onItem, onPrice, craft, nextFrame
@@ -124,7 +125,8 @@ local function login(who, bagnon, other)
         Subassembly = setmetatable({}, { __index = function() error("Attempted to read data from another addon") end })
         tip:AddDoubleLine("Last crafted", "1g 50s")
     end
-    loadAddon(addonName, {})
+    ns = {}
+    loadAddon(addonName, ns)
     fire("PLAYER_LOGIN")
     fire("PLAYER_ENTERING_WORLD")
     flush()
@@ -149,28 +151,28 @@ for mode = 1, 3 do
         assert(tip:GetLeftLine(2).value == " ")
         offset = offset + 1
     end
-    assert(tip:NumLines() == 1 + offset and value(1 + offset) == "<15000> / шт.")
-    assert(tip:GetLeftLine(1 + offset).value == "Последнее изготовление: 0 дн.")
+    assert(tip:NumLines() == 1 + offset and value(1 + offset) == "<15000> " .. ns.Text.unit)
+    assert(tip:GetLeftLine(1 + offset).value == ns.CraftAge(now))
     now = now + 86400
     login("banker", bagnon, other)
     tip:AddDoubleLine("Mail", "Attachment")
-    assert(tip:GetLeftLine(1 + offset).value == "Последнее изготовление: 1 дн.")
-    assert(value(1 + offset) == "<15000> / шт." and value(2 + offset) == "Attachment")
+    assert(tip:GetLeftLine(1 + offset).value == ns.CraftAge(now - 86400))
+    assert(value(1 + offset) == "<15000> " .. ns.Text.unit and value(2 + offset) == "Attachment")
     inBag = 1
     shifted = true
     fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
-    assert(value(3 + offset) == "crafter Smith" and tip:GetLeftLine(3 + offset).value == "20 дек 20:10")
-    assert(value(4 + offset) == "<15790> / шт." and value(5 + offset) == "-<1700> / шт.")
+    assert(value(3 + offset) == "crafter Smith" and tip:GetLeftLine(3 + offset).value == ns.CraftDate(now - 86400))
+    assert(value(4 + offset) == "<15790> " .. ns.Text.unit and value(5 + offset) == "-<1700> " .. ns.Text.unit)
     inBag = 3
     fire("BAG_UPDATE_DELAYED")
     flush()
-    assert(value(6 + offset) == "-<5100> / 3 шт.")
+    assert(value(6 + offset) == "-<5100> " .. string.format(ns.Text.quantity, 3))
     material, price = 8500, nil
     onPrice()
     fire("ITEM_SEARCH_RESULTS_UPDATED")
     fire("BAG_UPDATE_DELAYED")
     flush()
-    assert(value(1 + offset) == "<15000> / шт." and value(4 + offset) == "<15790> / шт.")
+    assert(value(1 + offset) == "<15000> " .. ns.Text.unit and value(4 + offset) == "<15790> " .. ns.Text.unit)
     assert(value(2 + offset) == "Attachment" and not value(5 + offset) and not value(6 + offset) and tip:NumLines() == 6 + offset)
     shifted = false
     fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
@@ -178,19 +180,19 @@ for mode = 1, 3 do
     if other then assert(value(1) == "1g 50s") end
     login("crafter", bagnon, other)
     make()
-    assert(value(1 + offset) == "<17000> / шт." and tip:GetLeftLine(1 + offset).value == "Последнее изготовление: 0 дн.")
+    assert(value(1 + offset) == "<17000> " .. ns.Text.unit and tip:GetLeftLine(1 + offset).value == ns.CraftAge(now))
     tip.data.id = noHistory
     fire("BAG_UPDATE_DELAYED")
     flush()
     assert(not value(1 + offset) and tip:NumLines() == 1 + offset)
     login("banker", not bagnon, false)
-    assert(value(1) == "<17000> / шт." and tip:NumLines() == 1)
+    assert(value(1) == "<17000> " .. ns.Text.unit and tip:NumLines() == 1)
 end
 
 local saved = LastCraftCostDB["3:Alpha Alliance"]
 local record = saved[itemID]
 Auctionator, onItem, craft = nil, nil, nil
-local ns = {}
+ns = {}
 loadAddon(addonName, ns)
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD")

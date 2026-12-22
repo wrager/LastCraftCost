@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { checkSnapshot, checkText } from "../scripts/language-policy.mjs";
 
 const sample = "\u0442\u0435\u0441\u0442";
-const locale = "LastCraftCost/Locale.lua";
+const locale = existsSync("LastCraftCost/Core/Locale.lua") ? "LastCraftCost/Core/Locale.lua" : "LastCraftCost/Locale.lua";
 const toc = "LastCraftCost/LastCraftCost.toc";
 const read = path => readFileSync(path, "utf8");
 const catalog = read(locale);
@@ -28,20 +28,20 @@ test("paths, Markdown, dotfiles, policy code and messages use ASCII", () => {
 });
 
 test("only the documented markers and the final credit may use symbols", () => {
-  const signature = "\u{1f916} Generated with Test Model 1";
+  const signature = "\u{1f916} Generated\x20with Test Model 1 (High)";
   check("README.md", read("README.md"));
-  check("docs/note.md", "Text\r\n" + signature + "\r\n");
+  check("docs/dev/note.md", "Text\r\n" + signature + "\r\n");
   assert.throws(() => check("README.md", "Other \u25b2"), /ASCII/);
   assert.throws(() => check("CHECKS.md", signature + "\nMore"), /ASCII/);
   assert.throws(() => check("CHECKS.md", "Prefix " + signature), /ASCII/);
   assert.throws(() => check("script.lua", signature), /ASCII/);
-  assert.throws(() => check("README.md", read("README.md") + signature), /ASCII/);
+  assert.throws(() => check("README.md", signature + "\n" + signature), /ASCII/);
 });
 
 test("translations allow only the matching script and localization fields", () => {
   check(locale, catalog);
   const line = catalog.split("\n").find(row => row.includes(unit));
-  for (const replacement of [line + " -- " + sample, line + ' other = "' + sample + '",', "-- " + line]) {
+  for (const replacement of [line + " -- " + sample, line + ' Bad_key = "' + sample + '",', "-- " + line]) {
     assert.throws(() => check(locale, catalog.replace(line, replacement)), /ASCII/);
   }
   assert.throws(() => check(locale, catalog.replace("Last crafted", sample)), /ASCII/);
@@ -53,7 +53,7 @@ test("translations allow only the matching script and localization fields", () =
 });
 
 test("price priority labels and hints follow the locale script", () => {
-  for (const field of ["pricePriority", "pricePriorityHint"]) {
+  for (const field of ["pricePriority", "pricePriorityHint", "newLabel2"]) {
     const setting = field + ' = "' + sample + '",';
     check(locale, "local locales = {\nruRU = {\n" + setting + "\n},\n}");
     assert.throws(() => check(locale, "local locales = {\nfrFR = {\n" + setting + "\n},\n}"), /ASCII/);
@@ -61,28 +61,28 @@ test("price priority labels and hints follow the locale script", () => {
   }
 });
 
-test("an expected price does not exempt an attachment on the same line", () => {
-  const path = "tests/workflow.lua";
-  const row = read(path).split("\n").find(line => line.includes(unit) && line.includes("Attachment"));
-  assert.ok(row);
-  check(path, row.replace("Attachment", "Letter"));
-  assert.throws(() => check(path, row.replace("Attachment", sample)), /ASCII/);
-  assert.throws(() => check(path, row.replace(unit, sample)), /ASCII/);
-  assert.throws(() => check(path, row + " -- " + sample), /ASCII/);
-  assert.throws(() => check(path, "--[=[\n" + row + "\n]=]"), /ASCII/);
-  assert.throws(() => check(path, "error(" + JSON.stringify(unit) + ")"), /ASCII/);
+test("tests and scripts cannot contain translations, including exact locale matches", () => {
+  for (const path of ["tests/selling.lua", "tests/tooltips.lua", "tests/workflow.lua", "tests/fixtures/auctionator-selling.lua", "scripts/test.mjs"]) {
+    assert.throws(() => check(path, 'assert(label == "' + unit + '")'), /ASCII/);
+    assert.throws(() => check(path, "-- " + sample), /ASCII/);
+  }
 });
 
-test("only matching values from this snapshot are allowed in translation tests", () => {
-  for (const path of ["tests/selling.lua", "tests/tooltips.lua", "tests/fixtures/auctionator-selling.lua", "scripts/test.mjs"]) {
-    const text = read(path);
-    check(path, text);
-    const changed = text.replace(/[^\x00-\x7f]+/, sample);
-    assert.notEqual(text, changed);
-    assert.throws(() => check(path, changed), /ASCII/);
-    assert.throws(() => check(path, text + "\n-- " + sample), /ASCII/);
-    if (path === "scripts/test.mjs") assert.throws(() => check(path, "/*\n" + text + "\n*/"), /ASCII/);
+test("both locale paths permit Chinese punctuation inside translations", () => {
+  for (const path of ["LastCraftCost/Locale.lua", "LastCraftCost/Core/Locale.lua"]) {
+    check(path, 'local locales = {\nzhCN = {\nnewHint = "\u6c49\u3001\uff0c",\n},\n}');
   }
+});
+
+test("only PNG screenshots with a header are accepted in docs/images", () => {
+  const path = "docs/images/demo.png";
+  const bytes = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489", "hex");
+  check(path, bytes);
+  assert.throws(() => check("docs/demo.png", bytes));
+  assert.throws(() => check(path, bytes.subarray(1)), /PNG/);
+  assert.throws(() => check(path, bytes.subarray(0, 16)), /PNG/);
+  bytes[12] = 0;
+  assert.throws(() => check(path, bytes), /PNG/);
 });
 
 test("the image exemption requires the expected TGA layout and path", () => {

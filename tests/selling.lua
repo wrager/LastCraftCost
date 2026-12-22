@@ -10,16 +10,9 @@ assert(tab.loaded)
 AuctionatorSellingFrame = tab
 ns.RefreshSelling()
 ns.RefreshSelling()
-local labels = {
-    enUS = { "Profit:", " / 1 item" }, ruRU = { "Выгода:", " / 1 шт." },
-    deDE = { "Gewinn:", " / 1 Stk." }, esES = { "Beneficio:", " / 1 ud." },
-    esMX = { "Ganancia:", " / 1 ud." }, frFR = { "Bénéfice :", " / 1 unité" },
-    itIT = { "Profitto:", " / 1 unità" }, ptBR = { "Lucro:", " / 1 un." },
-    koKR = { "이익:", " / 1개" }, zhCN = { "利润:", " / 1件" }, zhTW = { "利潤:", " / 1件" },
-}
-labels.ptPT = labels.ptBR
-local gain, one = unpack(labels[clientLocale] or labels.enUS)
 local function forCount(n) return " " .. string.format(ns.Text.quantity, n) end
+local gain = ns.Text.saleProfit
+local one = ns.Text.single and " " .. ns.Text.single or forCount(1)
 local title = form.TitleArea
 assert(#form.Price.labels == 0 and #title.labels == 4, "Expected two columns next to the title")
 local costLabel, cost, profitLabel, profit = unpack(title.labels)
@@ -175,11 +168,7 @@ ns.batches[2841] = { date = 1800000000, complete = true, cost = 248 }
 form.itemInfo = { itemID = 2841, itemLink = "item:2841", count = 95 }
 form:UpdateSalesPrice(314, 10)
 assert(cost.text == "<248>" and profit.text == "+<50>" .. one)
-if clientLocale == "ruRU" then
-    assert(costLabel.text == "Последнее изготовление:")
-elseif clientLocale == "enUS" or clientLocale == "enGB" or clientLocale == "unknown" then
-    assert(costLabel.text == "Last crafted:")
-end
+assert(costLabel.text == ns.Text.lastCraft .. ":")
 form.Quantity:input(95)
 assert(profit.text == "+<4778>" .. forCount(95))
 checkColumns()

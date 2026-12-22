@@ -101,5 +101,3 @@ Check that `core.hooksPath` reports `.githooks`. The installer leaves a differen
 3. Fetch again. If `origin/main` changed, integrate the new work and repeat the checks. Otherwise fast-forward `main` to the verified commit with a normal push. Confirm the remote tip matches that commit.
 
 The required check protects `main`. A push from a clone without hooks can expose a rejected change on a working branch before the check runs.
-
-🤖 Generated with GPT 6.3 Astra
