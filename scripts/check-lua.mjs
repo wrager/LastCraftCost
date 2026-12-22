@@ -44,7 +44,8 @@ function* tokens(text) {
 
 function checkModule(path, text) {
   const lines = text.split(/\r\n|\n\r|[\r\n]/).length - Number(/[\r\n]$/.test(text));
-  if (lines > 250) throw new Error(path + ": " + lines + " lines exceeds 250");
+  const maxLines = path === "LastCraftCost/UI/TradeSkillMaster.lua" ? 220 : 250;
+  if (lines > maxLines) throw new Error(path + ": " + lines + " lines exceeds " + maxLines);
   if (vagueName.test(basename(path, ".lua"))) throw new Error(path + ": vague module name");
   const core = path.startsWith("LastCraftCost/Core/");
   let first, previous;

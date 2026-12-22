@@ -36,6 +36,12 @@ test("the 250 line limit includes UI modules and excludes tests", t => {
   check(t, { [ui]: line.repeat(250) + "return" }, /Widgets\.lua.*251 lines/);
 });
 
+test("the TradeSkillMaster adapter has a 220 line limit", t => {
+  const path = "LastCraftCost/UI/TradeSkillMaster.lua";
+  check(t, { [path]: "\n".repeat(220) });
+  check(t, { [path]: "\n".repeat(220) + "return" }, /TradeSkillMaster\.lua.*221 lines exceeds 220/);
+});
+
 test("module and namespace names must describe their role", t => {
   check(t, { [core]: "ns.SaveBatch = function() end" });
   check(t, { "LastCraftCost/UI/Helpers.lua": "return 1" }, /Helpers\.lua.*name/);
