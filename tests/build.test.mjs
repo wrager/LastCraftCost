@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,6 +11,16 @@ import { inflateRawSync } from "node:zlib";
 const script = fileURLToPath(new URL("../scripts/build.mjs", import.meta.url));
 const addon = "LastCraftCost";
 const toc = addon + "/" + addon + ".toc";
+
+test("the packager keeps the repository license and excludes unrelated root files", () => {
+  const metadata = readFileSync(".pkgmeta", "utf8");
+  const roots = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
+    .split("\0").filter(Boolean).map(path => path.split("/")[0]);
+  const ignored = new Set([...metadata.split(/^ignore:\s*$/m)[1].matchAll(/^  - (\S+)$/gm)].map(match => match[1]));
+  assert.deepEqual(ignored, new Set([...roots.filter(path => path !== addon && path !== "LICENSE"), "dist", "node_modules"]));
+  assert.match(metadata, /^  LastCraftCost\/LastCraftCost: LastCraftCost$/m);
+  assert.doesNotMatch(metadata, /^license-output:/m);
+});
 
 test("the minimum Node version includes zlib.crc32", () => {
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));

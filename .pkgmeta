@@ -4,8 +4,6 @@ enable-nolib-creation: no
 move-folders:
   LastCraftCost/LastCraftCost: LastCraftCost
 
-license-output: LICENSE
-
 ignore:
   - .github
   - .githooks
@@ -15,6 +13,7 @@ ignore:
   - AGENTS.md
   - CLAUDE.md
   - README.md
+  - dist
   - docs
   - node_modules
   - package-lock.json
