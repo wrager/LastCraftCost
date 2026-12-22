@@ -25,11 +25,15 @@ for code in localeCodes:gmatch("%S+") do
     for _, key in ipairs(required) do
         assert(type(text[key]) == "string" and text[key]:find("%S"), code .. "." .. key)
     end
-    assert(text.saleCost == text.lastCraft .. (code == "frFR" and " :" or ":"), code)
+    local chinese = code == "zhCN" or code == "zhTW"
+    local separator = chinese and string.char(239, 188, 154) or code == "frFR" and " :" or ":"
+    assert(text.saleCost == text.lastCraft .. separator and text.saleProfit:sub(-#separator) == separator, code)
+    if code == "koKR" then assert(text.unit:sub(1, 2) == "/ ") end
     assert(text.age:find("%d", 1, true) and text.quantity:find("%d", 1, true), code)
     assert(string.format(text.quantity, 14):find("14"), code)
     for age, days in pairs({ [-1] = 0, [0] = 0, [86399] = 0, [86400] = 1, [259200] = 3 }) do
-        assert(ns.CraftAge(now - age) == text.lastCraft .. ": " .. string.format(text.age, days), code)
+        local prefix = text.saleCost .. (chinese and "" or " ")
+        assert(ns.CraftAge(now - age) == prefix .. string.format(text.age, days), code)
     end
     local day
     if text.monthDay then
