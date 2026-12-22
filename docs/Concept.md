@@ -32,6 +32,8 @@ The tooltip counts full 24-hour periods since the craft. Shift shows the local d
 
 Shift and markers use the auction price of the finished item from the preferred addon or the other source if needed. A missing auction price hides the tooltip profit lines and market markers. [Auctionator's undercut scan](Auctionator.md#auctionator-360) can supply a price for an individual auction.
 
+The player's auction lists show markers for active lots. Switching windows keeps pending cancellations hidden. When several lots look identical, TradeSkillMaster can show a marker only once the row's status is clear.
+
 The saved cost is shared by item ID on the same market. When available, the item link identifies the variant for a market quote. A source can return a general price. If the link is unavailable, LastCraftCost can request a price by item ID.
 
 Shift shows profit per item, then for the hovered stack and matching copies in the current character's bags. Only quantities above one get extra lines. Equal quantities share one line. An item link has no physical stack, so only the bag total can follow the unit profit. The bag count excludes equipped items, bank storage and mail.

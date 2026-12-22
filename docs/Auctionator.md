@@ -8,6 +8,8 @@
 
 All three interfaces leave public offers unmarked. This includes the player's own offers, other sellers' offers and mixed price rows. Blizzard search results, Auctionator's `CurrentPricesListing` and TradeSkillMaster's `AuctionScrollTable` keep their native indicators.
 
+**Cancellations.** All three windows share pending and confirmed cancellations by auction ID. A failed request restores the active marker. Each request has its own five-second timeout. At that point LastCraftCost checks active auctions again even without a list update. A reply without an ID can resolve only a single outstanding request. A confirmed cancellation stays hidden even if an old row remains on screen. Closing the auction house clears this history.
+
 For links without a color prefix, LastCraftCost passes the full item string to the price source. This preserves the variant. Auctionator can return a base price while item data loads. A successful `ITEM_DATA_LOAD_RESULT` for an item with a saved cost refreshes the visible tooltips and markers together.
 
 ## Blizzard
@@ -36,11 +38,13 @@ The price source requests `DBMinBuyout` for the current market and `vendorBuy` f
 
 **Grouped gear.** For posting, LastCraftCost checks `GetGroupPathByItem` and `GetGroupItems`. A variant listed explicitly keeps its own name even when its base item belongs to the same group. Changes to group membership invalidate the stored matches. The queue and editor use the displayed buyout and quantity whenever the name identifies one item ID. A market marker also requires a single matching variant. Its original link supplies the price.
 
-**Logs.** The posting log can still show a group name after an item leaves the bags. If the remaining gear and an active auction have different stats under that name, the log row stays clear. The bag list and My Auctions keep their separate estimates. The cancellation log always stays clear. Both logs use the same columns, so LastCraftCost identifies posting by the separate quantity and buyout rows in the details panel.
+**Logs.** Both logs use the same columns. LastCraftCost identifies posting by the separate quantity and buyout rows in the details panel. The cancellation log always stays clear.
 
-**Auction status.** Sold rows and rows awaiting cancellation stay clear. LastCraftCost observes the cancellation ID and matches it against owned auctions. TradeSkillMaster does not expose a row's auction ID. With time hidden, LastCraftCost compares the variant, visible quantity, buyout and bid. A zero buyout identifies a bid-only lot. A restricted value gives no information. If several lots still match, all their markers stay hidden until the status is resolved.
+The posting log can keep a group name after an item leaves the bags. LastCraftCost observes the link at posting and remembers variants seen under each name until the log clears or the auction house closes. A posted Eagle vest cannot take the price of a remaining Bear vest before the auction appears or after it sells. The bag list and My Auctions keep their separate estimates.
 
-A failed cancellation restores the active marker. Each request has its own five-second timeout. When it expires, LastCraftCost checks active auctions again even if the list has not changed. A reply without an auction ID can resolve only a single outstanding request. A confirmed cancellation stays hidden until the lot leaves the owned list.
+**My Auctions.** Sold rows and rows awaiting cancellation stay clear. TradeSkillMaster does not expose a row's auction ID. The time column can still show normal time during a cancellation from another window. LastCraftCost compares the variant, visible quantity, buyout and bid. A zero buyout identifies a bid-only lot. A restricted value gives no information.
+
+The owned list can change before TradeSkillMaster redraws its rows. LastCraftCost checks the number of matching active lots and uses the vertical scroll range to detect a stale list when a matching lot is offscreen. Ambiguous rows stay clear until their status is known.
 
 Releasing a row clears its marker immediately. Closing the auction house stops the timer and clears pending cancellations. Changes to TradeSkillMaster's layout can prevent detection. Check the forms, scrolling and switching back to Blizzard in the game after an update.
 

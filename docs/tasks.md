@@ -25,7 +25,8 @@
 - [x] Mark eligible sale items and active auctions in the player's own lists. Keep all public offers unmarked, including the player's own and mixed rows.
 - [x] Limit manual TradeSkillMaster quantities to sellable copies of the selected variant and the form limit. Exclude bound variants with the same name. Keep the cost visible during invalid input.
 - [x] Show cost and profit in the TradeSkillMaster queue and editor for grouped gear with a shared item ID. Keep bound copies out of the match. Mark identifiable posting log entries and leave the cancellation log clear.
-- [x] Clear reused rows and hide pending cancellations even with the time column hidden. Avoid assigning a marker to an ambiguous lot.
+- [x] Keep grouped posting entries from taking another variant's price when bags update before auctions or a lot sells.
+- [x] Share pending cancellations across all three windows. Clear reused rows and check active lots with time visible or hidden, including identical lots beyond the visible rows.
 - [x] Distinguish bid-only auctions from lots with a buyout. Restore active markers after five seconds without a cancellation response, independently for each request.
 - [x] Check TradeSkillMaster pricing with and without current AuctionDB data. Keep vendor prices and manual calculations available independently.
 - [x] Use Auctionator's undercut result for each checked auction even with TradeSkillMaster selected. Hide the marker when the scan finds no buyout.
