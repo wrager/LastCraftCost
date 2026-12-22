@@ -8,6 +8,15 @@ ns.InitSettings()
 assert(LastCraftCostSettings.priority == "Auctionator" and LastCraftCostSettings.tsmUI == true)
 LastCraftCostSettings.priority, LastCraftCostSettings.tsmUI = "TradeSkillMaster", false
 
+local delegates, delegatedCalls = 0, 0
+function CreateSecureDelegate(fn)
+    assert(type(fn) == "function")
+    delegates = delegates + 1
+    return function(...)
+        delegatedCalls = delegatedCalls + 1
+        return fn(...)
+    end
+end
 Settings = {}
 function Settings.RegisterVerticalLayoutCategory(name)
     assert(name == addonName and not registrations)
@@ -40,34 +49,24 @@ end
 function Settings.CreateDropdownInitializer(control, getChoices, tooltip)
     assert(control == controls.priority)
     options, hint = getChoices, tooltip
-    return control
+    return { kind = "dropdown", control = control }
 end
-local warnings, shown = {}, {}
-function CreateSettingsListSectionHeaderInitializer(title, tooltip)
-    local header = { title = title, tooltip = tooltip }
-    function header:AddShownPredicate(predicate) self.shouldShow = predicate end
-    return header
+function Settings.CreateCheckboxInitializer(control, _, tooltip)
+    assert(control == controls.tsmUI and tooltip == ns.Text.tsmUIHint)
+    return { kind = "checkbox", control = control }
 end
-function Settings.RegisterInitializer(parent, control)
-    assert(parent == category)
-    if control ~= controls.priority then table.insert(warnings, control) end
+function Settings.CreateCheckbox()
+    error("Direct CreateCheckbox taints Options search when CreateCheckboxInitializer is available")
 end
-SettingsPanel = {
-    IsShown = function() return true end,
-    GetCurrentCategory = function() return category end,
-}
-SettingsInbound = {}
-function SettingsInbound.RepairDisplay()
-    shown = {}
-    for _, header in ipairs(warnings) do
-        if header.shouldShow() then shown[header.title] = header.tooltip end
-    end
+local registeredControls = {}
+function Settings.RegisterInitializer(parent, initializer)
+    assert(parent == category and type(initializer) == "table")
+    registeredControls[initializer.kind] = initializer.control
+    if initializer.kind == "checkbox" then checkbox = initializer.control end
 end
-function Settings.CreateCheckbox(parent, control, tooltip)
-    assert(parent == category and control == controls.tsmUI and tooltip == ns.Text.tsmUIHint)
-    checkbox = control
+function Settings.RegisterAddOnCategory(parent)
+    assert(parent == category and options and registeredControls.dropdown and registeredControls.checkbox)
 end
-function Settings.RegisterAddOnCategory(parent) assert(parent == category and options and checkbox) end
 
 local running, visible
 function CreateFrame()
@@ -97,10 +96,8 @@ loadEvents(addonName, ns)
 fire("PLAYER_LOGIN")
 ns.RegisterSettings()
 assert(registrations and LastCraftCostSettings.priority == "TradeSkillMaster" and LastCraftCostSettings.tsmUI == false)
-SettingsInbound.RepairDisplay()
-assert(shown[ns.Text.inactiveTitle] == ns.Text.statusInactive and not shown[ns.Text.degradedTitle],
-    "The inactive warning must be visible without hovering")
-assert(hint():find(ns.Text.statusInactive, 1, true))
+assert(delegates >= 4 and delegatedCalls >= 2, "Settings initializers must be wrapped in CreateSecureDelegate")
+assert(hint():find(ns.Text.statusInactive, 1, true) and not hint():find(ns.Text.statusDegraded, 1, true))
 fire("PLAYER_ENTERING_WORLD")
 fire("AUCTION_HOUSE_SHOW")
 checkbox:SetValue(true)
@@ -113,7 +110,7 @@ TSM_API = {
 }
 fire("ADDON_LOADED", "TradeSkillMaster")
 assert(visible and running, "Loading TradeSkillMaster must start the overlay in an open auction house")
-assert(not next(shown), "Loading a price source must clear the inactive warning on the open page")
+assert(hint() == ns.Text.pricePriorityHint, "Loading a price source must clear the inactive status in the tooltip")
 checkbox:SetValue(false)
 fire("AUCTION_HOUSE_CLOSED")
 Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 314 end } } }
@@ -137,12 +134,9 @@ assert(not visible and not running)
 checkbox:SetValue(true)
 running()
 assert(not visible and not running and hint():find(ns.Text.statusDegraded, 1, true))
-assert(shown[ns.Text.degradedTitle] == ns.Text.statusDegraded and not shown[ns.Text.inactiveTitle],
-    "An overlay error must update the open settings page")
 checkbox:SetValue(false)
 checkbox:SetValue(true)
 assert(visible and running and hint() == ns.Text.pricePriorityHint)
-assert(not next(shown), "Resuming the overlay must clear its warning")
 fire("AUCTION_HOUSE_CLOSED")
 checkbox:SetValue(false)
 checkbox:SetValue(true)

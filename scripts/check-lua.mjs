@@ -7,16 +7,16 @@ const removedNames = new Set([
   "cancelDeadlines", "AuctionUnavailable", "CancelError", "AuctionCancelled", "pendingSuffixes",
   "SuffixesToLabel", "SuffixesExtraChecks", "rememberLogItems", "identifiesLogItem", "resetEmptyLog",
   "rememberPost", "auctionList", "GetLootSlotLink", "GetTradeTargetItemLink", "GetGuildBankItemLink",
-  "GetInventoryItemLink",
+  "GetInventoryItemLink", "CreateSettingsListSectionHeaderInitializer", "AddShownPredicate",
+  "SettingsInbound", "RefreshSettingsStatus",
 ]);
 const uiNames = new Set([
   "CreateFrame", "TooltipDataProcessor", "GameTooltip", "Settings", "AuctionHouseFrame",
-  "CreateSettingsListSectionHeaderInitializer", "SettingsPanel", "SettingsInbound",
-  "AuctionatorSellingFrame", "AuctionatorCancellingFrame", "UISpecialFrames", "ShowSale",
-  "ShowMarker", "WatchSelling", "RefreshBlizzard", "RefreshSelling", "InCombatLockdown",
+  "CreateSecureDelegate", "AuctionatorSellingFrame", "AuctionatorCancellingFrame", "UISpecialFrames",
+  "ShowSale", "ShowMarker", "WatchSelling", "RefreshBlizzard", "RefreshSelling", "InCombatLockdown",
   "CanWatchTSM", "CloseTSM", "TickTSM", "RefreshTSM", "OpenTSM", "OnTSMUISettingChanged",
   "AttachTooltips", "RefreshTooltips", "InitSettings", "RegisterSettings", "ScheduleRefresh",
-  "RefreshSettingsStatus", "SafeCallAdapter", "IsAdapterDegraded", "ResetAdapterBreaker", "adapterDegraded",
+  "SafeCallAdapter", "IsAdapterDegraded", "ResetAdapterBreaker", "adapterDegraded",
   "BlizzardAdapter", "AuctionatorAdapter", "TSMAdapter",
 ]);
 

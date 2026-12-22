@@ -66,10 +66,6 @@ local source = { API = { v1 = {
     end,
 } } }
 local registered
-function CreateSettingsListSectionHeaderInitializer(name, tooltip)
-    assert(name and tooltip)
-    return { AddShownPredicate = function(_, predicate) assert(type(predicate) == "function") end }
-end
 Settings = {
     RegisterVerticalLayoutCategory = function(name) return name end,
     RegisterAddOnSetting = function() return { SetValueChangedCallback = function(_, fn) assert(fn) end } end,

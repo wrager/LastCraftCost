@@ -6,7 +6,7 @@ LastCraftCost shows the material cost of your last craft in WoW Forever 1.60.1 a
 
 Install and enable **Auctionator** or **TradeSkillMaster**. Copy the `LastCraftCost` folder into `_forever_\Interface\AddOns` and restart WoW.
 
-Open **Options > AddOns > LastCraftCost**. **Preferred price source** defaults to Auctionator. If a price is missing, LastCraftCost checks the other addon. With both disabled, LastCraftCost stays inactive and keeps your saved costs. The settings page warns you if no price source is available or an auction window stops showing estimates after an error. Hover over the warning or **Preferred price source** for details.
+Open **Options > AddOns > LastCraftCost**. **Preferred price source** defaults to Auctionator. If a price is missing, LastCraftCost checks the other addon. With both disabled, LastCraftCost stays inactive and keeps your saved costs. Hover over **Preferred price source** to see the status when no price source is available or an auction window pauses estimates after an error.
 
 Clear **Show in TradeSkillMaster auction window** to hide estimates and markers there. You can still use TradeSkillMaster prices.
 

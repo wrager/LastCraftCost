@@ -62,8 +62,7 @@ test("only UI code can refer to UI identifiers outside strings and comments", t 
   });
   check(t, { [core]: "local a = '--' --[[abc]] return ns.ShowSale" }, /Quote\.lua.*ShowSale/);
   for (const name of ["ScheduleRefresh", "RefreshTooltips", "SafeCallAdapter", "BlizzardAdapter",
-    "AuctionatorAdapter", "TSMAdapter", "RegisterSettings", "RefreshSettingsStatus", "SettingsPanel",
-    "SettingsInbound", "CreateSettingsListSectionHeaderInitializer"]) {
+    "AuctionatorAdapter", "TSMAdapter", "RegisterSettings", "CreateSecureDelegate"]) {
     check(t, { [core]: "return ns." + name }, new RegExp("Core cannot use " + name));
   }
   check(t, { [core]: "local x = [=[ignored]=]\nreturn CreateFrame()" }, /Quote\.lua.*CreateFrame/);
@@ -78,6 +77,10 @@ test("removed auction and tooltip APIs cannot return in either addon layer", t =
   check(t, { [ui]: "local pendingSuffixes = {}" }, /Widgets\.lua.*pendingSuffixes/);
   check(t, { [ui]: "return GetTradeTargetItemLink(1)" }, /Widgets\.lua.*GetTradeTargetItemLink/);
   check(t, { [ui]: "return rememberLogItems()" }, /Widgets\.lua.*rememberLogItems/);
+  for (const name of ["CreateSettingsListSectionHeaderInitializer", "AddShownPredicate", "SettingsInbound",
+    "RefreshSettingsStatus"]) {
+    check(t, { [ui]: "return " + name }, new RegExp("Widgets\\.lua.*" + name));
+  }
 });
 
 test("source files cannot carry documentation signatures even in comments", t => {

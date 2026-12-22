@@ -17,7 +17,6 @@ function ns.SafeCallAdapter(adapter, method, ...)
     ns.adapterDegraded = true
     if adapter.close then pcall(adapter.close) end
     if adapter == tsm then stopTicker() end
-    pcall(ns.RefreshSettingsStatus)
 end
 
 function ns.IsAdapterDegraded()
@@ -28,7 +27,6 @@ function ns.ResetAdapterBreaker(name)
     if not trippedAdapters[name] then return end
     trippedAdapters[name] = nil
     ns.adapterDegraded = next(trippedAdapters) ~= nil
-    pcall(ns.RefreshSettingsStatus)
 end
 
 local function tick()
@@ -72,7 +70,6 @@ local function connect()
         ns.InitStore()
         ns.AttachCrafts()
         pcall(ns.AttachTooltips)
-        pcall(ns.RefreshSettingsStatus)
     end
     if not watchingAuctionator and ns.SafeCallAdapter(auctionator, "isAvailable") then
         watchingAuctionator = true

@@ -4,7 +4,6 @@ local translations = {}
 local required = {
     "lastCraft", "age", "unit", "saleProfit", "quantity", "breakEven", "profit",
     "pricePriority", "pricePriorityHint", "saleCost", "tsmUI", "tsmUIHint", "statusInactive", "statusDegraded",
-    "inactiveTitle", "degradedTitle",
 }
 local now = 1800000000
 function time() return now end
