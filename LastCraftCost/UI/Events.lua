@@ -50,7 +50,7 @@ end
 
 local function refresh()
     queued = nil
-    ns.RefreshTooltips()
+    pcall(ns.RefreshTooltips)
     if watchingAuctionator then ns.SafeCallAdapter(auctionator, "refresh") end
     if ns.SafeCallAdapter(blizzard, "isAvailable") then ns.SafeCallAdapter(blizzard, "refresh") end
     if tsmTicker then ns.SafeCallAdapter(tsm, "refresh") end
@@ -68,7 +68,7 @@ local function connect()
         active = true
         ns.InitStore()
         ns.AttachCrafts()
-        ns.AttachTooltips()
+        pcall(ns.AttachTooltips)
     end
     if not watchingAuctionator and ns.SafeCallAdapter(auctionator, "isAvailable") then
         watchingAuctionator = true
@@ -86,7 +86,7 @@ for event, fn in pairs(ns.CraftEvents) do events[event] = fn end
 function events.PLAYER_LOGIN()
     loggedIn = true
     ns.InitSettings()
-    ns.RegisterSettings()
+    pcall(ns.RegisterSettings)
     connect()
 end
 
@@ -104,7 +104,7 @@ function events.PLAYER_ENTERING_WORLD()
 end
 
 function events.MODIFIER_STATE_CHANGED(key)
-    if key == "LSHIFT" or key == "RSHIFT" then ns.RefreshTooltips() end
+    if key == "LSHIFT" or key == "RSHIFT" then pcall(ns.RefreshTooltips) end
 end
 
 function events.ITEM_DATA_LOAD_RESULT(itemID, success)

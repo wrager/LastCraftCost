@@ -1,7 +1,8 @@
 local addonName, ns = ...
 local adapter = { name = "Auctionator", isAvailable = ns.HasAuctionator }
 ns.AuctionatorAdapter = adapter
-local view, form, database
+local view, form, titleArea, database
+local marked = setmetatable({}, { __mode = "k" })
 
 local function guarded(method)
     return function(...) ns.SafeCallAdapter(adapter, method, ...) end
@@ -24,7 +25,7 @@ function adapter.showPrice()
     if not form then return end
     local info = form.itemInfo
     local id = info and product(info, info.count)
-    ns.ShowSale(form.TitleArea, id, form.Price:GetAmount(), form.Quantity:GetNumber(), true)
+    ns.ShowSale(titleArea, id, form.Price:GetAmount(), form.Quantity:GetNumber(), true)
 end
 
 local function attachForm(frame)
@@ -32,7 +33,7 @@ local function attachForm(frame)
     local price, title, quantity = frame.Price, frame.TitleArea, frame.Quantity
     if not (price and price.GetAmount and price.MoneyInput and title and title.CreateFontString
         and quantity and quantity.GetNumber and quantity.InputBox) then return end
-    form = frame
+    form, titleArea = frame, title
     local showPrice = guarded("showPrice")
     quantity.InputBox:HookScript("OnTextChanged", showPrice)
     hook(quantity, "SetNumber", showPrice)
@@ -45,6 +46,11 @@ local function attachForm(frame)
     hook(form, "UnlockItem", showPrice)
 end
 
+local function mark(target, quote, inRow)
+    marked[target] = quote and true or nil
+    ns.ShowMarker(target, quote, inRow)
+end
+
 function adapter.showList()
     if not view then return end
     for _, group in ipairs(view.groups or {}) do
@@ -52,7 +58,7 @@ function adapter.showList()
             local info = button.itemInfo
             local quote
             if info and info.auctionable then quote = ns.GetQuote(product(info, info.itemCount)) end
-            ns.ShowMarker(button, quote)
+            mark(button, quote)
         end
     end
 end
@@ -73,7 +79,7 @@ local function auctionQuote(data)
 end
 
 local function showAuction(row)
-    ns.ShowMarker(row, auctionQuote(row.rowData), true)
+    mark(row, auctionQuote(row.rowData), true)
 end
 
 function adapter.showAuctions()
@@ -82,8 +88,13 @@ function adapter.showAuctions()
     end
 end
 
-function ns.ResetScanPrices()
+function adapter.close()
     scanPrices = {}
+    if titleArea then pcall(ns.ShowSale, titleArea, nil) end
+    for target in pairs(marked) do
+        pcall(ns.ShowMarker, target, nil)
+        marked[target] = nil
+    end
 end
 
 function adapter.receiveScan(_, event, auctionID, _, minimum)
@@ -147,4 +158,3 @@ end
 
 adapter.attach = ns.WatchSelling
 adapter.refresh = ns.RefreshSelling
-adapter.close = ns.ResetScanPrices

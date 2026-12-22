@@ -200,6 +200,10 @@ ns.batches[sword.itemID].complete = false
 ns.RefreshSelling()
 assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden)
 
+ns.SaveBatch(sword.itemID, 1000000)
+ns.RefreshSelling()
+assert(not profit.hidden and greenUp())
+form.TitleArea = nil
 local attempts = 0
 function form.Price:GetAmount()
     attempts = attempts + 1
@@ -208,3 +212,5 @@ end
 form:Update()
 form:Update()
 assert(attempts == 1 and ns.IsAdapterDegraded())
+assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden, "A sale failure left the price visible")
+assert(list.hidden and equal.hidden, "A sale failure left a bag marker visible")

@@ -103,3 +103,8 @@ assert(mark(a) == "-" and not mark(b))
 assert(ns.GetQuote(2841).profit == 50 and bronze.price == 314)
 emit("start")
 assert(mark(a) == "+" and mark(b) == "+")
+emit("status", secondLot.id, false, 262, 0)
+assert(mark(b) == "=")
+function box:ForEachFrame() error("Scroll box replaced") end
+box.callback()
+assert(ns.IsAdapterDegraded() and not mark(a) and not mark(b), "Cancelling kept stale auction markers")

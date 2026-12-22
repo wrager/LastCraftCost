@@ -71,7 +71,10 @@ Settings = {
     RegisterAddOnSetting = function() return { SetValueChangedCallback = function(_, fn) assert(fn) end } end,
     CreateDropdownInitializer = function(_, _, hint) return hint end,
     RegisterInitializer = function(_, hint) assert(hint():find(ns.Text.statusInactive, 1, true)) end,
-    RegisterAddOnCategory = function(name) registered = name end,
+    RegisterAddOnCategory = function(name)
+        registered = name
+        error("Settings unavailable")
+    end,
 }
 LastCraftCostDB = { untouched = true }
 local saved = LastCraftCostDB
@@ -87,6 +90,7 @@ fire("UNIT_SPELLCAST_SUCCEEDED", "player", "inactive", 101)
 assert(attachments == 0 and #queue == 0 and not ns.batches)
 assert(LastCraftCostDB == saved and saved.untouched and not saved.version)
 Auctionator = source
+function ns.AttachTooltips() error("Tooltip processor unavailable") end
 fire("ADDON_LOADED", "Auctionator")
 tick()
 assert(LastCraftCostDB.version == 1)
@@ -219,6 +223,14 @@ fire("TRADE_SKILL_CRAFT_BEGIN", 101)
 fire("UNIT_SPELLCAST_SUCCEEDED", "player", "after-failure", 101)
 tick()
 assert(ns.GetBatch(8211).cost == 1300 and tooltip.profit == -160 and marker == "-" and sellingMarker == "-")
+
+function ns.RefreshTooltips() error("Tooltip unavailable") end
+price = 1000
+fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
+fire("TRADE_SKILL_CRAFT_BEGIN", 101)
+fire("UNIT_SPELLCAST_SUCCEEDED", "player", "broken-tooltip", 101)
+tick()
+assert(marker == "+" and sellingMarker == "+", "Tooltip errors must not block sale updates")
 
 local attempts = 0
 function adapter.refresh() attempts = attempts + 1 error("Auctionator frame replaced") end

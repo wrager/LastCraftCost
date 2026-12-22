@@ -199,7 +199,9 @@ end
 function ns.AttachTooltips()
     if attached or not TooltipDataProcessor or not TooltipDataProcessor.AddTooltipPostCall then return end
     if not Enum or not Enum.TooltipDataType or not Enum.TooltipDataType.Item then return end
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItem)
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
+        pcall(onItem, tip, data)
+    end)
     attached = true
 end
 

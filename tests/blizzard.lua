@@ -90,6 +90,9 @@ commodity.item = nil
 commodity:UpdateTotalPrice()
 assert(not commodity.anchor.id)
 
+item.visible, commodity.item = true, location(bronze)
+adapter.refresh()
+assert(item.anchor.id == sword and commodity.anchor.id == bronze)
 local calls = 0
 function commodity:GetItem()
     calls = calls + 1
@@ -98,3 +101,4 @@ end
 commodity:UpdateTotalPrice()
 commodity:UpdateTotalPrice()
 assert(calls == 1 and ns.IsAdapterDegraded())
+assert(not item.anchor.id and not commodity.anchor.id, "A Blizzard failure must clear both sale displays")

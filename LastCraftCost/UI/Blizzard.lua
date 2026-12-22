@@ -45,4 +45,7 @@ ns.BlizzardAdapter = {
     name = "Blizzard",
     isAvailable = function() return AuctionHouseFrame ~= nil end,
     refresh = ns.RefreshBlizzard,
+    close = function()
+        for _, anchor in pairs(anchors) do pcall(ns.ShowSale, anchor, nil) end
+    end,
 }
