@@ -136,13 +136,14 @@ function checkMessage(path) {
   const editing = process.env.GIT_EDITOR !== ":";
   const cleanup = git(["config", "--get", "--default=default", "commit.cleanup"]).toString().trim();
   let message = utf8.decode(readFileSync(path));
-  if (editing) {
+  const stripComments = cleanup === "strip" || (editing && cleanup === "default");
+  if (cleanup === "scissors" || stripComments) {
     const scissors = git(["stripspace", "--comment-lines"], "------------------------ >8 ------------------------");
     const lines = message.split(/\r?\n/);
     const cut = lines.indexOf(utf8.decode(scissors).trimEnd());
     if (cut >= 0) message = lines.slice(0, cut).join("\n");
   }
-  if (cleanup === "strip" || (editing && cleanup === "default")) {
+  if (stripComments) {
     message = utf8.decode(git(["stripspace", "--strip-comments"], message));
   }
   checkText(message);

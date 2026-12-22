@@ -35,8 +35,13 @@ test("only developer Markdown permits a single final credit", () => {
   for (const text of [signature + "\nMore", "Prefix " + signature, signature + "\n" + signature]) {
     assert.throws(() => check(dev, text), /ASCII/);
   }
+  for (const text of ["Text\nGenerated\x20with Test Model\n", "Generated\x20with First\n" + signature]) {
+    assert.throws(() => check(dev, text), /credit/);
+  }
   for (const path of ["README.md", "docs/Concept.md"]) {
-    assert.throws(() => check(path, "Text\n\nGenerated\x20with Test Model\n"), /credit/);
+    for (const credit of ["Generated\x20with Test Model", "*Generated\x20with Test Model*", "> Generated\x20with Test Model"]) {
+      assert.throws(() => check(path, "Text\n\n" + credit + "\n"), /credit/);
+    }
   }
   for (const path of ["README.md", "docs/Concept.md", "AGENTS.md", "CLAUDE.md", "CHECKS.md",
     "docs/Auctionator.md", "docs/tasks.md", "docs/WoW_Forever_Loss_Protection_Spec.md", "docs/dev/script.lua"]) {

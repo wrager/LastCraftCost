@@ -80,11 +80,21 @@ test("message ignores editor hints and the verbose diff but checks retained comm
     writeFileSync(path, "Update translations\n\n" + russian + "\n" + scissors);
     check(["message", path], "commit message");
   }
+  const scissors = "; ------------------------ >8 ------------------------\n";
   writeFileSync(path, "Update translations\n\n; " + russian + "\n");
   git(["config", "commit.cleanup", "whitespace"]);
   check(["message", path], "commit message");
-  git(["config", "--unset", "commit.cleanup"]);
+  writeFileSync(path, "Update translations\n\n" + scissors + russian + "\n");
+  check(["message", path], "commit message");
+  git(["config", "commit.cleanup", "verbatim"]);
+  check(["message", path], "commit message");
+  git(["config", "commit.cleanup", "scissors"]);
   env.GIT_EDITOR = ":";
+  check(["message", path]);
+  writeFileSync(path, "Update translations\n\n; " + russian + "\n" + scissors + "ASCII\n");
+  check(["message", path], "commit message");
+  git(["config", "--unset", "commit.cleanup"]);
+  writeFileSync(path, "Update translations\n\n; " + russian + "\n");
   check(["message", path], "commit message");
 });
 
