@@ -218,7 +218,10 @@ AUCTION_HOUSE_BUYOUT_LABEL, AUCTION_HOUSE_QUANTITY_LABEL = "Buyout Price", "Quan
 AUCTION_NUM_STACKS, AUCTION_STACK_SIZE, MAXIMUM_BID_PRICE = "Stacks", "Stack Size", 1000000
 local quality, icon = nil, "|A:Professions-ChatIcon-Quality-Tier3:17:15::1|a"
 local itemInfo = modules["Item.ItemInfo"]
-function itemInfo.GetName(item) if item == "i:2847" then return "Copper Shortsword" end end
+function itemInfo.GetName(item)
+    if item == "i:2847" then return "Copper Shortsword" end
+    if item == "i:2320" then return "Coarse Thread" end
+end
 function itemInfo.GetQuality() return 2 end
 function itemInfo.GetCraftedQuality() return quality end
 function itemInfo.GetTexture() return 1333 end
@@ -267,13 +270,22 @@ function Frame:Label(text)
     tinsert(self.regions, label)
     return label
 end
-function Frame:SetParent(parent) parent:AddChild(self) end
+function Frame:SetParent(parent)
+    if self.parent then
+        for i, child in ipairs(self.parent.children) do
+            if child == self then tremove(self.parent.children, i) break end
+        end
+        self.parent = nil
+    end
+    if parent then parent:AddChild(self) end
+end
 function Frame:SetText(text) self.text = text end
 function Frame:SetScrollChild(child) self.scrollChild = child end
 function Frame:GetScrollChild() return self.scrollChild end
 function Frame:GetWidth() return 400 end
 function Frame:GetHeight() return 20 end
 function Frame:Hide()
+    if self.hidden then return end
     self.hidden = true
     if self.OnHide then self:OnHide() end
 end
@@ -292,78 +304,112 @@ local values = {
     itemString = "i:2847", stackSize = 3, numStacks = 2, numProcessed = 0, buyoutValue = 314, bidValue = 205,
     ["isCommodity and itemBuyout or buyout"] = 314,
 }
-local function binding(value)
+local function binding(value, subscribe)
     local function map(self, fn)
-        if value ~= nil then return binding(fn(value)) end
-        return self
+        local mapped = value ~= nil and fn(value) or nil
+        return binding(mapped, subscribe and function(apply)
+            subscribe(function(nextValue) if nextValue ~= nil then apply(fn(nextValue)) end end)
+        end)
     end
-    return recording({ value = value, Map = map, MapNonNil = map })
+    return recording({ value = value, _subscribe = subscribe, Map = map, MapNonNil = map })
 end
 local function formState()
-    return recording({
+    local data, listeners = {}, {}
+    local methods = {
         WithAutoStorePaused = function() return ipairs({ true }) end,
-        Publisher = function(_, key) return binding(values[key]) end,
+        Publisher = function(_, key)
+            local current = data[key] ~= nil and data[key] or values[key]
+            return binding(current, function(apply)
+                listeners[key] = listeners[key] or {}
+                tinsert(listeners[key], apply)
+            end)
+        end,
         PublisherForFunctionWithKeys = function(_, fn, ...)
             local args = {}
-            for i, key in ipairs({ ... }) do args[i] = values[key] end
+            for i, key in ipairs({ ... }) do args[i] = data[key] ~= nil and data[key] or values[key] end
             return binding(fn(unpack(args)))
+        end,
+    }
+    return setmetatable({}, {
+        __index = function(_, key)
+            if methods[key] then return methods[key] end
+            if data[key] ~= nil then return data[key] end
+            return chain
+        end,
+        __newindex = function(_, key, value)
+            data[key] = value
+            for _, apply in ipairs(listeners[key] or {}) do apply(value) end
         end,
     })
 end
 local define = addon.LibTSMClass.DefineClass
-local Element, BaseFrame = define("Element"), define("BaseFrame")
+local function texture() return frame("Texture") end
+local function fontString(_, parent) return parent:Label() end
+local function newRecorder() return recording({}) end
+local Element = define("Element")
+Element._STATE_SCHEMA, Element.Draw = newRecorder(), chain
+Element.__static._AddActionScripts = chain
+function Element:__init() self._state = formState() end
+function Element:Acquire() return self end
+function Element:_CreateFrame(parent) return parent and parent:AddChild(frame()) or frame() end
+function Element:_CreateScrollFrame(parent) return (parent or self._frame):AddChild(frame("ScrollFrame")) end
+function Element:_CreateButton(parent) return parent:AddChild(frame("Button")) end
+local function bindElement(self, state, key) rawset(state, key, self) return self end
+local function addChild(self, child) self._frame:AddChild(child._frame) return self end
+local function addChildIf(self, condition, child) return condition and addChild(self, child) or self end
+Element.BindElement, Element.AddChild, Element.AddChildIf = bindElement, addChild, addChildIf
+for _, name in ipairs({ "_CreateUIManager", "_CallbackToSendActionScript", "SetLayout", "SetPadding", "SetMargin",
+    "SetSpacing", "SetWidth", "SetSize", "SetRoundedBackgroundColor", "SetBorderColor", "SetMouseEnabled",
+    "SetManager", "SetAction", "SetHeight", "SetShown", "AddCancellable" }) do
+    Element[name] = chain
+end
+function Element:IsVisible() return self._frame and self._frame:IsVisible() or false end
+Element._CreateFontString, Element._CreateTexture = fontString, texture
+Element._CreateRectangle, Element._CreateScrollbar, Element._GetOneShotPublisher = newRecorder, newRecorder, newRecorder
+Element._GetDimension = Frame.GetWidth
+
+local BaseFrame = define("BaseFrame", Element)
+function BaseFrame:__init()
+    self.__super:__init()
+    self._frame = self:_CreateFrame()
+end
 local classes, elements = { Element = Element, BaseFrame = BaseFrame }, {}
 modules.UIElements, modules.ComponentRegistry = elements, elements
 function elements.Define(name, base, ...)
     classes[name] = define(name, assert(classes[base]), ...)
     return classes[name]
 end
-BaseFrame._STATE_SCHEMA = recording({})
-BaseFrame.__static._AddActionScripts = chain
-function BaseFrame:__init() self.frame, self._state = frame(), formState() end
-local function bindElement(self, state, key) state[key] = self return self end
-local function addChild(self, child) self.frame:AddChild(child.frame) return self end
-local function addChildIf(self, condition, child) return condition and self:AddChild(child) or self end
-BaseFrame.BindElement, BaseFrame.AddChild, BaseFrame.AddChildIf = bindElement, addChild, addChildIf
-for _, name in ipairs({ "Acquire", "_CreateUIManager", "_CallbackToSendActionScript", "SetLayout", "SetPadding",
-    "SetRoundedBackgroundColor", "SetBorderColor", "SetMouseEnabled", "SetManager", "SetAction", "SetHeight",
-    "AddCancellable" }) do
-    BaseFrame[name] = chain
+local function applyText(target, value)
+    if value == nil or value == "" then return end
+    if target.kind == "EditBox" then
+        target.text = tostring(value)
+    elseif target.regions[1] then
+        target.regions[1].text = tostring(value)
+    else
+        target:Label(tostring(value))
+    end
 end
 local function bindText(self, text)
-    if type(text) == "table" then text = rawget(text, "value") end
-    if text ~= nil then
-        if self.frame.kind == "EditBox" then self.frame.text = tostring(text)
-        else self.frame:Label(tostring(text)) end
+    if type(text) == "table" then
+        local subscribe = rawget(text, "_subscribe")
+        if subscribe then subscribe(function(nextValue) applyText(self._frame, nextValue) end) end
+        text = rawget(text, "value")
     end
+    applyText(self._frame, text)
     return self
 end
-function elements.New(kind, key)
-    if classes[kind] and kind ~= "BaseFrame" then
+function elements.New(kind)
+    if classes[kind] then
         local element = classes[kind]()
         element:Acquire()
         return element
     end
     local input = kind == "Input" or kind == "NumberInput"
-    local child = frame(input and "EditBox" or "Frame")
-    child.key = key
     return recording({
-        frame = child, SetText = bindText, SetValue = bindText, BindElement = bindElement,
-        AddChild = addChild, AddChildIf = addChildIf,
+        _frame = frame(input and "EditBox" or "Frame"), SetText = bindText, SetValue = bindText,
+        BindElement = bindElement, AddChild = addChild, AddChildIf = addChildIf,
     })
 end
-
-local function texture() return frame("Texture") end
-local function fontString(_, parent) return parent:Label() end
-local function newRecorder() return recording({}) end
-Element._STATE_SCHEMA, Element.Draw = newRecorder(), chain
-function Element:__init() self._state = formState() end
-function Element:_CreateFrame(parent) return parent and parent:AddChild(frame()) or frame() end
-function Element:_CreateScrollFrame(parent) return (parent or self._frame):AddChild(frame("ScrollFrame")) end
-function Element:_CreateButton(parent) return parent:AddChild(frame("Button")) end
-Element._CreateFontString, Element._CreateTexture = fontString, texture
-Element._CreateRectangle, Element._CreateScrollbar, Element._GetOneShotPublisher = newRecorder, newRecorder, newRecorder
-Element._GetDimension, Element._CreateUIManager = Frame.GetWidth, chain
 library.DefineInternalClassType = library.DefineClassType
 modules.Rectangle, modules.Range, modules.DelayTimer = {}, {}, { New = newRecorder }
 modules.ObjectPool = { New = function(_, class) return { Get = function() return class() end } end }
@@ -383,41 +429,47 @@ for _, name in ipairs({ "AuctioningBagScrollTable", "PostingPriceFields", "Shopp
     loadInstalled("TradeSkillMaster/App/AuctionUI/" .. name .. ".lua", "TradeSkillMaster", addon)
 end
 
-function classes.AuctioningBagScrollTable:Populate()
-    local cols = {}
-    for id in pairs(self._colInfo) do tinsert(cols, { id = id, width = 100 }) end
-    self._settings, self._settingsKey = { bags = { cols = cols } }, "bags"
-    self._query = { Iterator = function()
-        return function(_, previous)
-            if not previous then return 1, "i:2847", itemInfo.GetTexture(), "Post", "Weapons" end
-        end
-    end }
+local bagItem = "i:2847"
+function classes.AuctioningBagScrollTable:Populate(item)
+    bagItem = item or bagItem
+    if not self._settings then
+        local cols = {}
+        for id in pairs(self._colInfo) do tinsert(cols, { id = id, width = 100 }) end
+        self._settings, self._settingsKey = { bags = { cols = cols } }, "bags"
+        self._query = { Iterator = function()
+            return function(_, previous)
+                if not previous then return 1, bagItem, itemInfo.GetTexture(), "Post", "Weapons" end
+            end
+        end }
+    end
     self:_HandleQueryUpdate()
 end
 
 local bags = classes.AuctioningBagScrollTable()
 bags:Populate()
 local row = bags._rowElements[1]._frame
-local manual = elements.New("ShoppingPostDialogPriceView").frame
+local manual = elements.New("ShoppingPostDialogPriceView")._frame
 values.stackSize = 2
-local queue = elements.New("AuctioningPostDetails").frame
+local queue = elements.New("AuctioningPostDetails")._frame
 values.stackSize, values.buyoutValue = 1, 500
-local editor = elements.New("AuctioningEditDialog").frame
-local cancel = elements.New("AuctioningCancelDetails").frame
-assert(editor.children[1].key == "titleRow", "The editor must include the DialogFrame title")
+local editor = elements.New("AuctioningEditDialog")._frame
+local cancel = elements.New("AuctioningCancelDetails")._frame
+assert(editor.children[1].children[2].regions[1].text == "Edit Post",
+    "The editor must render the DialogFrame title FontString")
 assert(row.highlightSelected:GetObjectType() == "Texture", "Expected a ListRow selection texture")
 
 Enum, NUM_TOTAL_EQUIPPED_BAG_SLOTS = { BagIndex = { Backpack = 0 } }, 0
 C_Container = {
-    GetContainerNumSlots = function() return 1 end,
-    GetContainerItemInfo = function()
-        return { itemID = 2847, hyperlink = "item:2847", stackCount = 3, isBound = false }
+    GetContainerNumSlots = function() return 2 end,
+    GetContainerItemInfo = function(_, slot)
+        if slot == 1 then return { itemID = 2847, hyperlink = "item:2847", stackCount = 3, isBound = false } end
+        return { itemID = 2320, hyperlink = "item:2320", stackCount = 5, isBound = false }
     end,
 }
 C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, itemInfo.GetTexture() end }
 ItemLocation = { CreateEmpty = function()
     return {
-        SetBagAndSlot = function(self, bag, slot) self.valid = bag == 0 and slot == 1 end,
+        SetBagAndSlot = function(self, bag, slot) self.valid = bag == 0 and (slot == 1 or slot == 2) end,
         IsValid = function(self) return self.valid end,
     }
 end }
@@ -451,8 +503,11 @@ assert(adapter.isAvailable())
 adapter.open()
 assert(marker and marker.price == 60 and marker.mark == "+")
 assert(not panel.hidden and sale.id == 2847 and sale.buyout == 314 and sale.count == 3)
-bags:Draw()
-assert(not marker, "ListRow reuse must clear its previous marker")
+bags:Populate("i:2320")
+adapter.tick()
+assert(bags._rowElements[1]._frame == row and not marker,
+    "Reusing a ListRow for an unrecorded item must keep its marker cleared across ticks")
+bags:Populate("i:2847")
 manual.hidden = true
 TSMAuctionWindow:AddChild(queue)
 adapter.tick()
