@@ -161,6 +161,7 @@ end
 do
     local root = window()
     local manual = frame(root)
+    label(frame(manual), "|cffff0000Not Enough Money|r")
     label(frame(manual), "|cnIQ2:Bronze Bar |A:Professions-ChatIcon-Quality-Tier3:17:15::1|a|r")
     local count = field(manual, AUCTION_HOUSE_QUANTITY_LABEL, "14", true)
     local input = field(frame(manual), AUCTION_HOUSE_BUYOUT_LABEL, "3s 14c", true)
@@ -240,6 +241,24 @@ do
     name.text = "|T1333:0|t |cffFFFFFFVest|r"
     adapter.refresh()
     assert(not mark(bag), "Two variants share a group name")
+    local manual = frame(root)
+    label(frame(manual), "|cffFFFFFFVest|r")
+    local count = field(manual, AUCTION_HOUSE_QUANTITY_LABEL, "2", true)
+    field(frame(manual), AUCTION_HOUSE_BUYOUT_LABEL, "12s 0c", true)
+    names["i:8211:519"], names["i:8211:854"] = "Vest", "Vest"
+    adapter.refresh()
+    local _, cost, _, profit = unpack(panel.labels)
+    assert(not panel.hidden and not cost.hidden and cost.text == "<1000>" and profit.hidden,
+        "Manual posting must not add the quantities of two variants with the same name")
+    count.text = "1"
+    adapter.tick()
+    assert(not cost.hidden and profit.hidden, "One vest is still ambiguous")
+    slots[2].isBound = true
+    adapter.refresh()
+    assert(not profit.hidden and profit.text:match("^%+<140>"), "Only one sellable variant remains")
+    manual:Hide()
+    slots[2].isBound = false
+    names["i:8211:519"], names["i:8211:854"] = "Bear", "Eagle"
     exact = true
     changed()
     adapter.tick()

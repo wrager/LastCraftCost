@@ -154,9 +154,9 @@ local function scan(frame)
     end
     eachChild(frame, scan)
 end
-local function product(child) return ns.DisplayItemName(caption(child)) end
+local function product(child) return resolve(ns.DisplayItemName(caption(child)), sale.manual) end
 local function readForm()
-    local id, item = resolve(eachChild(sale.form, eachChild, product), sale.manual)
+    local id, item = eachChild(sale.form, eachChild, product)
     local count = sale.quantity
     if not id or not count or sale.manual and (not item or count > 5000 or count > sellableQuantity(item)) then return id end
     local ok, price = pcall(TSM_API.ParseMoneyString, sale.price or "")
