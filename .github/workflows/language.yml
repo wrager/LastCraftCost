@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 22
           cache: npm
@@ -46,9 +46,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 22
       - name: Delete merged branches without open pull requests
         shell: bash
         env:
@@ -56,12 +53,21 @@ jobs:
           REPOSITORY_NODE_ID: ${{ github.event.repository.node_id }}
         run: |
           repo="repos/$GITHUB_REPOSITORY"
+          owner="${GITHUB_REPOSITORY%%/*}"
+          name="${GITHUB_REPOSITORY#*/}"
+          mutation='mutation($repo: ID!, $ref: String!, $sha: GitObjectID!) { updateRefs(input: { repositoryId: $repo, refUpdates: [{ name: $ref, beforeOid: $sha, afterOid: "0000000000000000000000000000000000000000" }] }) { clientMutationId } }'
+          lookup='query($owner: String!, $name: String!, $ref: String!) { repository(owner: $owner, name: $name) { ref(qualifiedName: $ref) { target { oid } } } }'
+          gh api --paginate "$repo/pulls?state=open" --jq '.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY) | .head.ref' > "$RUNNER_TEMP/open-prs.txt"
           gh api --paginate "$repo/branches" --jq '.[] | select(.name != "main" and .protected == false) | [.name, .commit.sha] | @tsv' > "$RUNNER_TEMP/branches.tsv"
           while IFS=$'\t' read -r branch sha; do
+            [[ -n "$branch" && "$branch" != "main" ]] || continue
+            grep -Fqx -- "$branch" "$RUNNER_TEMP/open-prs.txt" && continue
             local_sha=$(git rev-parse --quiet --verify "refs/remotes/origin/$branch") || { [[ $? == 1 ]] || exit 1; continue; }
             [[ "$local_sha" == "$sha" ]] || continue
             git merge-base --is-ancestor "$sha" HEAD || { [[ $? == 1 ]] || exit 1; continue; }
-            open=$(gh pr list --state open --head "$branch" --json number --jq length)
-            [[ "$open" == 0 ]] || continue
-            node scripts/cleanup-branches.mjs "$branch" "$sha"
+            ref="refs/heads/$branch"
+            if ! err=$(gh api graphql -f query="$mutation" -f repo="$REPOSITORY_NODE_ID" -f ref="$ref" -f sha="$sha" 2>&1); then
+              current=$(gh api graphql -f query="$lookup" -f owner="$owner" -f name="$name" -f ref="$ref" --jq '.data.repository.ref.target.oid // empty')
+              [[ -z "$current" || "$current" != "$sha" ]] || { echo "$err" >&2; exit 1; }
+            fi
           done < "$RUNNER_TEMP/branches.tsv"
