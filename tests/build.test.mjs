@@ -12,6 +12,13 @@ const script = fileURLToPath(new URL("../scripts/build.mjs", import.meta.url));
 const addon = "LastCraftCost";
 const toc = addon + "/" + addon + ".toc";
 
+test("the minimum Node version includes zlib.crc32", () => {
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+  assert.equal(pkg.engines.node, ">=22.2.0");
+  assert.equal(lock.packages[""].engines.node, pkg.engines.node);
+});
+
 function project(t) {
   const root = mkdtempSync(join(tmpdir(), "lastcraftcost-build-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));

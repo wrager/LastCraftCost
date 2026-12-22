@@ -60,7 +60,7 @@ For the sword at 14s 50c cost, try 15s 26c, 15s 27c and 15s 28c. Expect a 1c los
 
 These tests use simulated game frames and market data. They cannot verify rendered positions, live prices or player actions.
 
-Use a full Git clone and Node.js 22 or newer. Run the following commands from the repository root. Install the Git hooks in each new clone. Set `WOW_ADDONS_DIR` for the installed tests. Without it, the default run reports both as skipped.
+Use a full Git clone and Node.js 22.2.0 or newer. Run the following commands from the repository root. Install the Git hooks in each new clone. Set `WOW_ADDONS_DIR` for the installed tests. Without it, the default run reports both as skipped.
 
 ```powershell
 npm ci --ignore-scripts
