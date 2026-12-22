@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
           cache: npm
@@ -36,6 +36,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [language]
     runs-on: ubuntu-latest
+    concurrency: cleanup-merged-branches
+    timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: read
@@ -44,19 +46,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
       - name: Delete merged branches without open pull requests
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          REPOSITORY_NODE_ID: ${{ github.event.repository.node_id }}
         run: |
           repo="repos/$GITHUB_REPOSITORY"
-          gh api --paginate "$repo/branches" --jq '.[] | select(.name != "main" and .protected == false) | [.name, .commit.sha] | @tsv' |
+          gh api --paginate "$repo/branches" --jq '.[] | select(.name != "main" and .protected == false) | [.name, .commit.sha] | @tsv' > "$RUNNER_TEMP/branches.tsv"
           while IFS=$'\t' read -r branch sha; do
-            [[ "$(git rev-parse --verify "refs/remotes/origin/$branch")" == "$sha" ]] || continue
-            git merge-base --is-ancestor "origin/$branch" HEAD || continue
+            local_sha=$(git rev-parse --quiet --verify "refs/remotes/origin/$branch") || { [[ $? == 1 ]] || exit 1; continue; }
+            [[ "$local_sha" == "$sha" ]] || continue
+            git merge-base --is-ancestor "$sha" HEAD || { [[ $? == 1 ]] || exit 1; continue; }
             open=$(gh pr list --state open --head "$branch" --json number --jq length)
             [[ "$open" == 0 ]] || continue
-            current=$(gh api "$repo/git/ref/heads/$branch" --jq .object.sha)
-            [[ "$current" == "$sha" ]] || continue
-            gh api -X DELETE "$repo/git/refs/heads/$branch"
-          done
+            node scripts/cleanup-branches.mjs "$branch" "$sha"
+          done < "$RUNNER_TEMP/branches.tsv"
