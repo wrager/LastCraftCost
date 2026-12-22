@@ -16,6 +16,12 @@ These checks are open. Use the same character and market for all four configurat
 - [ ] **Both.** Check the translated setting and help text. Auctionator is the default. Switch to TradeSkillMaster for an item with two different quotes. Shift and markers should follow the preference. The cost should stay fixed. Check the choice after restarting.
 - [ ] **Neither.** Expect no LastCraftCost activity, even during a craft. Re-enable one source and check the previous cost.
 - [ ] **Crafting.** Use Blizzard and TradeSkillMaster for a recipe with known prices. Check the cost after success and after interrupting a series. Only completed crafts count. If a recipe offers a material choice, check that the selected material is included.
+- [ ] **Copper Ore after a purchase.** Use Auctionator as the preferred source for a purchase you already plan to make.
+  1. After a scan, record the lowest listed price per ore and the unit price on the Auction line of the ore tooltip.
+  2. Buy the cheapest ore in Auctionator. Wait for the list to refresh on its own. Record the new lowest unit price. Leave this check open if the price did not rise or no offers remain.
+  3. Collect the ore. Avoid further searches, scans and the Selling tab. Record the tooltip price per ore just before smelting one Copper Bar, then record the bar's LastCraftCost estimate.
+  4. With no cheaper vendor price, the bar cost should match the ore tooltip at smelting time. **Test data.** If the lowest listing rises from 1s 90c to 5s, expect 1s 90c while the tooltip still shows that price. Expect 5s if the tooltip also rises to 5s.
+  5. Scan again after recording the result. The saved bar cost should stay the same until the next successful smelt.
 - [ ] **Blizzard forms.** Try a commodity and gear. Clear the buyout while a bid is present. Only the cost should remain.
 - [ ] **TradeSkillMaster queue.** Compare manual posting and the queue at the same quantity and price. Edit the queue buyout before saving. The quantity stays locked and the total follows the new price.
 - [ ] **Grouped gear.** Try two sellable vests with different stats under one TradeSkillMaster group name. Expect the cost and profit in the queue and editor. The shared row should have no market marker. With only one sellable variant and a known quote, check its marker in the posting list. A bound copy should leave the calculation visible.
