@@ -32,7 +32,7 @@ end
 local function auctionQuote(data)
     data = ns.Readable(data)
     if type(data) ~= "table" or (canaccesstable and not canaccesstable(data)) then return end
-    if ns.Readable(data.status) ~= Enum.AuctionStatus.Active then return end
+    if ns.Readable(data.status) ~= Enum.AuctionStatus.Active or ns.AuctionUnavailable(data.auctionID) then return end
     local key = ns.Readable(data.itemKey)
     if key and canaccesstable and not canaccesstable(key) then return end
     local id = key and ns.ItemID(key.itemID) or ns.ItemID(data.itemID)

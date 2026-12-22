@@ -1,5 +1,5 @@
 local addonName, ns = ...
-local ticker, panel, window, inventory
+local panel, window, inventory
 local marked = {}
 
 -- TSM 4.15 exposes auction visibility, but its UI callbacks only cover crafting.
@@ -34,8 +34,7 @@ local function auctionWindow()
     end
 end
 
-local cancelDeadlines, cancelled = {}, {}
-local cancelHooked, groupsHooked
+local groupsHooked
 local watchedRows = setmetatable({}, { __mode = "k" })
 
 local function watchRow(row)
@@ -43,50 +42,6 @@ local function watchRow(row)
     watchedRows[row] = true
     -- TSM hides pooled rows before reassigning them between timer updates.
     row:HookScript("OnHide", function(hidden) ns.ShowMarker(hidden, nil, true) end)
-end
-
-local function expireCancels()
-    if not next(cancelDeadlines) then return end
-    local now = GetTime()
-    for id, deadline in pairs(cancelDeadlines) do
-        if now >= deadline then
-            cancelDeadlines[id] = nil
-            inventory = nil
-        end
-    end
-end
-
-local function onlyPendingCancel()
-    local id = next(cancelDeadlines)
-    if id and not next(cancelDeadlines, id) then return id end
-end
-
-local function cancelStarted(auctionID)
-    auctionID = ns.Readable(auctionID)
-    if not ticker or type(auctionID) ~= "number" or auctionID <= 0 then return end
-    -- Auctionator can request another cancellation before TSM's five-second timeout.
-    cancelDeadlines[auctionID] = GetTime() + 5
-    ns.RefreshTSM()
-end
-
-function ns.TSMCancelError(_, message)
-    local id = onlyPendingCancel()
-    if not id then return end
-    message = ns.Readable(message)
-    if message and (message == ERR_ITEM_NOT_FOUND or message == ERR_NOT_ENOUGH_MONEY or message == ERR_AUCTION_DATABASE_ERROR) then
-        cancelDeadlines[id] = nil
-        ns.RefreshTSM()
-    end
-end
-
-function ns.TSMAuctionCancelled(auctionID)
-    auctionID = ns.Readable(auctionID)
-    if auctionID == 0 then auctionID = onlyPendingCancel() end
-    if cancelDeadlines[auctionID] then
-        cancelDeadlines[auctionID] = nil
-        cancelled[auctionID] = true
-        ns.RefreshTSM()
-    end
 end
 
 local function rememberAuction(item, info)
@@ -144,7 +99,7 @@ local function activeLots(group, key, list)
         if (not group.quantity or not lot.quantity or group.quantity == lot.quantity)
             and (not group.buyout or not lot.buyout or group.buyout == lot.buyout)
             and (not group.bid or not lot.bid or group.bid == lot.bid) then
-            if cancelDeadlines[lot.id] or cancelled[lot.id] then
+            if ns.AuctionUnavailable(lot.id) then
                 cancelling = cancelling + 1
             else
                 active = active + 1
@@ -492,8 +447,8 @@ local function showSale(root, id, buyout, quantity)
     panel:Show()
 end
 
-local function update()
-    expireCancels()
+local function update(refresh)
+    if refresh then inventory = nil end
     local root = auctionWindow()
     if not root then
         if window then
@@ -521,30 +476,18 @@ local function update()
     end
 end
 
-function ns.RefreshTSM()
-    inventory = nil
-    if ticker then update() end
-end
-
 function ns.WatchTSM()
-    if ticker or type(TSM_API.IsUIVisible) ~= "function" or type(TSM_API.GetItemName) ~= "function"
+    if type(TSM_API.IsUIVisible) ~= "function" or type(TSM_API.GetItemName) ~= "function"
         or type(TSM_API.ParseMoneyString) ~= "function" then return end
-    if not cancelHooked and type(C_AuctionHouse.CancelAuction) == "function" then
-        hooksecurefunc(C_AuctionHouse, "CancelAuction", cancelStarted)
-        cancelHooked = true
-    end
     if not groupsHooked and type(TSM_API.RegisterGroupItemCallback) == "function" then
         TSM_API.RegisterGroupItemCallback(addonName, function() inventory = nil end)
         groupsHooked = true
     end
-    -- Pooled fields replace their scripts on reuse. Observe only while the AH is open.
-    ticker = C_Timer.NewTicker(0.15, update)
+    return update
 end
 
 function ns.CloseTSM()
-    if ticker then ticker:Cancel() end
     if panel then panel:Hide() end
     clearPrevious({})
-    cancelDeadlines, cancelled = {}, {}
-    ticker, inventory, window = nil, nil, nil
+    inventory, window = nil, nil
 end

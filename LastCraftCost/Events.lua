@@ -87,18 +87,18 @@ end
 
 events.BAG_UPDATE_DELAYED = ns.ScheduleRefresh
 function events.AUCTION_HOUSE_SHOW()
-    if ns.HasTSM() then ns.WatchTSM() end
+    ns.WatchAuctions()
     ns.ScheduleRefresh()
 end
 
 function events.AUCTION_HOUSE_CLOSED()
     ns.ResetScanPrices()
-    if ns.HasTSM() then ns.CloseTSM() end
+    ns.CloseAuctions()
 end
 
 events.OWNED_AUCTIONS_UPDATED = ns.ScheduleRefresh
-events.AUCTION_CANCELED = ns.TSMAuctionCancelled
-events.UI_ERROR_MESSAGE = ns.TSMCancelError
+events.AUCTION_CANCELED = ns.AuctionCancelled
+events.UI_ERROR_MESSAGE = ns.CancelError
 -- Single-item searches on the Selling tab update prices without a scan notification.
 events.ITEM_SEARCH_RESULTS_UPDATED = ns.ScheduleRefresh
 events.COMMODITY_SEARCH_RESULTS_UPDATED = ns.ScheduleRefresh

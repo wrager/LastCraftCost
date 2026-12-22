@@ -94,7 +94,7 @@ async function run(suite, locale) {
         end
       `);
     }
-    if (suite === "workflow") {
+    if (suite === "workflow" || suite === "auction-status") {
       const chunks = modules.map(file => "(function(...)\n" + read(join(addon, file)) + "\nend)(...);");
       lua.ctx.addonSource = chunks.join("\n");
       await lua.doString('loadAddon = assert(loadstring(addonSource, "@LastCraftCost"))');
@@ -107,7 +107,7 @@ async function run(suite, locale) {
         await lua.doString('loadEvents = assert(loadstring(eventSource, "@Events.lua"))');
       }
     }
-    if (["selling", "cancelling", "tsm"].includes(suite)) {
+    if (["selling", "cancelling", "tsm", "auction-status"].includes(suite)) {
       const fixture = join("tests", "fixtures", "selling.lua");
       await chunk(fixture, read(fixture));
     }

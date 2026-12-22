@@ -153,8 +153,8 @@ local buyout = field(content, BUYOUT, "3s 14c")
 local quantity = field(content, AUCTION_HOUSE_QUANTITY_LABEL, "14")
 ns.RefreshTSM()
 assert(not tick and not panel)
-ns.WatchTSM()
-ns.WatchTSM()
+ns.WatchAuctions()
+ns.WatchAuctions()
 tick()
 assert(not panel)
 open = true
@@ -176,7 +176,7 @@ assert(not mark(log) and mark(owned) == "+" and panel.hidden,
 C_AuctionHouse.CancelAuction(firstLot.auctionID)
 tick()
 assert(not mark(log) and not mark(owned) and mark(bags) == "+")
-ns.TSMAuctionCancelled(firstLot.auctionID)
+ns.AuctionCancelled(firstLot.auctionID)
 mine = false
 ns.RefreshTSM()
 assert(not mark(log) and not mark(owned), "Bag copies must not restore a cancelled log entry")
@@ -274,10 +274,10 @@ firstBid:Hide()
 secondBid:Hide()
 secondLot.bidAmount = nil
 ERR_AUCTION_DATABASE_ERROR = "Auction database error"
-ns.TSMCancelError(0, "Unrelated error")
+ns.CancelError(0, "Unrelated error")
 tick()
 assert(not mark(owned) and not mark(twin))
-ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
+ns.CancelError(0, ERR_AUCTION_DATABASE_ERROR)
 tick()
 assert(mark(owned) == "+" and mark(twin) == "+", "Failed cancellation must restore the marker")
 C_AuctionHouse.CancelAuction(secondLot.auctionID)
@@ -289,9 +289,9 @@ now = now + 1
 tick()
 assert(mark(owned) == "+" and mark(twin) == "+", "The timer must restore active markers without a refresh")
 C_AuctionHouse.CancelAuction(secondLot.auctionID)
-ns.CloseTSM()
+ns.CloseAuctions()
 assert(not tick and not mark(owned) and not mark(twin))
-ns.WatchTSM()
+ns.WatchAuctions()
 tick()
 assert(mark(owned) == "+" and mark(twin) == "+", "Opening the auction house must discard old cancellations")
 secondLot.buyoutAmount, firstPrice.text = 350, "3s 50c"
@@ -313,15 +313,15 @@ now = now + 1
 tick()
 assert(mark(owned) == "+" and mark(twin) == "+", "Both active lots must recover after switching back to TSM")
 overlapCancels()
-ns.TSMAuctionCancelled(0)
-ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
+ns.AuctionCancelled(0)
+ns.CancelError(0, ERR_AUCTION_DATABASE_ERROR)
 assert(not mark(owned) and not mark(twin), "Replies without an ID cannot identify one of two requests")
-ns.TSMAuctionCancelled(firstLot.auctionID)
+ns.AuctionCancelled(firstLot.auctionID)
 now = now + 5
 tick()
 assert(mark(owned) == "+" and not mark(twin), "Only the unconfirmed cancellation may time out")
-ns.CloseTSM()
-ns.WatchTSM()
+ns.CloseAuctions()
+ns.WatchAuctions()
 tick()
 C_AuctionHouse.CancelAuction(firstLot.auctionID)
 assert(mark(owned) == "+" and not mark(twin))
@@ -329,7 +329,7 @@ now = now + 5
 C_AuctionHouse.CancelAuction(secondLot.auctionID)
 tick()
 assert(not mark(owned) and mark(twin) == "+", "A new request before the next tick must release the expired lot")
-ns.TSMAuctionCancelled(0)
+ns.AuctionCancelled(0)
 tick()
 assert(not mark(owned), "A confirmed cancellation can precede the owned list update")
 now = now + 6
@@ -516,7 +516,7 @@ ownedItem.text = vestRow(bearName)
 tick()
 assert(not mark(owned))
 bothLots = false
-ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
+ns.CancelError(0, ERR_AUCTION_DATABASE_ERROR)
 
 bothLots, secondLot.itemLink = true, eagle
 secondLot.bidAmount, secondLot.buyoutAmount = 240, nil
@@ -548,7 +548,7 @@ bothLots = false
 twin:Hide()
 firstBid:Hide()
 secondBid:Hide()
-ns.TSMCancelError(0, ERR_AUCTION_DATABASE_ERROR)
+ns.CancelError(0, ERR_AUCTION_DATABASE_ERROR)
 bagItem.text, ownedItem.text = vestRow(eagleName), vestRow(bearName)
 tick()
 assert(mark(bags) == "-" and not mark(owned), "Another vest in the bags is not an active auction")
@@ -629,7 +629,7 @@ assert(not mark(owned) and not profit.hidden and profit.text:match("^%+<140>"),
     "An auction with the same name is not a second sellable bag variant")
 
 do
-    ns.CloseTSM()
+    ns.CloseAuctions()
     local base, exact, changed, reads = "i:8211", false, nil, 0
     function TSM_API.RegisterGroupItemCallback(tag, callback)
         assert(tag == "LastCraftCost" and not changed)
@@ -652,7 +652,7 @@ do
     title.text, buyout.text, quantity.text = "|cffFFFFFF" .. vest .. "|r", "12s 0c", "1"
     bagItem.text, logItem.text, ownedItem.text = vestRow(vest), vestRow(vest), vestRow(eagleName)
     mine = false
-    ns.WatchTSM()
+    ns.WatchAuctions()
     tick()
     assert(not panel.hidden and cost.text == "<1000>" and not profit.hidden and profit.text:match("^%+<140>"),
         "The posting queue can show the base name instead of the sellable vest's name")
@@ -705,8 +705,8 @@ do
     assert(panel.hidden and not mark(log), "A shared name across different item IDs has no shared cost")
     queue:Hide()
     manual:Show()
-    ns.CloseTSM()
-    ns.WatchTSM()
+    ns.CloseAuctions()
+    ns.WatchAuctions()
 end
 manualTitle.text = bronze
 mine, firstLot.itemKey, firstLot.itemLink = false, oldKey, nil
@@ -722,8 +722,8 @@ assert(panel.hidden and mark(bags) == "-")
 title.text = bronze
 tick()
 assert(not panel.hidden)
-ns.CloseTSM()
+ns.CloseAuctions()
 assert(panel.hidden and not mark(bags) and not tick)
 TSM_API.GetItemName = nil
-ns.WatchTSM()
+ns.WatchAuctions()
 assert(not tick and ns.HasTSM(), "A price-only API must not start the UI observer")

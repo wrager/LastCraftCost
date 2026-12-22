@@ -161,9 +161,16 @@ end
 local cancelling
 local scanPrices = {}
 local scanListener = {}
+local cancelDeadlines, cancelled = {}, {}
+local auctionOpen, cancelHooked, ticker, updateTSM
+
+function ns.AuctionUnavailable(auctionID)
+    auctionID = ns.Readable(auctionID)
+    return cancelDeadlines[auctionID] or cancelled[auctionID]
+end
 
 local function auctionQuote(data)
-    if not data or data.cancelled then return end
+    if not data or data.cancelled or ns.AuctionUnavailable(data.id) then return end
     local id = data.itemKey and ns.ItemID(data.itemKey.itemID)
     if not id or not ns.CostAndThreshold(id) then return end
     local scanned = scanPrices[data.id]
@@ -181,6 +188,94 @@ local function showAuctions()
     if cancelling and cancelling:IsVisible() then
         cancelling.ScrollArea.ScrollBox:ForEachFrame(showAuction)
     end
+end
+
+function ns.RefreshTSM()
+    if updateTSM then updateTSM(true) end
+end
+
+local function refreshListings()
+    showAuctions()
+    ns.RefreshBlizzard()
+    ns.RefreshTSM()
+end
+
+local function expireCancels()
+    if not next(cancelDeadlines) then return end
+    local now, changed = GetTime(), false
+    for id, deadline in pairs(cancelDeadlines) do
+        if now >= deadline then
+            cancelDeadlines[id] = nil
+            changed = true
+        end
+    end
+    return changed
+end
+
+local function updateListings()
+    if expireCancels() then
+        refreshListings()
+    elseif updateTSM then
+        updateTSM()
+    end
+    if not updateTSM and not next(cancelDeadlines) then
+        ticker:Cancel()
+        ticker = nil
+    end
+end
+
+local function cancelStarted(auctionID)
+    auctionID = ns.Readable(auctionID)
+    if not auctionOpen or type(auctionID) ~= "number" or auctionID <= 0 then return end
+    expireCancels()
+    cancelDeadlines[auctionID] = GetTime() + 5
+    if not ticker then ticker = C_Timer.NewTicker(0.15, updateListings) end
+    refreshListings()
+end
+
+local function onlyPendingCancel()
+    local id = next(cancelDeadlines)
+    if id and not next(cancelDeadlines, id) then return id end
+end
+
+function ns.CancelError(_, message)
+    local id = onlyPendingCancel()
+    if not id then return end
+    message = ns.Readable(message)
+    if message and (message == ERR_ITEM_NOT_FOUND or message == ERR_NOT_ENOUGH_MONEY or message == ERR_AUCTION_DATABASE_ERROR) then
+        cancelDeadlines[id] = nil
+        refreshListings()
+    end
+end
+
+function ns.AuctionCancelled(auctionID)
+    auctionID = ns.Readable(auctionID)
+    if auctionID == 0 then auctionID = onlyPendingCancel() end
+    if cancelDeadlines[auctionID] then
+        cancelDeadlines[auctionID] = nil
+        -- Both native and addon rows can outlive their entry in the owned list.
+        cancelled[auctionID] = true
+        refreshListings()
+    end
+end
+
+function ns.WatchAuctions()
+    if auctionOpen then return end
+    auctionOpen = true
+    if not cancelHooked and C_AuctionHouse and type(C_AuctionHouse.CancelAuction) == "function" then
+        hooksecurefunc(C_AuctionHouse, "CancelAuction", cancelStarted)
+        cancelHooked = true
+    end
+    if ns.HasTSM() then updateTSM = ns.WatchTSM() end
+    -- TSM reuses fields without a sale callback. Other windows need a timer only during cancellation.
+    if updateTSM then ticker = C_Timer.NewTicker(0.15, updateListings) end
+end
+
+function ns.CloseAuctions()
+    if ticker then ticker:Cancel() end
+    if updateTSM then ns.CloseTSM() end
+    ticker, updateTSM, auctionOpen = nil, nil, false
+    cancelDeadlines, cancelled = {}, {}
 end
 
 function ns.ResetScanPrices()
