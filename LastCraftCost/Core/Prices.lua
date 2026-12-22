@@ -44,7 +44,7 @@ local function auctionatorPrice(id, link, reagent)
 end
 
 function ns.TSMItemString(id, link)
-    if link and type(TSM_API.ToItemString) == "function" then
+    if link and type(TSM_API) == "table" and type(TSM_API.ToItemString) == "function" then
         local ok, variant = pcall(TSM_API.ToItemString, link)
         variant = ok and ns.Readable(variant)
         if type(variant) == "string" and tonumber(variant:match("^i:(%d+)")) == id then return variant end

@@ -10,6 +10,7 @@ function GetNormalizedRealmName() return "Beta" end
 function GetAutoCompleteRealms() return realms end
 
 assert(not ns.HasPrices() and not ns.HasAuctionator() and not ns.HasTSM())
+assert(ns.TSMItemString(2841, "item:2841") == "i:2841")
 assert(not ns.AuctionPrice(2841) and not ns.ReagentPrice(2841))
 assert(ns.MarketKey() == "3:Alpha Alliance")
 assert(realms[1] == "Beta")
