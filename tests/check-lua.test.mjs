@@ -67,6 +67,9 @@ test("only UI code can refer to UI identifiers outside strings and comments", t 
     check(t, { [core]: "return ns." + name }, new RegExp("Core cannot use " + name));
   }
   check(t, { [core]: "local x = [=[ignored]=]\nreturn CreateFrame()" }, /Quote\.lua.*CreateFrame/);
+  check(t, { [ui]: "return ns.GetQuote == nil and ns.HasPrices ~= false" });
+  check(t, { [ui]: "function ns.UntrackedOverlay() end" }, /Widgets\.lua.*UntrackedOverlay.*uiNames/);
+  check(t, { [ui]: "ns.untrackedState = true" }, /Widgets\.lua.*untrackedState.*uiNames/);
 });
 
 test("removed auction and tooltip APIs cannot return in either addon layer", t => {

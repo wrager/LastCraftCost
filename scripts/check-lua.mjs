@@ -32,7 +32,7 @@ function* sources(directory = "") {
 }
 
 function* tokens(text) {
-  const lexer = /(?:--)?\[(=*)\[|--[^\r\n]*|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|[A-Za-z_]\w*|\S/g;
+  const lexer = /(?:--)?\[(=*)\[|--[^\r\n]*|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|(?:==|~=|<=|>=)|[A-Za-z_]\w*|\S/g;
   let match;
   while ((match = lexer.exec(text))) {
     const [token, equals] = match;
@@ -53,13 +53,20 @@ function checkModule(path, text) {
   if (lines > maxLines) throw new Error(path + ": " + lines + " lines exceeds " + maxLines);
   if (vagueName.test(basename(path, ".lua"))) throw new Error(path + ": vague module name");
   const core = path.startsWith("LastCraftCost/Core/");
-  let first, previous;
+  const ui = path.startsWith("LastCraftCost/UI/");
+  let third, second, first, previous;
   for (const token of tokens(text)) {
     if (removedNames.has(token)) throw new Error(path + ": removed identifier " + token);
     if (core && uiNames.has(token)) throw new Error(path + ": Core cannot use " + token);
     if (first === "ns" && previous === "." && vagueName.test(token)) {
       throw new Error(path + ": vague name ns." + token);
     }
+    if (ui && second === "ns" && first === "." &&
+        (token === "=" || (third === "function" && token === "(")) && !uiNames.has(previous)) {
+      throw new Error(path + ": register UI export ns." + previous + " in uiNames");
+    }
+    third = second;
+    second = first;
     first = previous;
     previous = token;
   }
