@@ -55,7 +55,7 @@ jobs:
           repo="repos/$GITHUB_REPOSITORY"
           owner="${GITHUB_REPOSITORY%%/*}"
           name="${GITHUB_REPOSITORY#*/}"
-          mutation='mutation($repo: ID!, $ref: String!, $sha: GitObjectID!) { updateRefs(input: { repositoryId: $repo, refUpdates: [{ name: $ref, beforeOid: $sha, afterOid: "0000000000000000000000000000000000000000" }] }) { clientMutationId } }'
+          mutation='mutation($repo: ID!, $ref: GitRefname!, $sha: GitObjectID!) { updateRefs(input: { repositoryId: $repo, refUpdates: [{ name: $ref, beforeOid: $sha, afterOid: "0000000000000000000000000000000000000000" }] }) { clientMutationId } }'
           lookup='query($owner: String!, $name: String!, $ref: String!) { repository(owner: $owner, name: $name) { ref(qualifiedName: $ref) { target { oid } } } }'
           gh api --paginate "$repo/pulls?state=open" --jq '.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY) | .head.ref' > "$RUNNER_TEMP/open-prs.txt"
           gh api --paginate "$repo/branches" --jq '.[] | select(.name != "main" and .protected == false) | [.name, .commit.sha] | @tsv' > "$RUNNER_TEMP/branches.tsv"
