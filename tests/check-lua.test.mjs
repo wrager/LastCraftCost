@@ -61,6 +61,10 @@ test("only UI code can refer to UI identifiers outside strings and comments", t 
     ].join("\n"),
   });
   check(t, { [core]: "local a = '--' --[[abc]] return ns.ShowSale" }, /Quote\.lua.*ShowSale/);
+  for (const name of ["ScheduleRefresh", "RefreshTooltips", "SafeCallAdapter", "BlizzardAdapter",
+    "AuctionatorAdapter", "TSMAdapter", "RegisterSettings"]) {
+    check(t, { [core]: "return ns." + name }, new RegExp("Core cannot use " + name));
+  }
   check(t, { [core]: "local x = [=[ignored]=]\nreturn CreateFrame()" }, /Quote\.lua.*CreateFrame/);
 });
 

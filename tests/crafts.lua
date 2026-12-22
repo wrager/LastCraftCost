@@ -1,7 +1,7 @@
 local _, ns = ...
 local recipe, item = 2334, 2458
 local otherRecipe, otherItem = 2335, 2459
-local now, begin, refreshes = 1800000000, nil, 0
+local now, begin = 1800000000, nil
 local ah, npc = { [1] = 11, [2] = 9 }, { [1] = 10, [2] = 20 }
 local slots = {
     { dataSlotIndex = 1, required = true, quantityRequired = 2, reagents = { { itemID = 1 } } },
@@ -46,7 +46,6 @@ function hooksecurefunc(owner, method, fn)
     begin = fn
 end
 ns.batches = {}
-function ns.ScheduleRefresh() refreshes = refreshes + 1 end
 ns.AttachCrafts()
 assert(not begin, "CraftRecipe is unavailable")
 function C_TradeSkillUI.CraftRecipe() error("Unexpected craft") end
@@ -56,7 +55,7 @@ local e = ns.CraftEvents
 
 local function success(guid)
     now = now + 1
-    e.UNIT_SPELLCAST_SUCCEEDED("player", guid, recipe)
+    return e.UNIT_SPELLCAST_SUCCEEDED("player", guid, recipe)
 end
 local function batch() return ns.batches[item] end
 local function cost() return batch() and batch().cost end
@@ -70,9 +69,9 @@ begin(recipe, 2, {})
 e.UNIT_SPELLCAST_SUCCEEDED("party1", "foreign", recipe)
 e.UNIT_SPELLCAST_SUCCEEDED("player", "unrelated", 1)
 assert(not batch())
-success("first")
+assert(success("first"))
 assert(cost() == 29, "A successful craft immediately records the unit cost from the recipe")
-assert(batch().date == now and batch().crafter == "First Smith" and refreshes == 1)
+assert(batch().date == now and batch().crafter == "First Smith")
 assert(batch().crafterClass == "WARRIOR")
 for key in pairs(batch()) do
     assert(key == "cost" or key == "date" or key == "crafter" or key == "crafterClass")
@@ -80,12 +79,12 @@ end
 
 crafter, surname, class = "Second", nil, "MAGE"
 ah[2] = 5
-success("first")
-assert(cost() == 29 and batch().crafter == "First Smith" and refreshes == 1, "A duplicate success event must leave the cost unchanged")
+assert(not success("first"))
+assert(cost() == 29 and batch().crafter == "First Smith", "A duplicate success event must leave the cost unchanged")
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
-success("second")
+assert(success("second"))
 assert(batch().crafterClass == "MAGE")
-assert(cost() == 25 and batch().crafter == "Second" and batch().date == now and refreshes == 2, "The latest successful craft replaces the previous one")
+assert(cost() == 25 and batch().crafter == "Second" and batch().date == now, "The latest successful craft replaces the previous one")
 ah[2] = 9
 assert(cost() == 25, "A new scan must leave the previous craft cost unchanged")
 

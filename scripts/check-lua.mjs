@@ -12,7 +12,11 @@ const removedNames = new Set([
 const uiNames = new Set([
   "CreateFrame", "TooltipDataProcessor", "GameTooltip", "Settings", "AuctionHouseFrame",
   "AuctionatorSellingFrame", "AuctionatorCancellingFrame", "UISpecialFrames", "ShowSale",
-  "ShowMarker", "WatchSelling", "WatchTSM", "RefreshBlizzard", "RefreshTSM", "InCombatLockdown",
+  "ShowMarker", "WatchSelling", "RefreshBlizzard", "RefreshSelling", "InCombatLockdown",
+  "CanWatchTSM", "CloseTSM", "TickTSM", "RefreshTSM", "OpenTSM", "OnTSMUISettingChanged",
+  "AttachTooltips", "RefreshTooltips", "InitSettings", "RegisterSettings", "ScheduleRefresh",
+  "SafeCallAdapter", "IsAdapterDegraded", "ResetAdapterBreaker", "adapterDegraded",
+  "BlizzardAdapter", "AuctionatorAdapter", "TSMAdapter",
 ]);
 
 function* sources(directory = "") {

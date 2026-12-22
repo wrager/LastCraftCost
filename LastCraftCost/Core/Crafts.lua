@@ -119,7 +119,7 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
     activeRecipe.remaining = activeRecipe.remaining - 1
     activeRecipe.started = false
     if activeRecipe.remaining <= 0 then activeRecipe = nil end
-    ns.ScheduleRefresh()
+    return true
 end
 
 local function cancel(unit, _, id)

@@ -83,6 +83,10 @@ end
 local events = {}
 for event, fn in pairs(ns.CraftEvents) do events[event] = fn end
 
+function events.UNIT_SPELLCAST_SUCCEEDED(...)
+    if ns.CraftEvents.UNIT_SPELLCAST_SUCCEEDED(...) then ns.ScheduleRefresh() end
+end
+
 function events.PLAYER_LOGIN()
     loggedIn = true
     ns.InitSettings()
