@@ -16,7 +16,9 @@ local one = ns.Text.single and " " .. ns.Text.single or forCount(1)
 local title = form.TitleArea
 assert(#form.Price.labels == 0 and #title.labels == 4, "Expected two columns next to the title")
 local costLabel, cost, profitLabel, profit = unpack(title.labels)
-for _, label in ipairs(title.labels) do assert(label.font == "GameFontNormalSmall") end
+for _, label in ipairs(title.labels) do
+    assert(label.font == "GameFontNormalSmall" and label.wrapped == false)
+end
 local function checkColumns()
     assert(costLabel.point[1] == "RIGHT" and costLabel.point[2] == cost and costLabel.point[3] == "LEFT")
     assert(profitLabel.point[1] == "RIGHT" and profitLabel.point[2] == profit and profitLabel.point[3] == "LEFT")
@@ -168,7 +170,7 @@ ns.batches[2841] = { date = 1800000000, complete = true, cost = 248 }
 form.itemInfo = { itemID = 2841, itemLink = "item:2841", count = 95 }
 form:UpdateSalesPrice(314, 10)
 assert(cost.text == "<248>" and profit.text == "+<50>" .. one)
-assert(costLabel.text == ns.Text.lastCraft .. ":")
+assert(costLabel.text == ns.Text.saleCost)
 form.Quantity:input(95)
 assert(profit.text == "+<4778>" .. forCount(95))
 checkColumns()
@@ -197,3 +199,12 @@ assert(cost.text == "<1000000>" and not profit.hidden)
 ns.batches[sword.itemID].complete = false
 ns.RefreshSelling()
 assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden)
+
+local attempts = 0
+function form.Price:GetAmount()
+    attempts = attempts + 1
+    error("DOM layout changed")
+end
+form:Update()
+form:Update()
+assert(attempts == 1 and ns.IsAdapterDegraded())

@@ -3,40 +3,28 @@ local _, ns = ...
 local attached = false
 local windows = setmetatable({}, { __mode = "k" })
 
-local function itemFromLink(link)
-    link = ns.Readable(link)
-    if type(link) == "string" then
-        return ns.ItemID(tonumber(link:match("item:(%d+)")))
-    end
-end
-
 local function displayedItem(tip, data)
     local id
     data = ns.Readable(data)
     if type(data) == "table" then
-        if canaccesstable and not canaccesstable(data) then return end
+        if not ns.ReadableTable(data) then return end
         local kind = ns.Readable(data.type)
         if kind and kind ~= Enum.TooltipDataType.Item then return end
-        local linked = itemFromLink(data.hyperlink)
+        local linked = ns.LinkItemID(data.hyperlink)
         id = ns.ItemID(data.id) or linked
         if linked and linked == id then return id, data.hyperlink end
     end
     if tip.GetItem then
         local _, link, tipID = tip:GetItem()
-        local linked = itemFromLink(link)
+        local linked = ns.LinkItemID(link)
         id = id or ns.ItemID(tipID) or linked
         if linked and linked == id then return id, link end
     end
     return id
 end
 
-local function readableTable(value)
-    value = ns.Readable(value)
-    if type(value) == "table" and (not canaccesstable or canaccesstable(value)) then return value end
-end
-
 local function bagStack(bag, slot, itemID)
-    local info = readableTable(C_Container.GetContainerItemInfo(bag, slot))
+    local info = ns.ReadableTable(C_Container.GetContainerItemInfo(bag, slot))
     if info and ns.ItemID(info.itemID) == itemID then
         return ns.ItemID(info.stackCount), ns.Readable(info.hyperlink)
     end
@@ -72,21 +60,17 @@ local function bagTotal(itemID, link)
     return total
 end
 
-local function linkedStack(itemID, link, count)
-    if itemFromLink(link) == itemID then return ns.ItemID(count), link end
-end
-
 local function hoveredStack(tip, itemID)
-    local info = tip.GetProcessingTooltipInfo and readableTable(tip:GetProcessingTooltipInfo())
-    if not info and tip.GetPrimaryTooltipInfo then info = readableTable(tip:GetPrimaryTooltipInfo()) end
-    local args = info and readableTable(info.getterArgs)
+    local info = tip.GetProcessingTooltipInfo and ns.ReadableTable(tip:GetProcessingTooltipInfo())
+    if not info and tip.GetPrimaryTooltipInfo then info = ns.ReadableTable(tip:GetPrimaryTooltipInfo()) end
+    local args = info and ns.ReadableTable(info.getterArgs)
     if not args then return end
     local getter = ns.Readable(info.getterName)
     local first, second = ns.Readable(args[1]), ns.Readable(args[2])
     if getter == "GetBagItem" and type(first) == "number" and ns.ItemID(second) then
         return bagStack(first, second, itemID)
     elseif getter == "GetHyperlink" then
-        return linkedStack(itemID, first)
+        return nil, ns.MatchingLink(itemID, first)
     elseif getter == "GetInboxItem" and ns.ItemID(first) then
         local _, id, _, count = GetInboxItem(first, second or 1)
         if ns.ItemID(id) == itemID then
@@ -97,21 +81,6 @@ local function hoveredStack(tip, itemID)
         if ns.ItemID(id) == itemID then
             return ns.ItemID(count), GetSendMailItemLink and ns.Readable(GetSendMailItemLink(first))
         end
-    elseif getter == "GetItemByGUID" and type(first) == "string" then
-        local location = C_Item.GetItemLocation(first)
-        if location and C_Item.DoesItemExist(location) and ns.ItemID(C_Item.GetItemID(location)) == itemID then
-            return ns.ItemID(C_Item.GetStackCount(location)), C_Item.GetItemLink and ns.Readable(C_Item.GetItemLink(location))
-        end
-    elseif getter == "GetInventoryItem" and first and second then
-        return linkedStack(itemID, GetInventoryItemLink(first, second), GetInventoryItemCount(first, second))
-    elseif getter == "GetGuildBankItem" and first and second then
-        return linkedStack(itemID, GetGuildBankItemLink(first, second), select(2, GetGuildBankItemInfo(first, second)))
-    elseif getter == "GetTradePlayerItem" and first then
-        return linkedStack(itemID, GetTradePlayerItemLink(first), select(3, GetTradePlayerItemInfo(first)))
-    elseif getter == "GetTradeTargetItem" and first then
-        return linkedStack(itemID, GetTradeTargetItemLink(first), select(3, GetTradeTargetItemInfo(first)))
-    elseif getter == "GetLootItem" and first then
-        return linkedStack(itemID, GetLootSlotLink(first), select(3, GetLootSlotInfo(first)))
     end
 end
 
@@ -135,7 +104,7 @@ local function writeRow(tip, rows, index, label, value, r, g, b)
 end
 
 local function money(amount)
-    return GetMoneyString(amount, true) .. " " .. ns.Text.unit
+    return GetMoneyString(amount, true)
 end
 
 local function writeProfit(tip, rows, index, quote, quantity)
@@ -145,31 +114,32 @@ local function writeProfit(tip, rows, index, quote, quantity)
         label, suffix = " ", string.format(ns.Text.quantity, quantity)
         profit, mark = ns.SaleResult(quote.price, quote.cost, quantity)
     end
-    local sign = mark == "=" and "= " or mark
-    local value = sign .. GetMoneyString(math.abs(profit), true) .. " " .. suffix
+    local value = ns.FormatProfit(profit, mark, money, suffix)
     writeRow(tip, rows, index, label, value, ns.MarkColor(mark))
 end
 
 local function showCraft(tip, rows)
-    local cost, threshold = ns.CostAndThreshold(rows.itemID)
-    if not cost then return 0 end
+    local craft, cost = ns.GetBatch(rows.itemID)
+    if not craft then return 0 end
     if #rows == 0 and tip:NumLines() > 0 and tip.AddLine then
         tip:AddLine(" ")
         rows.spacer = tip:GetLeftLine(tip:NumLines())
     end
-    local craft = ns.batches[rows.itemID]
     local label = ns.CraftAge(craft.date)
-    writeRow(tip, rows, 1, label or ns.Text.lastCraft, money(cost))
+    writeRow(tip, rows, 1, label or ns.Text.lastCraft, money(cost) .. " " .. ns.Text.unit)
     if not IsShiftKeyDown() then return 1 end
 
     local count = 1
     if label then
         count = count + 1
-        writeRow(tip, rows, count, ns.CraftDate(craft.date), craft.crafter or "", GetClassColor(craft.crafterClass))
+        local r, g, b
+        if craft.crafterClass and GetClassColor then r, g, b = GetClassColor(craft.crafterClass) end
+        writeRow(tip, rows, count, ns.CraftDate(craft.date), craft.crafter or "", r, g, b)
         rows[count].left:SetTextColor(0.65, 0.65, 0.65)
     end
     count = count + 1
-    writeRow(tip, rows, count, ns.Text.breakEven, money(threshold))
+    local _, threshold = ns.CostAndThreshold(rows.itemID)
+    writeRow(tip, rows, count, ns.Text.breakEven, money(threshold) .. " " .. ns.Text.unit)
     local stack, stackLink = hoveredStack(tip, rows.itemID)
     local link = rows.itemLink or stackLink
     local quote = ns.GetQuote(rows.itemID, link)

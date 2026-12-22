@@ -10,7 +10,7 @@ local function emit(...) receiver:ReceiveEvent(...) end
 AuctionatorCancellingFrameMixin = { OnLoad = function(self) self.loaded = true end }
 AuctionatorSellingFrame = tab
 function view:IsVisible() return false end
-ns.WatchSelling()
+ns.AuctionatorAdapter.attach()
 local frame, box = cancellingTab()
 AuctionatorCancellingFrame = frame
 AuctionatorCancellingFrameMixin.OnLoad(frame)
@@ -52,7 +52,7 @@ emit("status", bronze.id, false, nil, 0)
 assert(not mark(b))
 emit("status", bronze.id, true, 240, 4)
 assert(mark(b) == "-")
-ns.ResetScanPrices()
+ns.AuctionatorAdapter.close()
 listing:UpdateTable()
 assert(mark(b) == "+")
 listing.shown = false
@@ -79,6 +79,10 @@ Auctionator.API.v1.GetAuctionPriceByItemID = function(_, id) assert(id == 2841) 
 a.rowData = { id = 99, itemKey = { itemID = 2841 } }
 listing:UpdateTable()
 assert(mark(a) == "-")
+
+a.rowData.itemLink = "item:999"
+listing:UpdateTable()
+assert(not mark(a), "A mismatched link must not fall back to another item's price")
 
 LastCraftCostSettings = { priority = "TradeSkillMaster" }
 TSM_API = { GetCustomPriceValue = function() return 314 end }

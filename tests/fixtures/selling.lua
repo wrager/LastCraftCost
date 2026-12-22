@@ -13,6 +13,7 @@ local function region()
     local frame = { labels = {}, textures = {}, scripts = {} }
     function frame:ClearAllPoints() self.point = nil end
     function frame:SetPoint(...) self.point = { ... } end
+    function frame:SetWordWrap(value) self.wrapped = value end
     function frame:SetText(value) self.text = value end
     function frame:SetTextColor(...) self.color = { ... } end
     function frame:GetStringWidth() return #(self.text or "") * 5 end

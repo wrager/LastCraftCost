@@ -1,16 +1,8 @@
 local _, ns = ...
 local bronze, sword = 2841, 2847
-ns.batches = {
-    [bronze] = { complete = true, cost = 248 },
-    [sword] = { complete = true, cost = 1450 },
-}
-local market = { ["i:2841"] = 262, ["i:2847"] = 1400 }
-TSM_API = {
-    GetCustomPriceValue = function(source, item)
-        assert(source == "DBMinBuyout")
-        return market[item]
-    end,
-}
+local inCombat = true
+function InCombatLockdown() return inCombat end
+
 local function location(id)
     return { id = id, IsValid = function(self) return self.id ~= nil end }
 end
@@ -26,10 +18,6 @@ end
 
 function ns.ShowSale(anchor, id, buyout, quantity)
     anchor.id, anchor.buyout, anchor.quantity = id, buyout, quantity
-end
-function ns.ShowMarker(row, quote, inRow)
-    assert(inRow)
-    row.mark = quote and quote.mark
 end
 function hooksecurefunc(form, method, callback)
     assert(method == "UpdateTotalPrice" and not form.update)
@@ -56,16 +44,22 @@ local function sale(item, price, count)
     return form
 end
 
-ns.RefreshBlizzard()
+local adapter = ns.BlizzardAdapter
+assert(not adapter.isAvailable())
+adapter.refresh()
 AuctionHouseFrame = { ItemSellFrame = {} }
-ns.RefreshBlizzard()
+adapter.refresh()
 local house = AuctionHouseFrame
 local item = sale(location(sword), 1527, 1)
 local commodity = sale(location(bronze), 314, 1)
 commodity.visible = false
 house.ItemSellFrame, house.CommoditiesSellFrame = item, commodity
-ns.RefreshBlizzard()
-ns.RefreshBlizzard()
+adapter.refresh()
+assert(not item.anchor and not commodity.anchor)
+inCombat = false
+assert(adapter.isAvailable())
+adapter.refresh()
+adapter.refresh()
 assert(item.anchor.id == sword and item.anchor.buyout == 1527 and item.anchor.quantity == 1)
 assert(not commodity.anchor.id)
 item.bid, item.PriceInput.value = 900, 0
@@ -96,82 +90,11 @@ commodity.item = nil
 commodity:UpdateTotalPrice()
 assert(not commodity.anchor.id)
 
-Enum = { AuctionStatus = { Active = 0, Sold = 1 } }
-ScrollBoxListMixin = { Event = { OnReleasedFrame = "release", OnDataRangeChanged = "refresh" } }
-local function listing(data)
-    local row = { data = data }
-    function row:GetRowData() return self.data end
-    local box = { row = row, ready = true }
-    function box:HasView() return self.ready end
-    function box:ForEachFrame(fn)
-        assert(self.ready)
-        fn(row)
-    end
-    function box:RegisterCallback(event, callback, owner)
-        assert(not self[event])
-        self[event] = function(...) callback(owner, ...) end
-    end
-    local list = { ScrollBox = box, visible = true }
-    function list:IsVisible() return self.visible end
-    function list:HookScript(event, callback)
-        assert(not self[event])
-        self[event] = callback
-    end
-    function list:SetVisible(visible)
-        self.visible = visible
-        local fn = self[visible and "OnShow" or "OnHide"]
-        if fn then fn(self) end
-    end
-    return list
+local calls = 0
+function commodity:GetItem()
+    calls = calls + 1
+    error("DOM layout changed")
 end
-local own = { itemKey = { itemID = bronze }, status = 0, buyoutAmount = 240, quantity = 14 }
-local mine = { itemID = bronze, containsOwnerItem = true, totalNumberOfOwners = 1, unitPrice = 240 }
-local other = { itemID = bronze, containsOwnerItem = false, totalNumberOfOwners = 1 }
-local alt = { itemID = bronze, containsAccountItem = true, totalNumberOfOwners = 1 }
-local mixed = { itemID = bronze, containsOwnerItem = true, totalNumberOfOwners = 2 }
-local equipment = { itemKey = { itemID = sword }, containsOwnerItem = true, totalNumberOfOwners = 1 }
-local auctions = {
-    AllAuctionsList = listing(own), ItemList = listing(equipment), CommoditiesList = listing(mixed),
-    BidsList = listing(other), IsDisplayingBids = function(self) return self.bids end,
-}
-house.AuctionsFrame = auctions
-house.ItemSellList, house.CommoditiesSellList = listing(other), listing(mine)
-local all = auctions.AllAuctionsList.ScrollBox
-all.ready = false
-ns.RefreshBlizzard()
-all.ready = true
-all.refresh()
-assert(all.row.mark == "=")
-for _, list in ipairs({ house.ItemSellList, house.CommoditiesSellList, auctions.ItemList,
-    auctions.CommoditiesList, auctions.BidsList }) do
-    local box = list.ScrollBox
-    for _, data in ipairs({ mine, mixed, other, alt, equipment }) do
-        box.row.data = data
-        ns.RefreshBlizzard()
-        assert(not box.row.mark, "Only the dedicated list of owned auctions can show markers")
-    end
-end
-all.release(all.row, 1)
-assert(not all.row.mark)
-all.refresh()
-assert(all.row.mark == "=")
-auctions.AllAuctionsList:SetVisible(false)
-assert(not all.row.mark, "A hidden list kept its old marker")
-auctions.bids = true
-auctions.AllAuctionsList:SetVisible(true)
-assert(not all.row.mark)
-auctions.AllAuctionsList:SetVisible(false)
-auctions.bids, market["i:2841"] = false, 314
-auctions.AllAuctionsList:SetVisible(true)
-assert(all.row.mark == "+", "Restore the marker without a scroll event")
-ns.RefreshBlizzard()
-assert(all.row.mark == "+" and own.buyoutAmount == 240)
-own.status = Enum.AuctionStatus.Sold
-all.refresh()
-assert(not all.row.mark)
-own.status, own.itemLink = Enum.AuctionStatus.Active, "item:2847"
-all.refresh()
-assert(not all.row.mark)
-own.itemLink, market["i:2841"] = nil, nil
-ns.RefreshBlizzard()
-assert(not all.row.mark)
+commodity:UpdateTotalPrice()
+commodity:UpdateTotalPrice()
+assert(calls == 1 and ns.IsAdapterDegraded())

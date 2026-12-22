@@ -26,8 +26,8 @@ function date(format, timestamp)
 end
 function IsShiftKeyDown() return shifted end
 function GetClassColor(class)
+    assert(class)
     if class == "MAGE" then return 0.25, 0.78, 0.92 end
-    return 1, 1, 1
 end
 C_Container = { GetContainerNumSlots = function() return 0 end }
 Enum.BagIndex = { Backpack = 0 }
@@ -171,6 +171,12 @@ assert(bag:value(made) == "")
 nameColor = bag:GetRightLine(5).color
 assert(nameColor[1] == 1 and nameColor[2] == 1 and nameColor[3] == 1)
 ns.batches[101].crafter = "Smith"
+ns.batches[101].crafterClass = "UNKNOWN"
+ns.RefreshTooltips()
+nameColor = bag:GetRightLine(5).color
+assert(bag:value(made) == "Smith" and nameColor[1] == 1 and nameColor[2] == 1 and nameColor[3] == 1)
+GetClassColor = nil
+ns.batches[101].crafterClass = "MAGE"
 ns.RefreshTooltips()
 assert(bag:value(made) == "Smith" and bag:GetRightLine(5).color[1] == 1)
 assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
@@ -205,6 +211,11 @@ ns.batches[101] = { complete = true, cost = 1, date = now + 60 }
 ns.RefreshTooltips()
 assert(bag:NumLines() == 7 and bag:value(label(0)) == "<1>" .. unit and bag:value(threshold) == "<2>" .. unit)
 assert(bag:GetLeftLine(2).shown and bag:GetLeftLine(2).text == " ")
+for _, dateValue in ipairs({ 1e25, 0, 0/0, "unknown", hidden }) do
+    ns.batches[101].date = dateValue
+    ns.RefreshTooltips()
+    assert(bag:visible() == 6 and not bag:value(made) and bag:value(last) == "<1>" .. unit)
+end
 ns.batches[101].date = nil
 ns.RefreshTooltips()
 assert(bag:visible() == 6 and not bag:value(made))
@@ -332,31 +343,6 @@ contents[0] = {}
 contents[5] = {}
 assert(update() == 5)
 expectTotal(5, "+<201>", 4)
-local stackID = 2841
-local function stackLink() return "item:" .. stackID end
-local function slotInfo() return 100, "Bronze", 4 end
-GetInventoryItemLink, GetGuildBankItemLink, GetLootSlotLink = stackLink, stackLink, stackLink
-GetTradePlayerItemLink, GetTradeTargetItemLink = stackLink, stackLink
-GetTradePlayerItemInfo, GetTradeTargetItemInfo, GetLootSlotInfo = slotInfo, slotInfo, slotInfo
-function GetInventoryItemCount() return 4 end
-function GetGuildBankItemInfo() return 100, 4 end
-C_Item = {
-    GetItemLocation = function(guid) assert(guid == "GUID"); return {} end,
-    DoesItemExist = function() return true end,
-    GetItemID = function() return stackID end,
-    GetStackCount = function() return 4 end,
-}
-for getter, args in pairs({
-    GetInventoryItem = { "player", 1 }, GetGuildBankItem = { 1, 2 }, GetLootItem = { 1 },
-    GetTradePlayerItem = { 1 }, GetTradeTargetItem = { 2 }, GetItemByGUID = { "GUID" },
-}) do
-    source = { getterName = getter, getterArgs = args }
-    stackID = 2841
-    assert(update() == 5, getter)
-    expectTotal(5, "+<201>", 4)
-    stackID = 2840
-    assert(update() == 4, getter)
-end
 prices[2841] = nil
 assert(update() == 3 and not bars:value(profit))
 shifted = false
@@ -366,6 +352,7 @@ assert(update() == 1 and bars:value(label(0)) == "<248>" .. unit)
 local bear = "|cnIQ2:|Hitem:8211:::::::101:14:1485::1:1:12722:1:28:5239:::::|h[Wild Leather Vest of the Bear]|h|r"
 local eagle = "|cnIQ2:|Hitem:8211:::::::102:14:1485::1:1:12718:1:28:5239:::::|h[Wild Leather Vest of the Eagle]|h|r"
 local anotherBear = bear:gsub("101:14", "103:21")
+C_Item = {}
 function C_Item.GetItemInfoInstant(id)
     return id, nil, nil, id == 8211 and "INVTYPE_CHEST" or ""
 end
@@ -424,14 +411,8 @@ function GetInboxItem() return "Wild Leather Vest", 8211, 1, 1 end
 function GetSendMailItem() return "Wild Leather Vest", 8211, 1, 1 end
 local function bearLink() return bear end
 GetInboxItemLink, GetSendMailItemLink = bearLink, bearLink
-GetInventoryItemLink, GetGuildBankItemLink, GetLootSlotLink = bearLink, bearLink, bearLink
-GetTradePlayerItemLink, GetTradeTargetItemLink = bearLink, bearLink
-C_Item.GetItemLink = bearLink
-stackID = 8211
 for getter, args in pairs({
     GetHyperlink = { bear }, GetInboxItem = { 7, 1 }, GetSendMailItem = { 2 },
-    GetInventoryItem = { "player", 1 }, GetGuildBankItem = { 1, 2 }, GetLootItem = { 1 },
-    GetTradePlayerItem = { 1 }, GetTradeTargetItem = { 2 }, GetItemByGUID = { "GUID" },
 }) do
     source = { getterName = getter, getterArgs = args }
     update()

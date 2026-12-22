@@ -3,6 +3,12 @@ import { basename } from "node:path";
 import { Lua } from "wasmoon-lua5.1";
 
 const vagueName = /^(?:Helpers?|Utils?|Manager|Handler|Wrapper|Common|Service)$/i;
+const removedNames = new Set([
+  "cancelDeadlines", "AuctionUnavailable", "CancelError", "AuctionCancelled", "pendingSuffixes",
+  "SuffixesToLabel", "SuffixesExtraChecks", "rememberLogItems", "identifiesLogItem", "resetEmptyLog",
+  "rememberPost", "auctionList", "GetLootSlotLink", "GetTradeTargetItemLink", "GetGuildBankItemLink",
+  "GetInventoryItemLink",
+]);
 const uiNames = new Set([
   "CreateFrame", "TooltipDataProcessor", "GameTooltip", "Settings", "AuctionHouseFrame",
   "AuctionatorSellingFrame", "AuctionatorCancellingFrame", "UISpecialFrames", "ShowSale",
@@ -43,6 +49,7 @@ function checkModule(path, text) {
   const core = path.startsWith("LastCraftCost/Core/");
   let first, previous;
   for (const token of tokens(text)) {
+    if (removedNames.has(token)) throw new Error(path + ": removed identifier " + token);
     if (core && uiNames.has(token)) throw new Error(path + ": Core cannot use " + token);
     if (first === "ns" && previous === "." && vagueName.test(token)) {
       throw new Error(path + ": vague name ns." + token);

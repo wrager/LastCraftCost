@@ -1,200 +1,172 @@
-local _, ns = ...
-local view, tsm = ns.TSMView, {}
-ns.TSM = tsm
-local panel, window
-local marked = {}
-local watchedRows = setmetatable({}, { __mode = "k" })
+local addonName, ns = ...
+local inventory, panel, groupsHooked
+local marked, current, sale = setmetatable({}, { __mode = "k" }), 0, {}
 
-local function watchRow(row)
-    if watchedRows[row] then return end
-    watchedRows[row] = true
-    -- TSM hides pooled rows before reassigning them between timer updates.
-    row:HookScript("OnHide", function(hidden) ns.ShowMarker(hidden, nil, true) end)
-end
-
-local function groupLot(groups, item, row, cells, pending)
-    local quantity = tonumber(view.columnText(row, cells.stackSize) or "")
-    local buyout = view.columnPrice(row, cells.buyout)
-    local bid = view.columnPrice(row, cells.currentBid)
-    -- TSM exposes only the visible columns, not the auction ID.
-    local key = table.concat({ item.variant or item.id, quantity or "", buyout or "", bid or "" }, ":")
-    local group = groups[key]
-    if not group then
-        group = { item = item, quantity = quantity, buyout = buyout, bid = bid, pending = 0 }
-        groups[key] = group
-    end
-    if pending then
-        group.pending = group.pending + 1
-    else
-        table.insert(group, row)
-    end
-end
-
-function tsm.postingString(item, groups)
-    local key, base = item.itemString, "i:" .. item.id
+local function postingString(key, base, groups)
     if key == base or not TSM_API.GetGroupPathByItem or not TSM_API.GetGroupItems then return key end
-    local path = TSM_API.GetGroupPathByItem(key)
-    if not path then return key end
-    local members = groups[path]
-    if not members then
-        members = {}
-        for _, member in ipairs(TSM_API.GetGroupItems(path, false, {})) do
-            members[member] = true
-        end
-        groups[path] = members
+    local ok, path = pcall(TSM_API.GetGroupPathByItem, key)
+    if not ok or not path then return key end
+    if not groups[path] then
+        local loaded, members = pcall(TSM_API.GetGroupItems, path, false, {})
+        if not loaded or not ns.ReadableTable(members) then return key end
+        groups[path] = {}
+        for _, member in ipairs(members) do groups[path][member] = true end
     end
-    -- TSM gives an explicit variant precedence even when its base is in the same group.
-    if members[base] and not members[key] then return base end
-    return key
+    return groups[path][base] and not groups[path][key] and base or key
 end
 
-local function indexName(index, name, item)
-    local matches = index[name]
-    if matches == nil then
-        index[name] = { item, id = item.id, inBags = item.inBags }
-    elseif matches and matches.id == item.id then
-        table.insert(matches, item)
-        matches.inBags = matches.inBags or item.inBags
-    else
-        index[name] = false
-    end
-end
-
-local function resolveNames()
-    for key, item in pairs(tsm.inventory.pending) do
-        if not item.name then
-            item.name = ns.Readable(TSM_API.GetItemName(item.itemString))
-            if item.name then indexName(tsm.inventory.names, item.name, item) end
-        end
-        if item.postingString then
-            local name = item.name
-            if item.postingString ~= item.itemString then
-                name = ns.Readable(TSM_API.GetItemName(item.postingString))
-            end
-            if name then
-                indexName(tsm.inventory.posting, name, item)
-                tsm.inventory.logged = nil
-                item.postingKey = item.postingString
-                item.postingString = nil
+local function ownedItems()
+    local items, groups = {}, {}
+    for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local info = ns.ReadableTable(C_Container.GetContainerItemInfo(bag, slot))
+            local id = info and ns.ItemID(info.itemID)
+            local count = id and ns.ItemID(info.stackCount)
+            local link = count and ns.MatchingLink(id, info.hyperlink)
+            local variant = link and ns.VariantKey(id, link)
+            if variant and ns.Readable(info.isBound) == false then
+                if not items[variant] then
+                    local key = ns.TSMItemString(id, link)
+                    items[variant] = { id = id, link = link, key = key, posting = postingString(key, "i:" .. id, groups) }
+                end
+                table.insert(items[variant], { bag, slot, count })
             end
         end
-        if item.name and not item.postingString then tsm.inventory.pending[key] = nil end
     end
+    return items
 end
-
-local function namedItems(text, index)
-    local name = text and text:match("|c%x%x%x%x%x%x%x%x(.-)|r")
-    if name then return index[name], name end
-end
-
-local function rowItem(row, mine, log)
-    local item, pending
-    for _, region in ipairs({ row:GetRegions() }) do
-        -- My Auctions shows its left action icon only on sold rows, even with the bid column hidden.
-        if mine and region:GetObjectType() == "Texture" and region.TSMSetTextureAndSize
-            and region:IsShown() and region:GetPoint(1) == "LEFT" then return end
-        local text = view.textOf(region)
-        if text == "..." then pending = true end
-        if text and text:match("^|T%d+:0|t ") then
-            local matches, name = namedItems(text, mine and tsm.inventory.names or tsm.inventory.posting)
-            local icon = tonumber(text:match("^|T(%d+)"))
-            if not matches or select(5, C_Item.GetItemInfoInstant(matches.id)) ~= icon then return end
-            if #matches == 1 then
-                item = matches[1]
-            elseif not mine then
-                -- The posting log keeps the group name after an item leaves the bags.
-                item = ns.SingleVariant(matches, log)
-            end
-            if log and item and not tsm.identifiesLogItem(name, item) then return end
+local function sellableQuantity(item)
+    if item.count then return item.count end
+    local location, count = ItemLocation:CreateEmpty(), 0
+    for _, slot in ipairs(item) do
+        location:SetBagAndSlot(slot[1], slot[2])
+        if ns.Readable(location:IsValid()) and ns.Readable(C_AuctionHouse.IsSellItemValid(location, false)) then
+            count = count + slot[3]
         end
     end
-    return item, pending
+    item.count = count
+    return count
 end
 
-local function markRow(row, item, current, quotes)
-    if quotes[item] == nil then quotes[item] = ns.GetQuote(item.id, item.link) or false end
-    if not quotes[item] then return end
-    watchRow(row)
-    ns.ShowMarker(row, quotes[item], true)
-    current[row] = true
+local function resolve(name, manual)
+    if not name then return end
+    local id, match
+    for _, item in pairs(inventory) do
+        local key = manual and item.key or item.posting
+        item[key] = item[key] or ns.Readable(TSM_API.GetItemName(key))
+        if item[key] == name then
+            if id and id ~= item.id then return end
+            id = item.id
+            if sellableQuantity(item) > 0 then match = match == nil and item or false end
+        end
+    end
+    return id, match
 end
 
-local function markRows(header, current, quotes, posting)
+local function visible(frame)
+    return type(frame) == "table" and frame.TSMSetDebugObject and not frame:IsForbidden() and frame:IsVisible()
+end
+local function parentOf(frame, steps)
+    for i = 1, steps do
+        if type(frame) ~= "table" or type(frame.GetParent) ~= "function" then return end
+        frame = frame:GetParent()
+    end
+    return frame
+end
+local function visit(filter, fn, context, ...)
+    for i = 1, select("#", ...) do
+        local child = select(i, ...)
+        if filter(child) then
+            local value, extra = fn(child, context)
+            if value then return value, extra end
+        end
+    end
+end
+local function eachChild(frame, fn, context)
+    if type(frame) == "table" and frame.GetChildren then return visit(visible, fn, context, frame:GetChildren()) end
+end
+local function shownText(region) return region:GetObjectType() == "FontString" and region:IsShown() end
+local function findRegionText(region, pattern)
+    local text = ns.Readable(region:GetText())
+    if text and text ~= "" and (not pattern or text:match(pattern)) then return text end
+end
+local function caption(frame, pattern) return visit(shownText, findRegionText, pattern, frame:GetRegions()) end
+local function browse(child) return caption(child) == BROWSE end
+local function auctionWindow()
+    if not TSM_API.IsUIVisible("AUCTION") then return end
+    for _, key in ipairs(UISpecialFrames) do
+        local root = _G[key]
+        if visible(root) and root.resizeBtn and eachChild(root, browse) then return root end
+    end
+end
+
+local function clearRow(row)
+    marked[row] = false
+    ns.ShowMarker(row, nil, true)
+end
+local function markRow(row)
+    if not row.highlightSelected then return end
+    local text = caption(row, "^|T%d+:0|t ")
+    local id, item = resolve(ns.DisplayItemName(text))
+    if not item or select(5, C_Item.GetItemInfoInstant(id)) ~= tonumber(text:match("^|T(%d+)")) then return end
+    if item.tick ~= current then item.tick, item.quote = current, ns.GetQuote(id, item.link) end
+    if not item.quote then return end
+    if marked[row] == nil then row:HookScript("OnHide", clearRow) end
+    marked[row] = current
+    ns.ShowMarker(row, item.quote, true)
+end
+local function markScroll(scroll)
+    if scroll:GetObjectType() == "ScrollFrame" then eachChild(scroll:GetScrollChild(), markRow) end
+end
+local function markRows(header)
     local cells = header.cells
-    local bags = cells.selected and cells.operation and cells.group
-    local mine = cells.currentBid and cells.timeLeft and cells.stackSize
-    local log = posting and cells.index and cells.buyout and cells.operation and cells.info
-    if not (bags or mine or log) then return end
-    -- ScrollTable puts the header and vertical scroll frame under the same parent.
-    for _, scroll in ipairs({ header:GetParent():GetChildren() }) do
-        if view.visible(scroll) and scroll:GetObjectType() == "ScrollFrame" then
-            local content = scroll:GetScrollChild()
-            if not content then return end
-            if log then tsm.rememberLogItems(content) end
-            local groups = {}
-            for _, row in ipairs({ content:GetChildren() }) do
-                if view.visible(row) and row.highlightSelected then
-                    local item, pending = rowItem(row, mine, log)
-                    if item and (log or bags and item.inBags or mine and item.atAuction) then
-                        if mine then
-                            groupLot(groups, item, row, cells, pending)
-                        elseif not pending then
-                            markRow(row, item, current, quotes)
-                        end
-                    end
-                end
-            end
-            local list = mine and view.auctionList(scroll)
-            for key, group in pairs(groups) do
-                if ns.ActiveLots(group, key, list, tsm.inventory.auctionCount) then
-                    for _, row in ipairs(group) do markRow(row, group.item, current, quotes) end
-                end
-            end
-        end
-    end
+    if not (cells.selected and cells.operation and cells.group) then return end
+    eachChild(parentOf(header, 1), markScroll)
 end
 
-local function findProduct(form, index)
-    for _, group in ipairs({ form:GetChildren() }) do
-        if view.visible(group) then
-            for _, child in ipairs({ group:GetChildren() }) do
-                if view.visible(child) then
-                    local matches = namedItems(view.caption(child), index)
-                    if matches and matches.inBags then return matches end
-                end
-            end
+local function input(child)
+    if child:GetObjectType() == "EditBox" then return ns.Readable(child:GetText()) or "", true end
+end
+local function field(child, label)
+    local text = caption(child)
+    if text ~= label then return text end
+end
+local function quantityLabel(child)
+    local text = caption(child)
+    if text == AUCTION_HOUSE_QUANTITY_LABEL .. ":" or text == AUCTION_STACK_SIZE .. ":" then return text end
+end
+local function findQuantity(row, buyoutRow)
+    if row ~= buyoutRow then return eachChild(row, quantityLabel), row end
+end
+local function scan(frame)
+    if frame.cells then return markRows(frame) end
+    if frame.highlightSelected then return end
+    local label = caption(frame)
+    if label == AUCTION_HOUSE_BUYOUT_LABEL .. ":" or label == BUYOUT .. ":" then
+        local row, form = parentOf(frame, 1), parentOf(frame, 3)
+        local price, editing = eachChild(row, input)
+        local quantity, source = eachChild(editing and form or parentOf(row, 1), findQuantity, row)
+        if form and source and (editing or not sale.editing) then
+            sale.form, sale.price, sale.editing = form, price or eachChild(row, field, label), editing
+            sale.manual = editing and quantity == AUCTION_HOUSE_QUANTITY_LABEL .. ":"
+            sale.quantity = ns.ItemID(tonumber((eachChild(source, editing and input or field, quantity))))
         end
     end
+    eachChild(frame, scan)
 end
-
-local function readForm(state)
-    local manual = state.editing and state.quantityLabel == AUCTION_HOUSE_QUANTITY_LABEL .. ":"
-    local matches = findProduct(state.form, manual and tsm.inventory.names or tsm.inventory.posting)
-    if not matches then return end
-    local id = matches.id
-    local quantity = tonumber((view.readRow(state.quantityRow, state.quantityLabel)))
-    if manual then
-        local item = ns.SingleVariant(matches)
-        if not item or not quantity or quantity > 5000 or quantity > ns.SellableQuantity(item) then return id end
-    end
-    local ok, buyout = pcall(TSM_API.ParseMoneyString, state.price or "")
-    buyout = ok and ns.ValidPrice(buyout)
-    if buyout and buyout <= MAXIMUM_BID_PRICE then return id, buyout, quantity end
+local function product(child) return ns.DisplayItemName(caption(child)) end
+local function readForm()
+    local id, item = resolve(eachChild(sale.form, eachChild, product), sale.manual)
+    local count = sale.quantity
+    if not id or not count or sale.manual and (not item or count > 5000 or count > sellableQuantity(item)) then return id end
+    local ok, price = pcall(TSM_API.ParseMoneyString, sale.price or "")
+    if ok and ns.ValidPrice(price) and price <= MAXIMUM_BID_PRICE then return id, price, count end
     return id
 end
 
-local function clearPrevious(current)
-    for row in pairs(marked) do
-        if not current[row] then ns.ShowMarker(row, nil, true) end
-    end
-    marked = current
-end
-
-local function showSale(root, id, buyout, quantity)
-    if not id or not ns.CostAndThreshold(id) then
-        if panel then panel:Hide() end
-        return
-    end
+local function showSale(root, id, price, count)
+    if not ns.CostAndThreshold(id) then return panel and panel:Hide() end
+    if not panel and InCombatLockdown and InCombatLockdown() then return end
     if not panel then
         panel = CreateFrame("Frame", nil, root)
         panel:SetSize(320, 32)
@@ -205,44 +177,44 @@ local function showSale(root, id, buyout, quantity)
         background:SetColorTexture(0.05, 0.06, 0.08, 0.96)
     end
     if panel:GetParent() ~= root then panel:SetParent(root) end
+    panel.autoWidth = true
     panel:ClearAllPoints()
     panel:SetPoint("TOPRIGHT", root, "BOTTOMRIGHT", -8, -5)
-    ns.ShowSale(panel, id, buyout, quantity)
+    ns.ShowSale(panel, id, price, count)
     panel:Show()
 end
 
-function tsm.update(refresh)
-    if refresh then tsm.inventory = nil end
-    local root = view.auctionWindow()
-    if not root then
-        if window then
-            clearPrevious({})
-            if panel then panel:Hide() end
-            tsm.inventory, window = nil, nil
-        end
-        return
-    end
-    if not window then view.scrolledList = nil end
-    window = root
-    tsm.inventory = tsm.inventory or ns.OwnedItems(tsm.postingString)
-    resolveNames()
-    local state = { headers = {} }
-    view.scan(root, state)
-    local rows, quotes = {}, {}
-    for _, header in ipairs(state.headers) do
-        markRows(header, rows, quotes, state.posting)
-    end
-    clearPrevious(rows)
-    if state.form then
-        showSale(root, readForm(state))
-    elseif panel then
-        panel:Hide()
-    end
+function ns.CanWatchTSM()
+    if LastCraftCostSettings and LastCraftCostSettings.tsmUI == false then return false end
+    return ns.HasTSM() and type(TSM_API.IsUIVisible) == "function" and type(TSM_API.GetItemName) == "function"
+        and type(TSM_API.ParseMoneyString) == "function"
 end
-
 function ns.CloseTSM()
+    inventory, sale.form = nil, nil
     if panel then panel:Hide() end
-    clearPrevious({})
-    tsm.clearLog()
-    tsm.inventory, window = nil, nil
+    for row, tick in pairs(marked) do if tick then clearRow(row) end end
 end
+function ns.TickTSM()
+    local root = ns.CanWatchTSM() and auctionWindow()
+    if not root then return ns.CloseTSM() end
+    inventory = inventory or ownedItems()
+    current, sale.form, sale.editing = current + 1, nil, nil
+    scan(root)
+    for row, tick in pairs(marked) do
+        if tick and tick ~= current then clearRow(row) end
+    end
+    showSale(root, readForm())
+end
+local function invalidate() inventory = nil end
+function ns.RefreshTSM() invalidate() ns.TickTSM() end
+function ns.OpenTSM()
+    if not groupsHooked and type(TSM_API.RegisterGroupItemCallback) == "function" then
+        TSM_API.RegisterGroupItemCallback(addonName, invalidate)
+        groupsHooked = true
+    end
+    ns.RefreshTSM()
+end
+ns.TSMAdapter = {
+    name = "TradeSkillMaster", isAvailable = ns.CanWatchTSM, open = ns.OpenTSM,
+    tick = ns.TickTSM, refresh = ns.RefreshTSM, close = ns.CloseTSM,
+}

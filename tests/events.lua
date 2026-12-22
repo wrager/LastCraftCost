@@ -1,7 +1,8 @@
 local addonName, ns = ...
 local frame, events, queue, onEvent, onPrice = {}, {}, {}
 local refreshes, reads, price, region = 0, 0, 14000, 3
-local current
+local current, timer
+local starts, stops = 0, 0
 function CreateFrame(kind)
     assert(kind == "Frame")
     return frame
@@ -27,6 +28,11 @@ local function tick()
     table.remove(queue, 1)()
     assert(#queue == 0)
 end
+function C_Timer.NewTicker(delay, fn)
+    assert(delay == 0.15 and not timer)
+    timer, starts = fn, starts + 1
+    return { Cancel = function() timer, stops = nil, stops + 1 end }
+end
 function ns.RefreshTooltips()
     refreshes = refreshes + 1
 end
@@ -38,16 +44,18 @@ function GetNormalizedRealmName() return "Alpha" end
 local attachments = 0
 function ns.AttachCrafts() attachments = attachments + 1 end
 local sellingReady, sellingRefreshes = false, 0
-function ns.WatchSelling()
+local adapter = ns.AuctionatorAdapter
+function adapter.attach()
     assert(not sellingReady)
     sellingReady = true
+    ns.WatchSelling()
 end
-function ns.RefreshSelling()
+function adapter.refresh()
     assert(sellingReady)
     current = ns.GetQuote(101)
     sellingRefreshes = sellingRefreshes + 1
 end
-Auctionator = { State = { CurrentRealm = "Alpha Alliance" }, API = { v1 = {
+local source = { API = { v1 = {
     RegisterForDBUpdate = function(caller, fn)
         assert(caller == addonName and not onPrice)
         onPrice = fn
@@ -57,15 +65,29 @@ Auctionator = { State = { CurrentRealm = "Alpha Alliance" }, API = { v1 = {
         return price
     end,
 } } }
-Auctionator.Utilities = { SuffixesToLabel = { ["of the Bear"] = 7 }, SuffixesExtraChecks = {} }
+local registered
+Settings = {
+    RegisterVerticalLayoutCategory = function(name) return name end,
+    RegisterAddOnSetting = function() return { SetValueChangedCallback = function(_, fn) assert(fn) end } end,
+    CreateDropdownInitializer = function(_, _, hint) return hint end,
+    RegisterInitializer = function(_, hint) assert(hint():find(ns.Text.statusInactive, 1, true)) end,
+    RegisterAddOnCategory = function(name) registered = name end,
+}
+LastCraftCostDB = { untouched = true }
+local saved = LastCraftCostDB
 local craftErrors = 0
 function ns.CraftEvents.UI_ERROR_MESSAGE() craftErrors = craftErrors + 1 end
 loadEvents(addonName, ns)
-assert(events.ADDON_LOADED and not ns.RefreshBags and not ns.AttachBags)
-assert(not events.TRADE_SKILL_ITEM_CRAFTED_RESULT and not events.CHAT_MSG_LOOT)
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
+assert(registered == addonName and LastCraftCostSettings.tsmUI)
 fire("PLAYER_ENTERING_WORLD")
+fire("BAG_UPDATE_DELAYED")
+fire("UNIT_SPELLCAST_SUCCEEDED", "player", "inactive", 101)
+assert(attachments == 0 and #queue == 0 and not ns.batches)
+assert(LastCraftCostDB == saved and saved.untouched and not saved.version)
+Auctionator = source
+fire("ADDON_LOADED", "Auctionator")
 tick()
 assert(LastCraftCostDB.version == 1)
 assert(not current and reads == 0)
@@ -118,17 +140,17 @@ fire("PLAYER_ENTERING_WORLD")
 tick()
 assert(ns.batches == realm)
 local blizzard = 0
-function ns.RefreshBlizzard() blizzard = blizzard + 1 end
+AuctionHouseFrame = {}
+function ns.BlizzardAdapter.refresh() blizzard = blizzard + 1 end
 fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
 fire("ADDON_LOADED", "Auctionator")
 tick()
 assert(attachments == 1 and blizzard == 1)
 local reset = 0
-function ns.ResetScanPrices() reset = reset + 1 end
+function adapter.close() reset = reset + 1 end
 fire("AUCTION_HOUSE_CLOSED")
 assert(reset == 1)
-assert(events.AUCTION_CANCELED and events.UI_ERROR_MESSAGE)
-fire("AUCTION_CANCELED", 0)
+assert(not timer and starts == 0)
 fire("UI_ERROR_MESSAGE", 1, "Unrelated error")
 assert(craftErrors == 1 and #queue == 0, "The craft handler must see errors while an auction is open")
 
@@ -141,8 +163,8 @@ function Auctionator.API.v1.GetAuctionPriceByItemLink(caller, link)
     return loaded and 1200 or 900
 end
 function ns.RefreshTooltips() tooltip = ns.GetQuote(8211, vest) end
-function ns.RefreshBlizzard() marker = ns.GetQuote(8211, vest).mark end
-function ns.RefreshSelling() sellingMarker = ns.GetQuote(8211, vest).mark end
+function ns.BlizzardAdapter.refresh() marker = ns.GetQuote(8211, vest).mark end
+function adapter.refresh() sellingMarker = ns.GetQuote(8211, vest).mark end
 fire("BAG_UPDATE_DELAYED")
 tick()
 assert(tooltip.profit == -145 and marker == "-" and sellingMarker == "-")
@@ -164,43 +186,49 @@ fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 tick()
 assert(tooltip.profit == 140 and marker == "+" and sellingMarker == "+")
 
-local function loadSuffixes(beforeEvent)
-    local utilities = { SuffixesToLabel = {}, SuffixesExtraChecks = {} }
-    Auctionator.Utilities = utilities
-    local redraws = 0
-    function Auctionator.API.v1.GetAuctionPriceByItemLink(_, link)
-        assert(link == vest)
-        return (utilities.SuffixesToLabel["of the Bear"] or utilities.SuffixesExtraChecks[1]) and 1200 or 900
-    end
-    function ns.RefreshSelling()
-        redraws = redraws + 1
-        sellingMarker = ns.GetQuote(8211, vest).mark
-    end
-    events, onEvent, onPrice, sellingReady = {}, nil, nil, false
-    loadEvents(addonName, ns)
-    fire("PLAYER_LOGIN")
-    fire("PLAYER_ENTERING_WORLD")
-    tick()
-    assert(tooltip.profit == -145 and marker == "-" and sellingMarker == "-")
-    for id = 9001, 9020 do fire("ITEM_DATA_LOAD_RESULT", id, true) end
-    if #queue > 0 then tick() end
-    assert(redraws == 1, "Unrelated item loads must not redraw the auction lists")
-    fire("ITEM_DATA_LOAD_RESULT", 9021, true)
-    fire("ITEM_DATA_LOAD_RESULT", 8211, true)
-    tick()
-    assert(redraws == 2, "A deferred suffix check must not swallow the vest's own load event")
-
-    if beforeEvent then utilities.SuffixesToLabel["of the Bear"] = 7 end
-    fire("ITEM_DATA_LOAD_RESULT", 10259, true)
-    if not beforeEvent then utilities.SuffixesExtraChecks[1] = 12722 end
-    fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
-    assert(tooltip.profit == 140)
-    if #queue > 0 then tick() end
-    assert(marker == "+" and sellingMarker == "+" and redraws == 3,
-        "Markers missed the loaded vest's variant price after Auctionator learned its suffix")
-    fire("ITEM_DATA_LOAD_RESULT", 10259, true)
-    fire("ITEM_DATA_LOAD_RESULT", 9021, true)
-    assert(#queue == 0, "Stop checking after Auctionator has its suffixes")
+local failed, closed = 0, 0
+local tsm = ns.TSMAdapter
+function tsm.isAvailable() return true end
+function tsm.open() assert(not timer) end
+function tsm.tick()
+    failed = failed + 1
+    error("DOM layout changed")
 end
-loadSuffixes(true)
-loadSuffixes(false)
+function tsm.close() closed = closed + 1 end
+fire("AUCTION_HOUSE_SHOW")
+fire("AUCTION_HOUSE_SHOW")
+tick()
+local lateTick = assert(timer)
+lateTick()
+assert(ns.IsAdapterDegraded() and closed == 1 and not timer and stops == 1)
+lateTick()
+fire("AUCTION_HOUSE_CLOSED")
+fire("AUCTION_HOUSE_SHOW")
+tick()
+assert(not timer and starts == 1 and failed == 1 and closed == 1)
+
+function time() return 1800000000 end
+function UnitClass() return "Mage", "MAGE" end
+C_TradeSkillUI = { GetRecipeSchematic = function()
+    return { outputItemID = 8211, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
+        { quantityRequired = 1, reagents = { { itemID = 1234 } } },
+    } }
+end }
+price = 1300
+fire("TRADE_SKILL_CRAFT_BEGIN", 101)
+fire("UNIT_SPELLCAST_SUCCEEDED", "player", "after-failure", 101)
+tick()
+assert(ns.GetBatch(8211).cost == 1300 and tooltip.profit == -160 and marker == "-" and sellingMarker == "-")
+
+local attempts = 0
+function adapter.refresh() attempts = attempts + 1 error("Auctionator frame replaced") end
+function adapter.close() error("Broken cleanup") end
+fire("BAG_UPDATE_DELAYED")
+tick()
+ns.OnTSMUISettingChanged()
+assert(ns.IsAdapterDegraded() and timer, "Resetting TSM must not reset Auctionator")
+fire("BAG_UPDATE_DELAYED")
+tick()
+assert(attempts == 1 and failed == 1)
+fire("AUCTION_HOUSE_CLOSED")
+assert(not timer and stops == 2)

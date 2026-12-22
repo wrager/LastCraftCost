@@ -58,6 +58,14 @@ test("only UI code can refer to UI identifiers outside strings and comments", t 
   check(t, { [core]: "local x = [=[ignored]=]\nreturn CreateFrame()" }, /Quote\.lua.*CreateFrame/);
 });
 
+test("removed auction and tooltip APIs cannot return in either addon layer", t => {
+  check(t, { [ui]: "return 'auctionList' -- CancelError", "tests/sample.lua": "return GetLootSlotLink()" });
+  check(t, { [core]: "return ns.AuctionUnavailable(42)" }, /Quote\.lua.*AuctionUnavailable/);
+  check(t, { [ui]: "local pendingSuffixes = {}" }, /Widgets\.lua.*pendingSuffixes/);
+  check(t, { [ui]: "return GetTradeTargetItemLink(1)" }, /Widgets\.lua.*GetTradeTargetItemLink/);
+  check(t, { [ui]: "return rememberLogItems()" }, /Widgets\.lua.*rememberLogItems/);
+});
+
 test("source files cannot carry documentation signatures even in comments", t => {
   const signature = "Generated\x20with Test";
   check(t, { "scripts/demo.mjs": "// " + signature }, /demo\.mjs.*signature/);

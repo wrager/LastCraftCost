@@ -1,5 +1,11 @@
-local _, ns = ...
+local addonName, ns = ...
+local adapter = { name = "Auctionator", isAvailable = ns.HasAuctionator }
+ns.AuctionatorAdapter = adapter
 local view, form, database
+
+local function guarded(method)
+    return function(...) ns.SafeCallAdapter(adapter, method, ...) end
+end
 
 local function hook(owner, method, fn)
     if hooksecurefunc and owner and type(owner[method]) == "function" then
@@ -10,12 +16,11 @@ end
 local function product(info, count)
     if not info or not count or count <= 0 then return end
     local itemID = ns.ItemID(info.itemID)
-    local link = ns.Readable(info.itemLink)
-    if type(link) ~= "string" or tonumber(link:match("item:(%d+)")) ~= itemID then return end
-    if itemID and ns.CostAndThreshold(itemID) then return itemID, link end
+    local link = ns.MatchingLink(itemID, info.itemLink)
+    if link and ns.CostAndThreshold(itemID) then return itemID, link end
 end
 
-local function showPrice()
+function adapter.showPrice()
     if not form then return end
     local info = form.itemInfo
     local id = info and product(info, info.count)
@@ -28,6 +33,7 @@ local function attachForm(frame)
     if not (price and price.GetAmount and price.MoneyInput and title and title.CreateFontString
         and quantity and quantity.GetNumber and quantity.InputBox) then return end
     form = frame
+    local showPrice = guarded("showPrice")
     quantity.InputBox:HookScript("OnTextChanged", showPrice)
     hook(quantity, "SetNumber", showPrice)
     for _, name in ipairs({ "GoldBox", "SilverBox", "CopperBox" }) do
@@ -39,7 +45,7 @@ local function attachForm(frame)
     hook(form, "UnlockItem", showPrice)
 end
 
-local function showList()
+function adapter.showList()
     if not view then return end
     for _, group in ipairs(view.groups or {}) do
         for _, button in ipairs(group.buttons or {}) do
@@ -54,22 +60,15 @@ end
 local cancelling
 local scanPrices = {}
 local scanListener = {}
-local cancelDeadlines, cancelled = {}, {}
-local auctionOpen, cancelHooked, ticker, updateTSM
-
-function ns.AuctionUnavailable(auctionID)
-    auctionID = ns.Readable(auctionID)
-    return cancelDeadlines[auctionID] or cancelled[auctionID]
-end
 
 local function auctionQuote(data)
-    if not data or data.cancelled or ns.AuctionUnavailable(data.id) then return end
+    if not data or data.cancelled then return end
     local id = data.itemKey and ns.ItemID(data.itemKey.itemID)
     if not id or not ns.CostAndThreshold(id) then return end
     local scanned = scanPrices[data.id]
     if scanned ~= nil then return ns.QuoteAt(id, scanned) end
-    local link = ns.Readable(data.itemLink)
-    if link and (type(link) ~= "string" or tonumber(link:match("item:(%d+)")) ~= id) then return end
+    local link = ns.MatchingLink(id, data.itemLink)
+    if ns.Readable(data.itemLink) and not link then return end
     return ns.GetQuote(id, link)
 end
 
@@ -77,115 +76,28 @@ local function showAuction(row)
     ns.ShowMarker(row, auctionQuote(row.rowData), true)
 end
 
-local function showAuctions()
+function adapter.showAuctions()
     if cancelling and cancelling:IsVisible() then
         cancelling.ScrollArea.ScrollBox:ForEachFrame(showAuction)
     end
-end
-
-function ns.RefreshTSM()
-    if updateTSM then updateTSM(true) end
-end
-
-local function refreshListings()
-    showAuctions()
-    ns.RefreshBlizzard()
-    ns.RefreshTSM()
-end
-
-local function expireCancels()
-    if not next(cancelDeadlines) then return end
-    local now, changed = GetTime(), false
-    for id, deadline in pairs(cancelDeadlines) do
-        if now >= deadline then
-            cancelDeadlines[id] = nil
-            changed = true
-        end
-    end
-    return changed
-end
-
-local function updateListings()
-    if expireCancels() then
-        refreshListings()
-    elseif updateTSM then
-        updateTSM()
-    end
-    if not updateTSM and not next(cancelDeadlines) then
-        ticker:Cancel()
-        ticker = nil
-    end
-end
-
-local function cancelStarted(auctionID)
-    auctionID = ns.Readable(auctionID)
-    if not auctionOpen or type(auctionID) ~= "number" or auctionID <= 0 then return end
-    expireCancels()
-    cancelDeadlines[auctionID] = GetTime() + 5
-    if not ticker then ticker = C_Timer.NewTicker(0.15, updateListings) end
-    refreshListings()
-end
-
-local function onlyPendingCancel()
-    local id = next(cancelDeadlines)
-    if id and not next(cancelDeadlines, id) then return id end
-end
-
-function ns.CancelError(_, message)
-    local id = onlyPendingCancel()
-    if not id then return end
-    message = ns.Readable(message)
-    if message and (message == ERR_ITEM_NOT_FOUND or message == ERR_NOT_ENOUGH_MONEY or message == ERR_AUCTION_DATABASE_ERROR) then
-        cancelDeadlines[id] = nil
-        refreshListings()
-    end
-end
-
-function ns.AuctionCancelled(auctionID)
-    auctionID = ns.Readable(auctionID)
-    if auctionID == 0 then auctionID = onlyPendingCancel() end
-    if cancelDeadlines[auctionID] then
-        cancelDeadlines[auctionID] = nil
-        -- Both native and addon rows can outlive their entry in the owned list.
-        cancelled[auctionID] = true
-        refreshListings()
-    end
-end
-
-function ns.WatchAuctions()
-    if auctionOpen then return end
-    auctionOpen = true
-    if not cancelHooked and C_AuctionHouse and type(C_AuctionHouse.CancelAuction) == "function" then
-        hooksecurefunc(C_AuctionHouse, "CancelAuction", cancelStarted)
-        cancelHooked = true
-    end
-    if ns.HasTSM() then updateTSM = ns.WatchTSM() end
-    -- TSM reuses fields without a sale callback. Other windows need a timer only during cancellation.
-    if updateTSM then ticker = C_Timer.NewTicker(0.15, updateListings) end
-end
-
-function ns.CloseAuctions()
-    if ticker then ticker:Cancel() end
-    if updateTSM then ns.CloseTSM() end
-    ticker, updateTSM, auctionOpen = nil, nil, false
-    cancelDeadlines, cancelled = {}, {}
 end
 
 function ns.ResetScanPrices()
     scanPrices = {}
 end
 
-function scanListener:ReceiveEvent(event, auctionID, _, minimum)
+function adapter.receiveScan(_, event, auctionID, _, minimum)
     if event == Auctionator.Cancelling.Events.UndercutScanStart then
         scanPrices = {}
     else
         -- A scanned listing without a buyout must not reuse a stale database price.
         scanPrices[auctionID] = minimum or false
     end
-    showAuctions()
+    adapter.showAuctions()
 end
+scanListener.ReceiveEvent = guarded("receiveScan")
 
-local function attachCancelling(frame)
+function adapter.attachCancelling(frame)
     local listing = frame and frame.ResultsListing
     if not listing or listing == cancelling then return end
     local box = listing.ScrollArea and listing.ScrollArea.ScrollBox
@@ -195,37 +107,44 @@ local function attachCancelling(frame)
         Auctionator.EventBus:Register(scanListener, { events.UndercutScanStart, events.UndercutStatus })
     end
     cancelling = listing
+    local showAuctions = guarded("showAuctions")
     hook(listing, "UpdateTable", showAuctions)
     box:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, showAuctions, scanListener)
 end
 
+function adapter.priceChanged()
+    if view and view.IsVisible and view:IsVisible() or cancelling and cancelling:IsVisible() then
+        ns.ScheduleRefresh()
+    end
+end
+
 function ns.RefreshSelling(tab)
-    attachCancelling(AuctionatorCancellingFrame)
-    showAuctions()
+    adapter.attachCancelling(AuctionatorCancellingFrame)
+    adapter.showAuctions()
     tab = tab or AuctionatorSellingFrame
     local listing = tab and tab.BagListing
     if (cancelling or listing) and Auctionator.Database and database ~= Auctionator.Database then
         database = Auctionator.Database
-        -- Equipment prices may reach the database after search results without a scan event.
-        hook(database, "SetPrice", function()
-            if view and view.IsVisible and view:IsVisible() or cancelling and cancelling:IsVisible() then
-                ns.ScheduleRefresh()
-            end
-        end)
+        hook(database, "SetPrice", guarded("priceChanged"))
     end
     if not tab then return end
     if listing and listing.View and listing.View ~= view then
         view = listing.View
-        hook(view, "UpdateGroupHeights", showList)
+        hook(view, "UpdateGroupHeights", guarded("showList"))
     end
     attachForm(tab.SaleItemFrame)
-    showList()
-    showPrice()
+    adapter.showList()
+    adapter.showPrice()
 end
 
 function ns.WatchSelling()
-    -- The default tab may reselect the last item as soon as the frame is created.
-    hook(AuctionatorSellingTabMixin, "OnLoad", ns.RefreshSelling)
-    hook(AuctionatorCancellingFrameMixin, "OnLoad", attachCancelling)
+    local register = Auctionator.API.v1.RegisterForDBUpdate
+    if register then register(addonName, ns.ScheduleRefresh) end
+    hook(AuctionatorSellingTabMixin, "OnLoad", guarded("refresh"))
+    hook(AuctionatorCancellingFrameMixin, "OnLoad", guarded("attachCancelling"))
     ns.RefreshSelling()
 end
+
+adapter.attach = ns.WatchSelling
+adapter.refresh = ns.RefreshSelling
+adapter.close = ns.ResetScanPrices

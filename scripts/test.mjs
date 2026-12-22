@@ -58,6 +58,17 @@ const localSources = new Map([
     "TradeSkillMaster/LibTSMService/Source/Item/VendorBuy.lua",
     "TradeSkillMaster/LibTSMService/Source/AuctionDB/AuctionDB.lua",
     "TradeSkillMaster/LibTSMApp/Source/Config/AuctionDBConfig.lua",
+    "TradeSkillMaster/LibTSMClass/LibTSMClass.lua",
+    "TradeSkillMaster/LibTSMUtil/Source/UI/HSLuv.lua",
+    "TradeSkillMaster/LibTSMUtil/Source/UI/Color.lua",
+    "TradeSkillMaster/LibTSMService/Source/UI/Theme.lua",
+    "TradeSkillMaster/LibTSMUI/Source/Util/UIUtils.lua",
+    "TradeSkillMaster/App/AuctionUI/AuctioningBagScrollTable.lua",
+    "TradeSkillMaster/App/AuctionUI/PostingPriceFields.lua",
+    "TradeSkillMaster/App/AuctionUI/ShoppingPostDialogPriceView.lua",
+    "TradeSkillMaster/App/AuctionUI/AuctioningPostDetails.lua",
+    "TradeSkillMaster/App/AuctionUI/AuctioningCancelDetails.lua",
+    "TradeSkillMaster/App/AuctionUI/AuctioningEditDialog.lua",
   ]],
 ]);
 
@@ -126,7 +137,7 @@ async function run(suite, locale) {
       lua.ctx.localeCodes = [...locales, "enGB", "ptPT", "unknown"].join(" ");
       await chunk(modules[0], read(join(addon, modules[0])), true);
       lua.ctx.localeSource = read(join(addon, "Core/Locale.lua"));
-    } else if (suite === "workflow" || suite === "auction-status") {
+    } else if (suite === "workflow") {
       const chunks = modules.map(file => "(function(...)\n" + read(join(addon, file)) + "\nend)(...);");
       lua.ctx.addonSource = chunks.join("\n");
       await lua.doString('loadAddon = compileAddon(addonSource, "@LastCraftCost")');
@@ -134,7 +145,7 @@ async function run(suite, locale) {
       for (const file of modules.slice(0, isolated ? 6 : -1)) {
         await chunk(file, read(join(addon, file)), true);
       }
-      if (["tsm", "tsm-installed"].includes(suite)) {
+      if (["tsm", "tsm-installed", "installed", "blizzard", "selling", "cancelling"].includes(suite)) {
         await lua.doString(`
           function CreateFrame(kind)
             assert(kind == "Frame")
@@ -145,12 +156,12 @@ async function run(suite, locale) {
           end
         `);
         await chunk(modules.at(-1), read(join(addon, modules.at(-1))), true);
-      } else if (suite === "events") {
+      } else if (suite === "events" || suite === "settings") {
         lua.ctx.eventSource = read(join(addon, "UI/Events.lua"));
         await lua.doString('loadEvents = compileAddon(eventSource, "@UI/Events.lua")');
       }
     }
-    if (["selling", "cancelling", "tsm", "auction-status"].includes(suite)) {
+    if (["selling", "cancelling", "tsm"].includes(suite)) {
       const fixture = join("tests", "fixtures", "selling.lua");
       await chunk(fixture, read(fixture));
     }
