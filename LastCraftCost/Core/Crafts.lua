@@ -2,9 +2,10 @@ local _, ns = ...
 local events = {}
 ns.CraftEvents = events
 
-local activeRecipe, lastGUID
+local activeRecipe, lastGUID, failedID, failedAt
 local attached = {}
-local function recipe(id, count, selected, level)
+local function clock() return GetTime and GetTime() or time and time() end
+local function recipe(id, count, selected, level, hooked, guid)
     id = ns.ItemID(id)
     if not id or type(C_TradeSkillUI) ~= "table" then return end
     count = ns.ItemID(count) or 1
@@ -34,7 +35,7 @@ local function recipe(id, count, selected, level)
     end
     return {
         id = id, output = output, units = units, remaining = count,
-        slots = plan.reagentSlotSchematics, selected = choices,
+        slots = plan.reagentSlotSchematics, selected = choices, hooked = hooked, guid = guid,
     }
 end
 
@@ -84,13 +85,29 @@ local function unitCost(craft)
     return math.ceil(cost)
 end
 
+local function capture(id, count, selected, level)
+    local recipeID = ns.ItemID(id)
+    if failedID and failedID == recipeID and failedAt == clock() then
+        failedID, failedAt = nil, nil
+        return
+    end
+    failedID, failedAt = nil, nil
+    if activeRecipe and activeRecipe.guid then
+        if not activeRecipe.hooked and activeRecipe.id == recipeID then
+            activeRecipe = recipe(id, count, selected, level, true, activeRecipe.guid)
+        end
+        return
+    end
+    activeRecipe = recipe(id, count, selected, level, true)
+end
+
 function ns.AttachCrafts()
     if not hooksecurefunc or type(C_TradeSkillUI) ~= "table" then return end
     for _, method in ipairs({ "CraftRecipe", "CraftEnchant" }) do
         if not attached[method] and type(C_TradeSkillUI[method]) == "function" then
             hooksecurefunc(C_TradeSkillUI, method, function(id, count, selected, level)
                 if method == "CraftEnchant" then level = nil end
-                activeRecipe = recipe(id, count, selected, level)
+                capture(id, count, selected, level)
             end)
             attached[method] = true
         end
@@ -98,13 +115,21 @@ function ns.AttachCrafts()
 end
 
 function events.TRADE_SKILL_CRAFT_BEGIN(id)
+    if activeRecipe and activeRecipe.guid then return end
     if not activeRecipe or activeRecipe.id ~= ns.ItemID(id) then activeRecipe = recipe(id) end
+end
+
+function events.UNIT_SPELLCAST_START(unit, guid, id)
+    if unit == "player" and activeRecipe and not activeRecipe.guid and activeRecipe.id == ns.ItemID(id) then
+        activeRecipe.guid = ns.Readable(guid)
+    end
 end
 
 function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
     if unit ~= "player" or not ns.batches then return end
     id, guid = ns.ItemID(id), ns.Readable(guid)
     if not id or guid and guid == lastGUID then return end
+    if activeRecipe and activeRecipe.guid and guid and activeRecipe.guid ~= guid then return end
     if not activeRecipe or activeRecipe.id ~= id then
         if type(C_TradeSkillUI) ~= "table" or type(C_TradeSkillUI.GetRecipeInfo) ~= "function" then return end
         if not C_TradeSkillUI.GetRecipeInfo(id) then return end
@@ -115,17 +140,31 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
     local cost = unitCost(activeRecipe)
     local _, class = UnitClass("player")
     ns.SaveBatch(activeRecipe.output, cost, time(), ns.Readable(GetUnitName and GetUnitName("player", true)), ns.Readable(class))
+    activeRecipe.guid = nil
     activeRecipe.remaining = activeRecipe.remaining - 1
     if activeRecipe.remaining <= 0 then activeRecipe = nil end
     return true
 end
 
-local function cancel(unit, _, id)
-    if unit == "player" and activeRecipe and activeRecipe.id == ns.ItemID(id) then activeRecipe = nil end
+local function cancel(unit, guid, id)
+    if unit ~= "player" then return end
+    id, guid = ns.ItemID(id), ns.Readable(guid)
+    if activeRecipe then
+        if activeRecipe.id == id and (not activeRecipe.guid or activeRecipe.guid == guid) then
+            activeRecipe = nil
+        end
+    elseif id then
+        local at = clock()
+        if at then failedID, failedAt = id, at end
+    end
 end
 events.UNIT_SPELLCAST_INTERRUPTED = cancel
 events.UNIT_SPELLCAST_FAILED = cancel
 events.UNIT_SPELLCAST_FAILED_QUIET = cancel
+
+function events.TRADE_SKILL_CLOSE()
+    if activeRecipe and not activeRecipe.guid then activeRecipe = nil end
+end
 
 function events.UPDATE_TRADESKILL_CAST_STOPPED(isScrapping)
     if not isScrapping then activeRecipe = nil end

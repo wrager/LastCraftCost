@@ -1,8 +1,8 @@
 local _, ns = ...
 local recipe, item = 2334, 2458
 local otherRecipe, otherItem = 2335, 2459
-local now, begin = 1800000000, nil
-local enchant, recipeLevel
+local now, hooked = 1800000000, {}
+local enchantCalls, craftCalls, recipeLevel, onCraftCall = 0, 0, nil, nil
 local ah, npc = { [1] = 11, [2] = 9 }, { [1] = 10, [2] = 20 }
 local slots = {
     { dataSlotIndex = 1, required = true, quantityRequired = 2, reagents = { { itemID = 1 } } },
@@ -43,26 +43,32 @@ end
 function time() return now end
 GetTime = time
 function hooksecurefunc(owner, method, fn)
-    if method == "CraftEnchant" then
-        assert(owner == C_TradeSkillUI and not enchant)
-        enchant = fn
-        return
+    assert(owner == C_TradeSkillUI and (method == "CraftRecipe" or method == "CraftEnchant"))
+    assert(not hooked[method], "Only one " .. method .. " hook is needed")
+    hooked[method] = true
+    local original = owner[method]
+    owner[method] = function(...)
+        original(...)
+        fn(...)
     end
-    assert(owner == C_TradeSkillUI and method == "CraftRecipe")
-    assert(not begin, "Only one CraftRecipe hook is needed")
-    begin = fn
 end
-ns.batches = {}
+ns.OpenMarket("3:Alpha Alliance")
 ns.AttachCrafts()
-assert(not begin, "CraftRecipe is unavailable")
-function C_TradeSkillUI.CraftRecipe() error("Unexpected craft") end
-function C_TradeSkillUI.CraftEnchant() error("Unexpected enchant") end
+assert(not hooked.CraftRecipe and not hooked.CraftEnchant, "Craft hooks require callable APIs")
+function C_TradeSkillUI.CraftRecipe(...)
+    craftCalls = craftCalls + 1
+    if onCraftCall then onCraftCall(...) end
+end
+function C_TradeSkillUI.CraftEnchant(...)
+    enchantCalls = enchantCalls + 1
+    if onCraftCall then onCraftCall(...) end
+end
 ns.AttachCrafts()
 ns.AttachCrafts()
+assert(hooked.CraftRecipe and hooked.CraftEnchant)
+local begin = function(...) C_TradeSkillUI.CraftRecipe(...) end
+local enchant = function(...) C_TradeSkillUI.CraftEnchant(...) end
 local e = ns.CraftEvents
-local function unrelatedError()
-    if e.UI_ERROR_MESSAGE then e.UI_ERROR_MESSAGE(1, "Not ready yet") end
-end
 
 local function success(guid)
     now = now + 1
@@ -117,36 +123,56 @@ begin(recipe, 1, choices, 3)
 assert(recipeLevel == 3)
 begin(recipe, 1, choices, "invalid")
 assert(recipeLevel == nil, "An invalid level must not reach the schematic")
-assert(enchant, "CraftEnchant must capture the selected reagents")
+assert(enchantCalls == 0, "CraftEnchant has not been called yet")
 enchant(recipe, 1, choices, { bag = 0, slot = 1 })
+assert(enchantCalls == 1)
 success("enchant")
 assert(cost() == 40 and recipeLevel == nil, "An enchant location must not act as a recipe level")
-unrelatedError()
 begin(recipe, 1, choices)
-unrelatedError()
 now = now + 60
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
 success("delayed")
-assert(cost() == 40, "A late start must use the selection despite unrelated errors")
+assert(cost() == 40, "A late start must preserve the selected reagents")
 
 begin(recipe, 1, choices)
 e.UNIT_SPELLCAST_FAILED_QUIET("player", "rejected", recipe)
 success("after-refusal")
 assert(cost() == 29, "An explicit failure must discard the pending selection")
+onCraftCall = function(id)
+    onCraftCall = nil
+    e.UNIT_SPELLCAST_FAILED_QUIET("player", "sync-rejected", id)
+end
+begin(recipe, 1, choices)
+e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+success("after-sync-refusal")
+assert(cost() == 29, "A synchronous failure inside CraftRecipe before hooksecurefunc must not stick")
+begin(recipe, 1, choices)
+e.TRADE_SKILL_CLOSE()
+e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+success("after-close")
+assert(cost() == 29, "Closing the profession window must clear an unstarted selection")
 begin(recipe, 1, choices)
 begin(recipe, 1, {})
 success("replaced")
 assert(cost() == 29, "A new request for the same recipe replaces the pending selection")
 
+onCraftCall = function(id)
+    onCraftCall = nil
+    e.TRADE_SKILL_CRAFT_BEGIN(id)
+    e.UNIT_SPELLCAST_START("player", "sync-started", id)
+end
 begin(recipe, 2, choices)
+begin(999, 1)
+begin(recipe, 1, {})
+e.UNIT_SPELLCAST_FAILED_QUIET("player", "rejected-mid-cast", recipe)
+e.TRADE_SKILL_CLOSE()
+success("sync-started")
+assert(cost() == 40, "Rejected mid-cast clicks and closing the window must not wipe an active cast")
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
-unrelatedError()
-success("already-started")
-assert(cost() == 40, "An unrelated error cannot change a craft in progress")
-unrelatedError()
-e.TRADE_SKILL_CRAFT_BEGIN(recipe)
-success("second-after-error")
-assert(cost() == 40, "Unrelated errors between crafts must preserve optional reagents")
+e.UNIT_SPELLCAST_START("player", "second-in-series", recipe)
+begin(otherRecipe, 1)
+success("second-in-series")
+assert(cost() == 40, "The second craft in a series must keep optional reagents despite mid-cast clicks")
 
 begin(recipe, 1, choices)
 begin(999, 1)
@@ -229,7 +255,6 @@ begin(recipe, 3, { { dataSlotIndex = 1, reagent = { itemID = 3 }, quantity = 2 }
 success("chosen")
 assert(cost() == 24)
 ah[3] = 10
-unrelatedError()
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
 success("chosen-again")
 assert(cost() == 22, "Repeated crafts use the selected reagent")
