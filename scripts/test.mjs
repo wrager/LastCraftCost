@@ -90,9 +90,11 @@ async function run(suite, locale) {
       assert(_VERSION == "Lua 5.1")
       addon = {}
       function GetLocale() return clientLocale end
+      local leak
       local function writeGlobal(_, key, value)
         if key ~= "LastCraftCostDB" and (isolated or key ~= "LastCraftCostSettings") then
-          error("Global leak: " .. tostring(key), 2)
+          leak = leak or "Global leak: " .. tostring(key)
+          error(leak, 2)
         end
         rawset(_G, key, value)
       end
@@ -103,6 +105,11 @@ async function run(suite, locale) {
         return setfenv(assert(loadstring(source, name)), env)
       end
       function checkAddonGlobals()
+        if leak then
+          local message = leak
+          leak = nil
+          error(message)
+        end
         for key in pairs(env) do
           if key ~= "_G" then error("Global leak: " .. tostring(key)) end
         end
