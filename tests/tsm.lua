@@ -245,19 +245,25 @@ do
     label(frame(manual), "|cffFFFFFFVest|r")
     local count = field(manual, AUCTION_HOUSE_QUANTITY_LABEL, "2", true)
     field(frame(manual), AUCTION_HOUSE_BUYOUT_LABEL, "12s 0c", true)
+    slots[1].stackCount = 2
     names["i:8211:519"], names["i:8211:854"] = "Vest", "Vest"
     adapter.refresh()
     local _, cost, _, profit = unpack(panel.labels)
     assert(not panel.hidden and not cost.hidden and cost.text == "<1000>" and profit.hidden,
-        "Manual posting must not add the quantities of two variants with the same name")
+        "Manual posting must require every matching sellable variant to cover the typed quantity")
     count.text = "1"
     adapter.tick()
-    assert(not cost.hidden and profit.hidden, "One vest is still ambiguous")
+    assert(not cost.hidden and not profit.hidden and profit.text:match("^%+<140>"),
+        "One vest has the same cost and typed buyout across both sellable variants")
+    count.text = "2"
     slots[2].isBound = true
     adapter.refresh()
-    assert(not profit.hidden and profit.text:match("^%+<140>"), "Only one sellable variant remains")
+    assert(not profit.hidden and profit.text:match("^%+<280>"), "Only the two-copy sellable variant remains")
+    slots[1].isBound = true
+    adapter.refresh()
+    assert(panel.hidden, "Soulbound copies are excluded from manual posting")
     manual:Hide()
-    slots[2].isBound = false
+    slots[1].stackCount, slots[1].isBound, slots[2].isBound = 1, false, false
     names["i:8211:519"], names["i:8211:854"] = "Bear", "Eagle"
     exact = true
     changed()

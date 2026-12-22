@@ -57,7 +57,7 @@ local function resolve(name, manual)
         if item[key] == name then
             if id and id ~= item.id then return end
             id = item.id
-            if sellableQuantity(item) > 0 then match = match == nil and item or false end
+            if sellableQuantity(item) > 0 then match = manual and math.min(match or item.count, item.count) or match == nil and item or false end
         end
     end
     return id, match
@@ -158,7 +158,7 @@ local function product(child) return resolve(ns.DisplayItemName(caption(child)),
 local function readForm()
     local id, item = eachChild(sale.form, eachChild, product)
     local count = sale.quantity
-    if not id or not count or sale.manual and (not item or count > 5000 or count > sellableQuantity(item)) then return id end
+    if not id or not count or sale.manual and (not item or count > 5000 or count > item) then return id end
     local ok, price = pcall(TSM_API.ParseMoneyString, sale.price or "")
     if ok and ns.ValidPrice(price) and price <= MAXIMUM_BID_PRICE then return id, price, count end
     return id

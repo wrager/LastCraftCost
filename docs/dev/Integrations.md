@@ -52,11 +52,11 @@ The price source requests `DBMinBuyout` for the current market and `vendorBuy` f
 
 | Form | Quantity used for profit |
 | --- | --- |
-| `ShoppingPostDialogPriceView` | Entered quantity up to 5000 and within the sellable count for one matching variant |
+| `ShoppingPostDialogPriceView` | Entered quantity up to 5000 and within the sellable count of every matching sellable variant |
 | `AuctioningPostDetails` | Displayed queue quantity |
 | `AuctioningEditDialog` | Locked stack size with the edited buyout |
 
-The adapter matches colored names to unbound bag items through `TSM_API.ToItemString` and `GetItemName`. It checks bag locations with `C_AuctionHouse.IsSellItemValid`. When one name identifies several variants of the same item, the manual form needs exactly one sellable variant to show profit. Otherwise it shows only the shared cost. The queue and its editor can use the displayed quantity as long as the item ID is clear.
+The adapter matches colored names to unbound bag items through `TSM_API.ToItemString` and `GetItemName`. It checks bag locations with `C_AuctionHouse.IsSellItemValid`. When one name identifies several sellable variants of the same item, the manual form shows profit when every sellable variant covers the entered quantity. Otherwise it shows only the shared cost. The queue and its editor can use the displayed quantity as long as the item ID is clear.
 
 For grouped gear, `GetGroupPathByItem` and `GetGroupItems` identify the posting name. An explicitly listed variant keeps its own name. The `AuctioningBagScrollTable` marker requires one sellable variant and a matching icon. Hiding a row clears its marker. Bag updates and group membership changes invalidate cached matches.
 
