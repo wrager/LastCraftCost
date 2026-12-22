@@ -13,7 +13,7 @@ The 13 modules in `Core/` and `UI/` form four logical layers.
 
 ## Saved estimates and prices
 
-Without a compatible price source, the **Preferred price source** tooltip reports an inactive addon. LastCraftCost leaves `LastCraftCostDB` untouched. Once a source becomes available, the addon enables recording and tooltips.
+Without a compatible price source, the settings page shows **No price source available**. LastCraftCost leaves `LastCraftCostDB` untouched. Once a source becomes available, the addon enables recording and tooltips.
 
 New stores use `LastCraftCostDB.version = 1`. The key `LastCraftCostDB[market][itemID]` holds a positive unit `cost` in copper and optional `date`, `crafter` and `crafterClass` fields. Opening a market removes incomplete or invalid 0.2.0 entries and drops the obsolete `complete` flag from valid entries. A successful craft with an unknown material cost removes the previous estimate for its output.
 
@@ -25,7 +25,7 @@ For links without a color prefix, LastCraftCost passes the full item string to t
 
 ## Adapter failures and recovery
 
-`SafeCallAdapter` uses `pcall` as a circuit breaker. On error it records the failure by adapter name, calls the adapter's close method if present and skips subsequent calls. The preferred source tooltip reports the failure. Recording, tooltip updates and the other adapters continue to work. Reloading the UI resets all failures.
+`SafeCallAdapter` uses `pcall` as a circuit breaker. On error it records the failure by adapter name, calls the adapter's close method if present and skips subsequent calls. The settings page shows **Auction overlay paused**. Hover over either warning or **Preferred price source** for details. Recording, tooltip updates and the other adapters continue to work. Reloading the UI resets all failures.
 
 `LastCraftCostSettings.tsmUI` defaults to `true`. The TradeSkillMaster timer runs every 0.15 seconds while the auction house is open and the adapter is available. Closing the auction house, disabling the overlay or a TradeSkillMaster adapter failure stops this timer. Toggling **Show in TradeSkillMaster auction window** resets only the TradeSkillMaster failure. Enabling it with the auction house open retries the overlay immediately. The setting has no effect on pricing.
 

@@ -14,7 +14,7 @@ These checks are open. Use the same character and market for all four configurat
 - [ ] **Auctionator only.** Check a cost saved by 0.2.0. Enter the same quantity and unit buyout in Blizzard Sell and Auctionator Selling. Expect identical profit.
 - [ ] **TradeSkillMaster only.** Switch to Blizzard with **WoW UI**. Check the same cost and profit. A market estimate requires AuctionDB data for this market. With no quote, expect the cost and manual sale result to remain available.
 - [ ] **Both.** Check the translated setting and help text. Auctionator is the default. Switch to TradeSkillMaster for an item with two different quotes. Shift and markers should follow the preference. The cost should stay fixed. Check the choice after restarting.
-- [ ] **Neither.** Open **Options > AddOns > LastCraftCost** and hover over **Preferred price source**. Expect an inactive status. Check that tooltips show no estimate and a craft changes no saved cost. Re-enable one source and check the previous cost.
+- [ ] **Neither.** Open **Options > AddOns > LastCraftCost**. Expect an inactive warning before moving the pointer. Hover over the warning and **Preferred price source** to check the details. Check that tooltips show no estimate and a craft changes no saved cost. Re-enable one source and check the previous cost.
 - [ ] **Crafting.** Use Blizzard and TradeSkillMaster for a recipe with known prices. Check the cost after success and after interrupting a series. Only completed crafts count. If a recipe offers a material choice, check that the selected material is included.
 - [ ] **Copper Ore after a purchase.** Use Auctionator as the preferred source for a purchase you already plan to make.
   1. After a scan, record the lowest listed price per ore and the unit price on the Auction line of the ore tooltip.
@@ -47,14 +47,14 @@ For the sword at 14s 50c cost, try 15s 26c, 15s 27c and 15s 28c. Expect a 1c los
 
 ## Automated
 
-- [x] Tested the pricing addons together, separately and with both absent. Without a price source, settings showed the inactive status and the saved database stayed untouched. Enabling a source later activated craft tracking.
+- [x] Tested the pricing addons together, separately and with both absent. Without a price source, settings showed the inactive status and the saved database stayed untouched. Loading TradeSkillMaster with the auction house open cleared the warning and started the auction panel.
 - [x] Followed a craft from one character to a banker. The 248c cost was absent on a different market and returned on the original market. Changing the preferred source switched the Shift estimate from a 50c profit to a 20c loss.
 - [x] Checked selected materials, interrupted crafts and errors before a cast. A successful craft with missing prices removed the old cost. The store retained valid 0.2.0 costs and unknown fields. Invalid timestamps did not break tooltips.
 - [x] Checked all 11 translations, two aliases and the English fallback. Ran tooltip, setting and sale form tests in English, Russian, French, Simplified Chinese and an unsupported locale.
 - [x] Checked gear variants, matching bag totals, stacks in bags and mail, and equipment prices after item data loaded. Duplicate notifications queued one refresh.
 - [x] Checked both Blizzard forms and Auctionator Selling. The bronze bar totals matched the test data above. Public offers stayed clear. The undercut scan updated individual Auctionator Cancelling rows and suppressed missing buyouts.
 - [x] Checked TradeSkillMaster bag markers, ambiguous group names, row reuse, manual quantity limits and panel width. Invalid or bound copies did not increase the sellable count. The checkbox stopped and restarted the panel and timer.
-- [x] Injected window errors. A failed TradeSkillMaster update stopped the timer. Recording a craft still updated the tooltip and the other sale windows. Changing the TradeSkillMaster setting left a failed Auctionator adapter paused.
+- [x] Injected window errors. A failed TradeSkillMaster update stopped the timer and showed a warning in the open settings. Restarting the panel cleared the warning. Recording a craft still updated the tooltip and the other sale windows. Changing the TradeSkillMaster setting left a failed Auctionator adapter paused.
 - [x] Ran `installed` against Auctionator 360. Compared market keys with the installed realm lookup for an empty realm list and all five `RegionalUniqueNamesEnabled` rulesets. Checked prices, bag groups and undercut results.
 - [x] Ran `tsm-installed` against TradeSkillMaster 4.15.14. Checked pricing and formatted item names with and without a quality icon. The installed code built the manual form, queue, editor, cancellation details and bag columns. Only the three sale forms showed the panel.
 

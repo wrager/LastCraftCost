@@ -66,11 +66,18 @@ local source = { API = { v1 = {
     end,
 } } }
 local registered
+function CreateSettingsListSectionHeaderInitializer(name, tooltip)
+    assert(name and tooltip)
+    return { AddShownPredicate = function(_, predicate) assert(type(predicate) == "function") end }
+end
 Settings = {
     RegisterVerticalLayoutCategory = function(name) return name end,
     RegisterAddOnSetting = function() return { SetValueChangedCallback = function(_, fn) assert(fn) end } end,
     CreateDropdownInitializer = function(_, _, hint) return hint end,
-    RegisterInitializer = function(_, hint) assert(hint():find(ns.Text.statusInactive, 1, true)) end,
+    RegisterInitializer = function(_, control)
+        if type(control) == "function" then assert(control():find(ns.Text.statusInactive, 1, true)) end
+    end,
+    CreateCheckbox = function(_, _, hint) assert(hint == ns.Text.tsmUIHint) end,
     RegisterAddOnCategory = function(name)
         registered = name
         error("Settings unavailable")
@@ -85,6 +92,13 @@ assert(#queue == 0)
 fire("PLAYER_LOGIN")
 assert(registered == addonName and LastCraftCostSettings.tsmUI)
 fire("PLAYER_ENTERING_WORLD")
+local availabilityChecks, available = 0, ns.TSMAdapter.isAvailable
+function ns.TSMAdapter.isAvailable()
+    availabilityChecks = availabilityChecks + 1
+    return available()
+end
+fire("AUCTION_HOUSE_SHOW")
+fire("AUCTION_HOUSE_CLOSED")
 fire("BAG_UPDATE_DELAYED")
 fire("UNIT_SPELLCAST_SUCCEEDED", "player", "inactive", 101)
 assert(attachments == 0 and #queue == 0 and not ns.batches)
@@ -93,6 +107,8 @@ Auctionator = source
 function ns.AttachTooltips() error("Tooltip processor unavailable") end
 fire("ADDON_LOADED", "Auctionator")
 tick()
+assert(availabilityChecks == 0, "An auction closed before activation must stay closed")
+ns.TSMAdapter.isAvailable = available
 assert(LastCraftCostDB.version == 1)
 assert(not current and reads == 0)
 ns.SaveBatch(101, 15000, 1)

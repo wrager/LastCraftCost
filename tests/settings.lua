@@ -42,8 +42,26 @@ function Settings.CreateDropdownInitializer(control, getChoices, tooltip)
     options, hint = getChoices, tooltip
     return control
 end
+local warnings, shown = {}, {}
+function CreateSettingsListSectionHeaderInitializer(title, tooltip)
+    local header = { title = title, tooltip = tooltip }
+    function header:AddShownPredicate(predicate) self.shouldShow = predicate end
+    return header
+end
 function Settings.RegisterInitializer(parent, control)
-    assert(parent == category and control == controls.priority)
+    assert(parent == category)
+    if control ~= controls.priority then table.insert(warnings, control) end
+end
+SettingsPanel = {
+    IsShown = function() return true end,
+    GetCurrentCategory = function() return category end,
+}
+SettingsInbound = {}
+function SettingsInbound.RepairDisplay()
+    shown = {}
+    for _, header in ipairs(warnings) do
+        if header.shouldShow() then shown[header.title] = header.tooltip end
+    end
 end
 function Settings.CreateCheckbox(parent, control, tooltip)
     assert(parent == category and control == controls.tsmUI and tooltip == ns.Text.tsmUIHint)
@@ -58,7 +76,7 @@ function CreateFrame()
         SetScript = function(_, _, fn) onEvent = fn end,
     }
 end
-local function fire(event) onEvent(nil, event) end
+local function fire(event, ...) onEvent(nil, event, ...) end
 C_Timer = {
     After = function(_, fn) pending = fn end,
     NewTicker = function(delay, fn)
@@ -79,15 +97,27 @@ loadEvents(addonName, ns)
 fire("PLAYER_LOGIN")
 ns.RegisterSettings()
 assert(registrations and LastCraftCostSettings.priority == "TradeSkillMaster" and LastCraftCostSettings.tsmUI == false)
+SettingsInbound.RepairDisplay()
+assert(shown[ns.Text.inactiveTitle] == ns.Text.statusInactive and not shown[ns.Text.degradedTitle],
+    "The inactive warning must be visible without hovering")
 assert(hint():find(ns.Text.statusInactive, 1, true))
-Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 314 end } } }
+fire("PLAYER_ENTERING_WORLD")
+fire("AUCTION_HOUSE_SHOW")
+checkbox:SetValue(true)
+assert(not running and not visible and not pending)
 TSM_API = {
     GetCustomPriceValue = function() return 240 end,
     IsUIVisible = function() return true end,
     GetItemName = function() return "Bronze Bar" end,
     ParseMoneyString = function() return 314 end,
 }
-fire("PLAYER_ENTERING_WORLD")
+fire("ADDON_LOADED", "TradeSkillMaster")
+assert(visible and running, "Loading TradeSkillMaster must start the overlay in an open auction house")
+assert(not next(shown), "Loading a price source must clear the inactive warning on the open page")
+checkbox:SetValue(false)
+fire("AUCTION_HOUSE_CLOSED")
+Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 314 end } } }
+fire("ADDON_LOADED", "Auctionator")
 pending()
 assert(hint() == ns.Text.pricePriorityHint and forecast.profit == -20)
 local choices = options()
@@ -107,9 +137,12 @@ assert(not visible and not running)
 checkbox:SetValue(true)
 running()
 assert(not visible and not running and hint():find(ns.Text.statusDegraded, 1, true))
+assert(shown[ns.Text.degradedTitle] == ns.Text.statusDegraded and not shown[ns.Text.inactiveTitle],
+    "An overlay error must update the open settings page")
 checkbox:SetValue(false)
 checkbox:SetValue(true)
 assert(visible and running and hint() == ns.Text.pricePriorityHint)
+assert(not next(shown), "Resuming the overlay must clear its warning")
 fire("AUCTION_HOUSE_CLOSED")
 checkbox:SetValue(false)
 checkbox:SetValue(true)

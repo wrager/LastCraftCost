@@ -17,6 +17,7 @@ function ns.SafeCallAdapter(adapter, method, ...)
     ns.adapterDegraded = true
     if adapter.close then pcall(adapter.close) end
     if adapter == tsm then stopTicker() end
+    pcall(ns.RefreshSettingsStatus)
 end
 
 function ns.IsAdapterDegraded()
@@ -24,8 +25,10 @@ function ns.IsAdapterDegraded()
 end
 
 function ns.ResetAdapterBreaker(name)
+    if not trippedAdapters[name] then return end
     trippedAdapters[name] = nil
     ns.adapterDegraded = next(trippedAdapters) ~= nil
+    pcall(ns.RefreshSettingsStatus)
 end
 
 local function tick()
@@ -69,6 +72,7 @@ local function connect()
         ns.InitStore()
         ns.AttachCrafts()
         pcall(ns.AttachTooltips)
+        pcall(ns.RefreshSettingsStatus)
     end
     if not watchingAuctionator and ns.SafeCallAdapter(auctionator, "isAvailable") then
         watchingAuctionator = true
@@ -116,13 +120,11 @@ function events.ITEM_DATA_LOAD_RESULT(itemID, success)
 end
 
 function events.AUCTION_HOUSE_SHOW()
-    auctionOpen = true
     startTSM()
     ns.ScheduleRefresh()
 end
 
 function events.AUCTION_HOUSE_CLOSED()
-    auctionOpen = false
     stopTicker()
     ns.SafeCallAdapter(tsm, "close")
     ns.SafeCallAdapter(auctionator, "close")
@@ -134,6 +136,9 @@ events.COMMODITY_SEARCH_RESULTS_UPDATED = ns.ScheduleRefresh
 events.AUCTION_HOUSE_AUCTION_CREATED = ns.ScheduleRefresh
 
 frame:SetScript("OnEvent", function(_, event, ...)
+    if event == "AUCTION_HOUSE_SHOW" or event == "AUCTION_HOUSE_CLOSED" then
+        auctionOpen = event == "AUCTION_HOUSE_SHOW"
+    end
     if not active and event ~= "PLAYER_LOGIN" and event ~= "PLAYER_ENTERING_WORLD" and event ~= "ADDON_LOADED" then return end
     events[event](...)
 end)
