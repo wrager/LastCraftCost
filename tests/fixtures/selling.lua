@@ -104,14 +104,16 @@ tab.SaleItemFrame = form
 tab.BagListing = region()
 tab.BagListing.View = view
 AuctionatorSellingTabMixin = { OnLoad = function(self) self.loaded = true end }
-prices = { [sword.itemLink] = 1100000, [potion.itemLink] = 20000 }
-Auctionator = { API = { v1 = {
-    GetAuctionPriceByItemLink = function(caller, link)
-        assert(caller == addonName)
-        return prices[link]
-    end,
-} } }
-Auctionator.Database = { SetPrice = function(_, link, amount) prices[link] = amount end }
+if not Auctionator then
+    prices = { [sword.itemLink] = 1100000, [potion.itemLink] = 20000 }
+    Auctionator = { API = { v1 = {
+        GetAuctionPriceByItemLink = function(caller, link)
+            assert(caller == addonName)
+            return prices[link]
+        end,
+    } } }
+    Auctionator.Database = { SetPrice = function(_, link, amount) prices[link] = amount end }
+end
 function view:IsVisible() return true end
 function ns.ScheduleRefresh() ns.RefreshSelling() end
 ns.batches = { [25] = { cost = 1000000, complete = true }, [118] = { cost = 10000, complete = true } }

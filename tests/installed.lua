@@ -82,11 +82,13 @@ assert(quote.price == 16000 and quote.cost == 15000 and quote.profit == 200)
 local bear = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local eagle = "item:8211::::::::14:1485::1:1:12718:1:28:5239:::::"
 local names = {
+    [2847] = "Copper Shortsword",
     [8211] = "Wild Leather Vest",
     [bear] = "Wild Leather Vest of the Bear",
     [eagle] = "Wild Leather Vest of the Eagle",
 }
-Enum = { ItemClass = { Armor = 4 }, TooltipDataType = { Item = 0 }, BagIndex = { Backpack = 0 } }
+Enum = { ItemClass = { Weapon = 2, Armor = 4 }, TooltipDataType = { Item = 0 }, BagIndex = { Backpack = 0 } }
+local classes = { [2847] = Enum.ItemClass.Weapon, [8211] = Enum.ItemClass.Armor }
 Auctionator.Utilities = {}
 loadInstalled("Auctionator/Source/Utilities/DBKeyFromLink.lua")
 loadInstalled("Auctionator/Source_ModernAH/Utilities/IsEquipment.lua")
@@ -95,9 +97,13 @@ function strsplit(delimiter, text)
     return text:match("^([^:]+):([^:]+)")
 end
 C_Item = {
-    GetItemInfoInstant = function() return 8211, nil, nil, nil, nil, Enum.ItemClass.Armor end,
+    GetItemInfoInstant = function(link)
+        local id = ns.LinkItemID(link)
+        return id, nil, nil, nil, nil, classes[id]
+    end,
     GetItemNameByID = function(key)
         if names[key] then return names[key] end
+        if ns.LinkItemID(key) == 2847 then return names[2847] end
         local bonus = tonumber(key:match("::1:1:(%d+):"))
         local utilities = Auctionator.Utilities
         return "Sample " .. utilities.SuffixLabels[utilities.SuffixBonusIDs[bonus]]
