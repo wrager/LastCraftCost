@@ -103,7 +103,7 @@ local function field(parent, title, value, edit)
     return label(row, value)
 end
 local function listing(root, cells)
-    local container = frame(root)
+    local container = frame(frame(frame(root), "ScrollFrame"))
     frame(container).cells = cells
     local scroll = frame(container, "ScrollFrame")
     local content = frame(scroll)
@@ -336,7 +336,55 @@ now = now + 6
 tick()
 ns.RefreshTSM()
 assert(not mark(owned) and mark(twin) == "+", "A confirmed cancellation must not time out")
-bothLots, firstPrice.text = false, "3s 14c"
+bothLots = false
+ns.RefreshTSM()
+assert(not mark(owned) and mark(twin) == "+",
+    "The cancelled row can outlive its auction in the owned list")
+firstPrice:Hide()
+secondPrice:Hide()
+auctionCells.buyout:Hide()
+tick()
+assert(not mark(owned) and not mark(twin), "Two indistinguishable rows cannot share one active auction")
+do
+    local scroll = owned:GetParent():GetParent()
+    local slider = frame(scroll:GetParent():GetParent():GetParent(), "Slider")
+    function slider:GetOrientation() return "VERTICAL" end
+    function slider:GetMinMaxValues() return 0, self.maximum end
+    function scroll:GetHeight() return 20 end
+    function owned:GetHeight() return 20 end
+    local count = C_AuctionHouse.GetNumOwnedAuctions
+    slider.maximum = 20
+    twin:Hide()
+    auctionCells.timeLeft:Show()
+    firstTime:Show()
+    C_AuctionHouse.GetNumOwnedAuctions = function() return 1 end
+    ns.RefreshTSM()
+    assert(not mark(owned), "The first visible page can still contain more rows than the whole owned list")
+    C_AuctionHouse.GetNumOwnedAuctions = count
+    bothLots = true
+    ns.RefreshTSM()
+    assert(not mark(owned))
+    bothLots = false
+    ns.RefreshTSM()
+    assert(not mark(owned), "The active twin can be offscreen while the cancelled row still shows normal time")
+    tick()
+    assert(not mark(owned), "A timer tick does not mean the scrolled list has caught up")
+    slider.maximum = 0
+    slider:Hide()
+    tick()
+    assert(mark(owned) == "+", "The same row can show the active lot after the scroll range shrinks")
+    twin:Show()
+    firstTime:Hide()
+    auctionCells.timeLeft:Hide()
+end
+owned:Hide()
+tick()
+assert(mark(twin) == "+", "The active lot must recover as soon as TSM removes the stale row")
+owned:Show()
+auctionCells.buyout:Show()
+firstPrice:Show()
+secondPrice:Show()
+firstPrice.text = "3s 14c"
 twin:Hide()
 ns.RefreshTSM()
 assert(mark(owned) == "+" and not mark(twin))

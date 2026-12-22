@@ -89,13 +89,17 @@ function ns.TSMAuctionCancelled(auctionID)
     end
 end
 
-local function rememberAuction(items, id, info)
-    id = ns.ItemID(id)
-    local auctionID = ns.Readable(info.auctionID)
-    if not id or not (cancelDeadlines[auctionID] or cancelled[auctionID]) then return end
-    local auctions = items.listings[id] or {}
-    auctions[#auctions + 1] = info
-    items.listings[id] = auctions
+local function rememberAuction(item, info)
+    if not item then return end
+    -- TSM displays a missing buyout as zero. A restricted value cannot distinguish rows.
+    local price = ns.IsReadable(info.buyoutAmount) and (info.buyoutAmount or 0)
+    item.listings = item.listings or {}
+    table.insert(item.listings, {
+        id = ns.Readable(info.auctionID),
+        quantity = ns.Readable(info.quantity),
+        buyout = price,
+        bid = ns.IsReadable(info.bidAmount) and (info.bidAmount or price),
+    })
 end
 
 local function columnText(row, cell)
@@ -134,24 +138,30 @@ local function groupLot(groups, item, row, cells, pending)
     end
 end
 
-local function awaitingCancel(group)
-    local item = group.item
-    local matches = 0
-    for _, info in ipairs(inventory.listings[item.id]) do
-        local variant = ns.VariantKey(item.id, info.itemLink)
-        local count = ns.Readable(info.quantity)
-        -- TSM displays a missing buyout as zero. A restricted value cannot distinguish rows.
-        local price = ns.IsReadable(info.buyoutAmount) and (info.buyoutAmount or 0)
-        local current = ns.IsReadable(info.bidAmount) and (info.bidAmount or price)
-        if (not variant or not item.variant or variant == item.variant)
-            and (not group.quantity or not count or group.quantity == count)
-            and (not group.buyout or not price or group.buyout == price)
-            and (not group.bid or not current or group.bid == current) then
-            matches = matches + 1
+local function activeLots(group, key, list)
+    local active, cancelling = 0, 0
+    for _, lot in ipairs(group.item.listings) do
+        if (not group.quantity or not lot.quantity or group.quantity == lot.quantity)
+            and (not group.buyout or not lot.buyout or group.buyout == lot.buyout)
+            and (not group.bid or not lot.bid or group.bid == lot.bid) then
+            if cancelDeadlines[lot.id] or cancelled[lot.id] then
+                cancelling = cancelling + 1
+            else
+                active = active + 1
+            end
         end
     end
+    if list and group[1] then
+        -- A filtered list can still contain a cancelled row while its active twin is offscreen.
+        local previous = list.matches[key]
+        local total = active + cancelling
+        if previous and total < previous then return false end
+        if not previous and list.height > inventory.auctionCount * group[1]:GetHeight() + 1 then return false end
+        list.matches[key] = cancelling > 0 and total or 0
+    end
     -- Only cancellations from My Auctions replace the time with "...".
-    return matches > group.pending
+    -- Old rows can survive until TSM redraws after an owned auction update.
+    return cancelling <= group.pending and active >= #group
 end
 
 local function postingString(item, groups)
@@ -175,7 +185,7 @@ end
 -- The item cells contain colored names and icons rather than item links.
 -- Resolve only unambiguous names from this character's bags and active auctions.
 local function ownedItems()
-    local items = { names = {}, posting = {}, pending = {}, listings = {} }
+    local items = { names = {}, posting = {}, pending = {} }
     local function add(id, link, source)
         id = ns.ItemID(id)
         if not id then return end
@@ -204,13 +214,14 @@ local function ownedItems()
             end
         end
     end
-    for index = 1, C_AuctionHouse.GetNumOwnedAuctions() do
+    items.auctionCount = C_AuctionHouse.GetNumOwnedAuctions()
+    for index = 1, items.auctionCount do
         local info = ns.Readable(C_AuctionHouse.GetOwnedAuctionInfo(index))
         if info and (not canaccesstable or canaccesstable(info)) and ns.Readable(info.status) == Enum.AuctionStatus.Active then
             local key = ns.Readable(info.itemKey)
             if key and (not canaccesstable or canaccesstable(key)) then
-                add(key.itemID, info.itemLink, "atAuction")
-                rememberAuction(items, key.itemID, info)
+                local item = add(key.itemID, info.itemLink, "atAuction")
+                rememberAuction(item, info)
             end
         end
     end
@@ -316,6 +327,26 @@ local function markRow(row, item, current, quotes)
     current[row] = true
 end
 
+local scrolledList
+
+local function auctionList(scroll)
+    -- TSM creates rows only for the viewport. The vertical slider spans the filtered list.
+    local container = scroll:GetParent():GetParent():GetParent()
+    for _, child in ipairs({ container:GetChildren() }) do
+        if visible(child) and child:GetObjectType() == "Slider" and child:GetOrientation() == "VERTICAL" then
+            local _, maximum = child:GetMinMaxValues()
+            if maximum > 0 then
+                local height = maximum + scroll:GetHeight()
+                if not scrolledList or scrolledList.scroll ~= scroll or scrolledList.height ~= height then
+                    scrolledList = { scroll = scroll, height = height, matches = {} }
+                end
+                return scrolledList
+            end
+        end
+    end
+    scrolledList = nil
+end
+
 local function markRows(header, current, quotes, posting)
     local cells = header.cells
     local bags = cells.selected and cells.operation and cells.group
@@ -332,7 +363,7 @@ local function markRows(header, current, quotes, posting)
                 if visible(row) and row.highlightSelected then
                     local item, pending = rowItem(row, mine, log)
                     if item and (log or bags and item.inBags or mine and item.atAuction) then
-                        if mine and inventory.listings[item.id] then
+                        if mine then
                             groupLot(groups, item, row, cells, pending)
                         elseif not pending then
                             markRow(row, item, current, quotes)
@@ -340,8 +371,9 @@ local function markRows(header, current, quotes, posting)
                     end
                 end
             end
-            for _, group in pairs(groups) do
-                if not awaitingCancel(group) then
+            local list = mine and auctionList(scroll)
+            for key, group in pairs(groups) do
+                if activeLots(group, key, list) then
                     for _, row in ipairs(group) do markRow(row, group.item, current, quotes) end
                 end
             end
@@ -471,6 +503,7 @@ local function update()
         end
         return
     end
+    if not window then scrolledList = nil end
     window = root
     inventory = inventory or ownedItems()
     resolveNames()
