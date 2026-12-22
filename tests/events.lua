@@ -85,9 +85,8 @@ Settings = {
 }
 LastCraftCostDB = { untouched = true }
 local saved = LastCraftCostDB
-local craftErrors = 0
-function ns.CraftEvents.UI_ERROR_MESSAGE() craftErrors = craftErrors + 1 end
 loadEvents(addonName, ns)
+assert(not events.UI_ERROR_MESSAGE, "Generic errors must not cancel a craft request")
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
 assert(registered == addonName and LastCraftCostSettings.tsmUI)
@@ -171,8 +170,8 @@ function adapter.close() reset = reset + 1 end
 fire("AUCTION_HOUSE_CLOSED")
 assert(reset == 1)
 assert(not timer and starts == 0)
-fire("UI_ERROR_MESSAGE", 1, "Unrelated error")
-assert(craftErrors == 1 and #queue == 0, "The craft handler must see errors while an auction is open")
+fire("UNIT_SPELLCAST_FAILED_QUIET", "player", "rejected", 101)
+assert(#queue == 0, "Failed crafts must not refresh auction windows")
 
 local vest = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local loaded, tooltip, marker, sellingMarker = false

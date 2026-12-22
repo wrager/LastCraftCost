@@ -3,12 +3,12 @@ local events = {}
 ns.CraftEvents = events
 
 local activeRecipe, lastGUID
-local attached = false
+local attached = {}
 local function recipe(id, count, selected, level)
     id = ns.ItemID(id)
     if not id or type(C_TradeSkillUI) ~= "table" then return end
     count = ns.ItemID(count) or 1
-    local ok, plan = pcall(C_TradeSkillUI.GetRecipeSchematic, id, false, level)
+    local ok, plan = pcall(C_TradeSkillUI.GetRecipeSchematic, id, false, ns.ItemID(level))
     if not ok or not plan then return end
     local output = ns.ItemID(plan.outputItemID)
     if not output then return end
@@ -33,7 +33,7 @@ local function recipe(id, count, selected, level)
         end
     end
     return {
-        id = id, output = output, units = units, remaining = count, started = false,
+        id = id, output = output, units = units, remaining = count,
         slots = plan.reagentSlotSchematics, selected = choices,
     }
 end
@@ -85,21 +85,20 @@ local function unitCost(craft)
 end
 
 function ns.AttachCrafts()
-    if attached or not hooksecurefunc or type(C_TradeSkillUI) ~= "table"
-        or type(C_TradeSkillUI.CraftRecipe) ~= "function" then return end
-    hooksecurefunc(C_TradeSkillUI, "CraftRecipe", function(id, count, selected, level)
-        activeRecipe = recipe(id, count, selected, level)
-    end)
-    attached = true
+    if not hooksecurefunc or type(C_TradeSkillUI) ~= "table" then return end
+    for _, method in ipairs({ "CraftRecipe", "CraftEnchant" }) do
+        if not attached[method] and type(C_TradeSkillUI[method]) == "function" then
+            hooksecurefunc(C_TradeSkillUI, method, function(id, count, selected, level)
+                if method == "CraftEnchant" then level = nil end
+                activeRecipe = recipe(id, count, selected, level)
+            end)
+            attached[method] = true
+        end
+    end
 end
 
 function events.TRADE_SKILL_CRAFT_BEGIN(id)
     if not activeRecipe or activeRecipe.id ~= ns.ItemID(id) then activeRecipe = recipe(id) end
-    if activeRecipe then activeRecipe.started = true end
-end
-
-function events.UI_ERROR_MESSAGE()
-    if activeRecipe and not activeRecipe.started then activeRecipe = nil end
 end
 
 function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
@@ -117,7 +116,6 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
     local _, class = UnitClass("player")
     ns.SaveBatch(activeRecipe.output, cost, time(), ns.Readable(GetUnitName and GetUnitName("player", true)), ns.Readable(class))
     activeRecipe.remaining = activeRecipe.remaining - 1
-    activeRecipe.started = false
     if activeRecipe.remaining <= 0 then activeRecipe = nil end
     return true
 end
