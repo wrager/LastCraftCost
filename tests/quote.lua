@@ -47,7 +47,7 @@ assert(not ns.DisplayItemName("|cnIQ1:|r") and not ns.DisplayItemName("Bronze Ba
 for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge, secret }) do
     assert(ns.GetQuote(bad) == nil)
 end
-for _, value in ipairs({ 0, -1, math.huge, 0 / 0, "21", secret }) do
+for _, value in ipairs({ 0, -1, 21.5, math.huge, 0 / 0, "21", secret }) do
     price = value
     assert(not quote())
 end

@@ -30,6 +30,11 @@ function ns.ValidPrice(value)
     if type(value) == "number" and value > 0 and value < math.huge then return value end
 end
 
+function ns.WholeCopper(value)
+    value = ns.ValidPrice(value)
+    if value and value == math.floor(value) then return value end
+end
+
 function ns.LinkItemID(link)
     link = ns.Readable(link)
     if type(link) == "string" then return ns.ItemID(tonumber(link:match("item:(%d+)"))) end

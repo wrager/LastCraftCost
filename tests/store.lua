@@ -30,11 +30,17 @@ local market = {
     [6] = {},
 }
 local other = { [item] = { complete = true, cost = 10 } }
-LastCraftCostDB = { [key] = market, other = other, metadata = "kept" }
+market["2841"] = { cost = 100 }
+market[7] = { cost = 11.5 }
+market[8] = { cost = 20, crafter = {}, crafterClass = true }
+LastCraftCostDB = { version = 0 / 0, [key] = market, other = other, metadata = "kept" }
 ns.OpenMarket(key)
 assert(LastCraftCostDB.version == 1 and LastCraftCostDB.metadata == "kept")
 assert(ns.batches == market and other[item].complete)
-for i = 1, 6 do assert(market[i] == nil) end
+for i = 1, 7 do assert(market[i] == nil) end
+assert(not market["2841"] and market[8].cost == 20 and not market[8].crafter and not market[8].crafterClass)
+ns.SaveBatch(9, 1.5)
+assert(not ns.GetBatch(9))
 local batch, cost = ns.GetBatch(item)
 assert(batch == valid and cost == 248 and batch.complete == nil and batch.extra == "kept")
 assert(not ns.CraftAge(batch.date) and not ns.CraftDate(batch.date))

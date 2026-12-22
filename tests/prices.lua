@@ -84,6 +84,10 @@ TSM_API = {
     end,
 }
 assert(ns.HasAuctionator() and ns.HasTSM())
+ah[id], ah[link] = 21.5, 21.5
+assert(ns.AuctionPrice(id) == 60 and ns.AuctionPrice(id, link) == 60, "Skip fractional buyouts before fallback")
+assert(ns.ReagentPrice(id) == 60)
+ah[id], ah[link], tsmReads = 100, nil, 0
 assert(ns.ReagentPrice(id) == 100 and tsmReads == 0)
 assert(ns.AuctionPrice(id) == 100 and tsmReads == 0)
 assert(ns.AuctionPrice(id, link) == 60 and tsmReads == 1)
@@ -106,6 +110,9 @@ ah[id] = 100
 assert(ns.GetQuote(id).profit == 20)
 
 LastCraftCostSettings = { priority = "TradeSkillMaster" }
+tsm.DBMinBuyout["i:2841"] = 21.5
+assert(ns.AuctionPrice(id) == 100 and ns.ReagentPrice(id) == 80)
+tsm.DBMinBuyout["i:2841"] = 60
 assert(ns.AuctionPrice(2847, uncolored) == 1200)
 assert(ns.GetQuote(id).profit == -18 and ns.batches[id].cost == 75)
 auctionReads, tsmReads = 0, 0

@@ -36,7 +36,7 @@ function ns.ShowSale(anchor, itemID, buyout, quantity, title)
     local costLabel, costValue, profitLabel, profitValue = unpack(displays[anchor] or makeDisplay(anchor, title))
     local cost = ns.CostAndThreshold(itemID)
     quantity = ns.ItemID(quantity)
-    buyout = ns.ValidPrice(buyout)
+    buyout = ns.WholeCopper(buyout)
     local complete = cost and quantity and buyout
     costLabel:SetShown(cost ~= nil)
     costValue:SetShown(cost ~= nil)

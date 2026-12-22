@@ -21,10 +21,10 @@ function ns.HasPrices()
     return ns.HasAuctionator() or ns.HasTSM()
 end
 
-local function readPrice(fn, ...)
+local function readPrice(validate, fn, ...)
     if type(fn) ~= "function" then return end
     local ok, value = pcall(fn, ...)
-    if ok then return ns.ValidPrice(value) end
+    if ok then return validate(value) end
 end
 
 local function cheaper(auction, vendor)
@@ -36,11 +36,11 @@ local function auctionatorPrice(id, link, reagent)
     local api = auctionatorAPI()
     if not api then return end
     if link and api.GetAuctionPriceByItemLink then
-        return readPrice(api.GetAuctionPriceByItemLink, addonName, link)
+        return readPrice(ns.WholeCopper, api.GetAuctionPriceByItemLink, addonName, link)
     end
-    local auction = readPrice(api.GetAuctionPriceByItemID, addonName, id)
+    local auction = readPrice(ns.WholeCopper, api.GetAuctionPriceByItemID, addonName, id)
     if not reagent then return auction end
-    return cheaper(auction, readPrice(api.GetVendorPriceByItemID, addonName, id))
+    return cheaper(auction, readPrice(ns.ValidPrice, api.GetVendorPriceByItemID, addonName, id))
 end
 
 function ns.TSMItemString(id, link)
@@ -55,9 +55,9 @@ end
 local function tsmPrice(id, link, reagent)
     if not ns.HasTSM() then return end
     local item = ns.TSMItemString(id, link)
-    local auction = readPrice(TSM_API.GetCustomPriceValue, "DBMinBuyout", item)
+    local auction = readPrice(ns.WholeCopper, TSM_API.GetCustomPriceValue, "DBMinBuyout", item)
     if not reagent then return auction end
-    return cheaper(auction, readPrice(TSM_API.GetCustomPriceValue, "vendorBuy", item))
+    return cheaper(auction, readPrice(ns.ValidPrice, TSM_API.GetCustomPriceValue, "vendorBuy", item))
 end
 
 local function price(id, link, reagent)

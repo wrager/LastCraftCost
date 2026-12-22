@@ -24,7 +24,7 @@ end
 
 function ns.QuoteAt(itemID, buyout)
     local cost, threshold = ns.CostAndThreshold(itemID)
-    buyout = ns.ValidPrice(buyout)
+    buyout = ns.WholeCopper(buyout)
     if not cost or not buyout then return end
     local profit, mark = ns.SaleResult(buyout, cost, 1)
     return {

@@ -4,13 +4,17 @@ local SCHEMA_VERSION = 1
 function ns.InitStore()
     if type(LastCraftCostDB) ~= "table" then
         LastCraftCostDB = { version = SCHEMA_VERSION }
-    elseif type(LastCraftCostDB.version) ~= "number" then
+    elseif not ns.ItemID(LastCraftCostDB.version) then
         LastCraftCostDB.version = SCHEMA_VERSION
     end
 end
 
 local function batchCost(batch)
-    if type(batch) == "table" and batch.complete ~= false then return ns.ValidPrice(batch.cost) end
+    if type(batch) == "table" and batch.complete ~= false then return ns.WholeCopper(batch.cost) end
+end
+
+local function name(value)
+    if type(value) == "string" and value ~= "" then return value end
 end
 
 function ns.OpenMarket(market)
@@ -22,8 +26,10 @@ function ns.OpenMarket(market)
     if type(LastCraftCostDB[market]) ~= "table" then LastCraftCostDB[market] = {} end
     local batches = LastCraftCostDB[market]
     for key, batch in pairs(batches) do
-        if batchCost(batch) then
+        if ns.ItemID(key) and batchCost(batch) then
             batch.complete = nil
+            batch.crafter = name(batch.crafter)
+            batch.crafterClass = name(batch.crafterClass)
         else
             batches[key] = nil
         end
@@ -42,7 +48,7 @@ end
 function ns.SaveBatch(itemID, cost, timestamp, crafter, crafterClass)
     itemID = ns.ItemID(itemID)
     if not itemID or type(ns.batches) ~= "table" then return end
-    cost = ns.ValidPrice(cost)
+    cost = ns.WholeCopper(cost)
     if not cost then
         ns.batches[itemID] = nil
         return
@@ -50,7 +56,7 @@ function ns.SaveBatch(itemID, cost, timestamp, crafter, crafterClass)
     ns.batches[itemID] = {
         cost = cost,
         date = type(timestamp) == "number" and timestamp or nil,
-        crafter = type(crafter) == "string" and crafter ~= "" and crafter or nil,
-        crafterClass = type(crafterClass) == "string" and crafterClass ~= "" and crafterClass or nil,
+        crafter = name(crafter),
+        crafterClass = name(crafterClass),
     }
 end
