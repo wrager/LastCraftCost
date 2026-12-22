@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { checkSnapshot, checkText } from "../scripts/language-policy.mjs";
 
 const sample = "\u0442\u0435\u0441\u0442";
-const locale = existsSync("LastCraftCost/Core/Locale.lua") ? "LastCraftCost/Core/Locale.lua" : "LastCraftCost/Locale.lua";
+const locale = "LastCraftCost/Core/Locale.lua";
 const toc = "LastCraftCost/LastCraftCost.toc";
 const read = path => readFileSync(path, "utf8");
 const catalog = read(locale);
@@ -34,6 +34,9 @@ test("only developer Markdown permits a single final credit", () => {
   check("docs/dev/archive/spec.md", signature);
   for (const text of [signature + "\nMore", "Prefix " + signature, signature + "\n" + signature]) {
     assert.throws(() => check(dev, text), /ASCII/);
+  }
+  for (const path of ["README.md", "docs/Concept.md"]) {
+    assert.throws(() => check(path, "Text\n\nGenerated\x20with Test Model\n"), /credit/);
   }
   for (const path of ["README.md", "docs/Concept.md", "AGENTS.md", "CLAUDE.md", "CHECKS.md",
     "docs/Auctionator.md", "docs/tasks.md", "docs/WoW_Forever_Loss_Protection_Spec.md", "docs/dev/script.lua"]) {
@@ -72,9 +75,20 @@ test("tests and scripts cannot contain translations, including exact locale matc
   }
 });
 
-test("both locale paths permit Chinese punctuation inside translations", () => {
-  for (const path of ["LastCraftCost/Locale.lua", "LastCraftCost/Core/Locale.lua"]) {
-    check(path, 'local locales = {\nzhCN = {\nnewHint = "\u6c49\u3001\uff0c",\n},\n}');
+test("only the Core locale path permits the catalog and Chinese punctuation", () => {
+  const text = 'local locales = {\nzhCN = {\nnewHint = "\u6c49\u3001\uff0c",\n},\n}';
+  check(locale, text);
+  for (const content of [text, "return {}"]) {
+    assert.throws(() => check("LastCraftCost/Locale.lua", content), /Core\/Locale\.lua/);
+  }
+});
+
+test("escaped quotes and double hyphens stay inside translations", () => {
+  for (const value of [sample + "--" + sample, '\\"' + sample + '\\"']) {
+    const row = 'label = "' + value + '", -- ';
+    const translation = "local locales = {\nruRU = {\n" + row;
+    check(locale, translation + "comment\n},\n}");
+    assert.throws(() => check(locale, translation + sample + "\n},\n}"), /ASCII/);
   }
 });
 

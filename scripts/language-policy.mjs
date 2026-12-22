@@ -1,4 +1,6 @@
-const localeFiles = new Set(["LastCraftCost/Locale.lua", "LastCraftCost/Core/Locale.lua"]);
+const localeFile = "LastCraftCost/Core/Locale.lua";
+const legacyLocaleFile = "LastCraftCost/Locale.lua";
+const legacyLocaleRevision = "7e299f9b2a1a4ca3e35f0609f431066e839c8d21";
 const manifest = "LastCraftCost/LastCraftCost.toc";
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const nonAscii = /[^\t\r\n\x20-\x7e]/;
@@ -23,14 +25,17 @@ function localized(locale, value) {
   return true;
 }
 
-const localeField = /(?:^|, )[a-z][A-Za-z0-9]* = ("[^"\\]*"|\{ "[^"\\]*"(?:, "[^"\\]*"){11} \}|locales\.esES\.\w+)(?=,|$)/g;
+const quoted = String.raw`"(?:[^"\\]|\\.)*"`;
+const stringOrComment = new RegExp(quoted + "|--.*", "g");
+const localeField = new RegExp(
+  String.raw`(?:^|, )[a-z][A-Za-z0-9]* = (${quoted}|\{ ${quoted}(?:, ${quoted}){11} \}|locales\.esES\.\w+)(?=,|$)`, "g");
 
 function parseLocales(text) {
   for (const match of text.matchAll(/\[(=*)\[[\s\S]*?(?:\]\1\]|$)/g)) checkText(match[0]);
   let locale;
   let inTable = false;
   return text.split("\n").map(line => {
-    const code = line.split("--", 1)[0].trim();
+    const code = line.replace(stringOrComment, token => token.startsWith("--") ? "" : token).trim();
     if (code === "local locales = {") inTable = true;
     if (code === "}") inTable = false;
     if (code === "}," || code === "}") locale = undefined;
@@ -52,6 +57,7 @@ function documentation(path, text) {
     return text.replace(/\u{1f916} Generated\x20with [A-Za-z0-9][A-Za-z0-9 .+()-]*(?:\r?\n)?$/u, (line, offset) =>
       offset === 0 || text[offset - 1] === "\n" ? "" : line);
   }
+  if (/^[ \t]*Generated\x20with\b/m.test(text)) throw new Error("Only developer documentation may include a credit.");
   return text;
 }
 
@@ -62,7 +68,7 @@ export function checkIcon(bytes) {
   }
 }
 
-export function checkSnapshot(files) {
+export function checkSnapshot(files, revision) {
   for (const [path, bytes] of files) {
     try {
       checkText(path);
@@ -77,7 +83,8 @@ export function checkSnapshot(files) {
         continue;
       }
       let text = utf8.decode(bytes);
-      if (localeFiles.has(path)) text = parseLocales(text);
+      if (path === legacyLocaleFile && revision !== legacyLocaleRevision) throw new Error("Use " + localeFile);
+      if (path === localeFile || path === legacyLocaleFile) text = parseLocales(text);
       else if (path === manifest) text = parseManifest(text);
       else if (path.endsWith(".md")) text = documentation(path, text);
       checkText(text);

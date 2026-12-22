@@ -46,7 +46,7 @@ function readObjects(ids, type, visit) {
   }
 }
 
-function checkGitSnapshot(listing) {
+function checkGitSnapshot(listing, revision) {
   const entries = new Map();
   for (const entry of utf8.decode(listing).split("\0")) {
     if (!entry) continue;
@@ -69,7 +69,7 @@ function checkGitSnapshot(listing) {
   readObjects(missing, "blob", (id, bytes) => blobs.set(id, Buffer.from(bytes)));
   const files = new Map();
   for (const [path, id] of entries) files.set(path, blobs.get(id));
-  checkSnapshot(files);
+  checkSnapshot(files, revision);
 }
 
 function checkWorktree() {
@@ -114,7 +114,7 @@ function checkHistory(ref, base) {
       if (separator < 0) throw new Error("Invalid commit header");
       checkText(utf8.decode(bytes.subarray(separator + 2)));
     });
-    withContext(id, () => checkGitSnapshot(git(["ls-tree", "-rz", "--full-tree", id])), " ");
+    withContext(id, () => checkGitSnapshot(git(["ls-tree", "-rz", "--full-tree", id]), id), " ");
   });
 }
 

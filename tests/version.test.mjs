@@ -21,6 +21,7 @@ function repository(t, version = "0.3.0") {
 
   function setVersion(pkg, toc = pkg) {
     write("package.json", JSON.stringify({ version: pkg }));
+    write("package-lock.json", JSON.stringify({ version: pkg, packages: { "": { version: pkg } } }));
     write("LastCraftCost/LastCraftCost.toc", "## Version: " + toc + "\n");
   }
 
@@ -48,16 +49,45 @@ function repository(t, version = "0.3.0") {
   return { git, write, setVersion, snapshot, check };
 }
 
-test("both versions must match and have three numeric components", t => {
+test("package and TOC versions must match and have three canonical numeric components", t => {
   const { check, setVersion } = repository(t);
   setVersion("0.3.1", "0.3.0");
   check(/do not match/);
-  for (const value of ["0.3", "v0.3.0"]) {
+  for (const value of ["0.3", "v0.3.0", "0.03.0"]) {
     setVersion(value);
     check(/Invalid version/);
     setVersion("0.3.0", value);
     check(/Invalid version/);
   }
+});
+
+test("both package-lock versions must match the package", t => {
+  const { check, write } = repository(t);
+  for (const [version, root] of [["0.2.0", "0.3.0"], ["0.3.0", "0.2.0"]]) {
+    write("package-lock.json", JSON.stringify({ version, packages: { "": { version: root } } }));
+    check(/package-lock\.json/);
+  }
+});
+
+test("the version check rejects unknown arguments", t => {
+  const { check } = repository(t);
+  check(/Usage/, "staged");
+  check(/Usage/, "--staged", "other");
+});
+
+test("an older release can be built at its tag without permitting addon changes", t => {
+  const { git, check, snapshot, setVersion, write } = repository(t);
+  git("tag", "-a", "v0.3.0", "-m", "Earlier release");
+  setVersion("0.4.0");
+  snapshot();
+  git("tag", "v0.4.0");
+  git("switch", "--quiet", "--detach", "v0.3.0");
+  check();
+  check(/older than v0\.4\.0/, "--staged");
+  write("LastCraftCost/Main.lua", "return 2\n");
+  check(frozen);
+  snapshot();
+  check(/older than v0\.4\.0/);
 });
 
 test("a release freezes only addon files, including new and committed files", t => {
@@ -91,6 +121,8 @@ test("pre-commit compares only the staged tree and staged versions", t => {
   git("add", "package.json");
   check(/do not match/, "--staged");
   git("add", "LastCraftCost/LastCraftCost.toc");
+  check(/package-lock\.json/, "--staged");
+  git("add", "package-lock.json");
   setVersion("broken");
   check(null, "--staged");
 });
