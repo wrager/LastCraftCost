@@ -120,3 +120,14 @@ test("pre-push checks all new commits and skips history already on the remote br
   push(tip, { base: root }, "commit " + bad);
   push(tip, { base: bad });
 });
+
+test("pre-push keeps the language baseline when the remote commit is missing locally", t => {
+  const { env, commitObject, push } = repository(t);
+  env.GIT_ALTERNATE_OBJECT_DIRECTORIES = execFileSync("git",
+    ["rev-parse", "--path-format=absolute", "--git-path", "objects"], { encoding: "utf8" }).trim();
+  const parent = "7cb4523e5d9fe533798c2c192ee9eb049735b857";
+  const base = "f".repeat(40);
+  push(commitObject({ parent }), { base });
+  const bad = commitObject({ parent, message: russian });
+  push(bad, { base }, "commit " + bad);
+});

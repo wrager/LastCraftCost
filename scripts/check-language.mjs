@@ -103,8 +103,8 @@ function checkHistory(ref, base) {
   if (base && !/^0+$/.test(base)) {
     const previous = git(["cat-file", "--batch-check=%(objectname)"], base + "^{commit}\n").toString().trim();
     if (objectId.test(previous)) revisions.push("^" + previous);
-  } else if (git(["cat-file", "--batch-check=%(objecttype)"], legacyBaseline + "^{commit}\n").toString().trim() === "commit") {
-    if (tip === legacyBaseline) return;
+  }
+  if (git(["cat-file", "--batch-check=%(objecttype)"], legacyBaseline + "^{commit}\n").toString().trim() === "commit") {
     revisions.push("^" + legacyBaseline);
   }
   const ids = git(["rev-list", ...revisions, "--"]).toString().split("\n").filter(Boolean);
