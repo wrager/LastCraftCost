@@ -116,28 +116,42 @@ local function columnPrice(row, cell)
     if ok then return ns.Readable(price) end
 end
 
-local function awaitingCancel(item, row, cells)
-    local auctions = inventory.listings[item.id]
-    if not auctions then return false end
-    -- rowItem already skipped the visible "..." on pending rows.
-    if columnText(row, cells.timeLeft) then return false end
-    -- TSM does not expose a row's auction ID or populate hidden columns.
-    -- Suppress every match if the visible data cannot distinguish identical lots.
+local function groupLot(groups, item, row, cells, pending)
     local quantity = tonumber(columnText(row, cells.stackSize) or "")
     local buyout = columnPrice(row, cells.buyout)
     local bid = columnPrice(row, cells.currentBid)
-    for _, info in ipairs(auctions) do
+    -- TSM exposes only the visible columns, not the auction ID.
+    local key = table.concat({ item.variant or item.id, quantity or "", buyout or "", bid or "" }, ":")
+    local group = groups[key]
+    if not group then
+        group = { item = item, quantity = quantity, buyout = buyout, bid = bid, pending = 0 }
+        groups[key] = group
+    end
+    if pending then
+        group.pending = group.pending + 1
+    else
+        table.insert(group, row)
+    end
+end
+
+local function awaitingCancel(group)
+    local item = group.item
+    local matches = 0
+    for _, info in ipairs(inventory.listings[item.id]) do
         local variant = ns.VariantKey(item.id, info.itemLink)
         local count = ns.Readable(info.quantity)
         -- TSM displays a missing buyout as zero. A restricted value cannot distinguish rows.
         local price = ns.IsReadable(info.buyoutAmount) and (info.buyoutAmount or 0)
         local current = ns.IsReadable(info.bidAmount) and (info.bidAmount or price)
         if (not variant or not item.variant or variant == item.variant)
-            and (not quantity or not count or quantity == count)
-            and (not buyout or not price or buyout == price)
-            and (not bid or not current or bid == current) then return true end
+            and (not group.quantity or not count or group.quantity == count)
+            and (not group.buyout or not price or group.buyout == price)
+            and (not group.bid or not current or group.bid == current) then
+            matches = matches + 1
+        end
     end
-    return false
+    -- Only cancellations from My Auctions replace the time with "...".
+    return matches > group.pending
 end
 
 local function postingString(item, groups)
@@ -272,13 +286,13 @@ local function singleVariant(matches, includeAuctions)
 end
 
 local function rowItem(row, mine, log)
-    local item
+    local item, pending
     for _, region in ipairs({ row:GetRegions() }) do
         -- My Auctions shows its left action icon only on sold rows, even with the bid column hidden.
         if mine and region:GetObjectType() == "Texture" and region.TSMSetTextureAndSize
             and region:IsShown() and region:GetPoint(1) == "LEFT" then return end
         local text = textOf(region)
-        if text == "..." then return end
+        if text == "..." then pending = true end
         if text and text:match("^|T%d+:0|t ") then
             local matches = namedItems(text, mine and inventory.names or inventory.posting)
             local icon = tonumber(text:match("^|T(%d+)"))
@@ -291,7 +305,15 @@ local function rowItem(row, mine, log)
             end
         end
     end
-    return item
+    return item, pending
+end
+
+local function markRow(row, item, current, quotes)
+    if quotes[item] == nil then quotes[item] = ns.GetQuote(item.id, item.link) or false end
+    if not quotes[item] then return end
+    watchRow(row)
+    ns.ShowMarker(row, quotes[item], true)
+    current[row] = true
 end
 
 local function markRows(header, current, quotes, posting)
@@ -305,18 +327,22 @@ local function markRows(header, current, quotes, posting)
         if visible(scroll) and scroll:GetObjectType() == "ScrollFrame" then
             local content = scroll:GetScrollChild()
             if not content then return end
+            local groups = {}
             for _, row in ipairs({ content:GetChildren() }) do
                 if visible(row) and row.highlightSelected then
-                    local item = rowItem(row, mine, log)
-                    if mine and item and awaitingCancel(item, row, cells) then item = nil end
+                    local item, pending = rowItem(row, mine, log)
                     if item and (log or bags and item.inBags or mine and item.atAuction) then
-                        if quotes[item] == nil then quotes[item] = ns.GetQuote(item.id, item.link) or false end
-                        if quotes[item] then
-                            watchRow(row)
-                            ns.ShowMarker(row, quotes[item], true)
-                            current[row] = true
+                        if mine and inventory.listings[item.id] then
+                            groupLot(groups, item, row, cells, pending)
+                        elseif not pending then
+                            markRow(row, item, current, quotes)
                         end
                     end
+                end
+            end
+            for _, group in pairs(groups) do
+                if not awaitingCancel(group) then
+                    for _, row in ipairs(group) do markRow(row, group.item, current, quotes) end
                 end
             end
         end

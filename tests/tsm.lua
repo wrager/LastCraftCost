@@ -221,11 +221,31 @@ firstCount.left, secondCount.left = 260, 260
 local firstPrice = frame(owned, "FontString", "3s 14c")
 local secondPrice = frame(twin, "FontString", "3s 14c")
 firstPrice.left, secondPrice.left = 300, 300
-auctionCells.timeLeft:Hide()
+auctionCells.timeLeft.left, pending.left = 520, 520
+local timeLeft = frame(twin, "FontString", "2h")
+local firstTime = frame(owned, "FontString", "2h")
+timeLeft.left, firstTime.left = 520, 520
 bothLots = true
 ns.RefreshTSM()
 assert(mark(owned) == "+" and mark(twin) == "+")
+open = false
+tick()
 C_AuctionHouse.CancelAuction(secondLot.auctionID)
+open = true
+tick()
+assert(mark(owned) == "+" and not mark(twin),
+    "An external cancellation can leave normal time text on the pending lot")
+firstCount:Hide()
+secondCount:Hide()
+auctionCells.stackSize:Hide()
+tick()
+assert(not mark(owned) and not mark(twin), "Normal time text cannot distinguish identical external offers")
+firstCount:Show()
+secondCount:Show()
+auctionCells.stackSize:Show()
+firstTime:Hide()
+timeLeft:Hide()
+auctionCells.timeLeft:Hide()
 tick()
 assert(mark(owned) == "+" and not mark(twin), "With time hidden clear only the auction being cancelled")
 firstCount.text, secondCount.text = "4", "6"
@@ -236,11 +256,9 @@ firstCount:Hide()
 secondCount:Hide()
 tick()
 assert(not mark(owned) and not mark(twin), "Both rows are ambiguous when counts are hidden")
-auctionCells.timeLeft.left, pending.left = 520, 520
 auctionCells.timeLeft:Show()
 pending:Show()
-local timeLeft = frame(twin, "FontString", "2h")
-timeLeft.left = 520
+timeLeft:Show()
 tick()
 assert(not mark(owned) and mark(twin) == "+", "The visible pending status distinguishes otherwise identical rows")
 auctionCells.timeLeft:Hide()
@@ -440,9 +458,12 @@ assert(mark(bags) == "+" and mark(owned) == "-", "Use each vest's link for TSM r
 secondLot.auctionID, secondLot.itemKey, secondLot.itemLink = 9812244703, firstLot.itemKey, bear
 secondLot.buyoutAmount, secondLot.quantity, firstLot.quantity = 314, 1, 1
 bothLots = true
+twinItem.text = vestRow(bearName)
+twin:Show()
 C_AuctionHouse.CancelAuction(secondLot.auctionID)
 tick()
-assert(mark(owned) == "-", "Cancelling the Bear vest must leave the Eagle vest marked")
+assert(mark(owned) == "-" and not mark(twin), "Identical prices and quantities must not merge vest variants")
+twin:Hide()
 ownedItem.text = vestRow(bearName)
 tick()
 assert(not mark(owned))
