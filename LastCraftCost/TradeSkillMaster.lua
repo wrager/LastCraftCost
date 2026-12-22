@@ -1,6 +1,7 @@
 local addonName, ns = ...
 local panel, window, inventory
 local marked = {}
+local logHistory, posted = {}, {}
 
 -- TSM 4.15 exposes auction visibility, but its UI callbacks only cover crafting.
 -- Each application window registers its native frame in UISpecialFrames.
@@ -34,8 +35,9 @@ local function auctionWindow()
     end
 end
 
-local groupsHooked
+local groupsHooked, postHooked
 local watchedRows = setmetatable({}, { __mode = "k" })
+local watchedLogs = setmetatable({}, { __mode = "k" })
 
 local function watchRow(row)
     if watchedRows[row] then return end
@@ -212,6 +214,8 @@ local function resolveNames()
             end
             if name then
                 indexName(inventory.posting, name, item)
+                inventory.logged = nil
+                item.postingKey = item.postingString
                 item.postingString = nil
             end
         end
@@ -221,7 +225,7 @@ end
 
 local function namedItems(text, index)
     local name = text and text:match("|c%x%x%x%x%x%x%x%x(.-)|r")
-    if name then return index[name] end
+    if name then return index[name], name end
 end
 
 local function sellableQuantity(item)
@@ -251,6 +255,66 @@ local function singleVariant(matches, includeAuctions)
     return result
 end
 
+local function rememberVariant(previous, item)
+    local key = item.variant or tostring(item.id)
+    if previous == nil or previous == key then return key end
+    return false
+end
+
+local function rememberPost(location)
+    if not TSM_API.IsUIVisible("AUCTION") or not location or not location:IsValid() then return end
+    -- A bag update can precede both the first log read and the new owned auction.
+    local link = ns.Readable(C_Item.GetItemLink(location))
+    local id = type(link) == "string" and ns.ItemID(tonumber(link:match("item:(%d+)")))
+    local variant = id and ns.VariantKey(id, link)
+    if not variant then return end
+    local item = { id = id, variant = variant, itemString = ns.TSMItemString(id, link) }
+    local key = postingString(item, {})
+    posted[key] = rememberVariant(posted[key], item)
+end
+
+local function resetEmptyLog(content, _, height)
+    -- TSM can empty and refill the log between ticks. Scrolling only reassigns its rows.
+    if height == 0 and content:IsVisible() and content:GetParent():GetHeight() > 0 then
+        logHistory, posted = {}, {}
+    end
+end
+
+local function rememberLogItems(content)
+    if not watchedLogs[content] then
+        content:HookScript("OnSizeChanged", resetEmptyLog)
+        watchedLogs[content] = true
+    end
+    if content:GetHeight() == 0 then return end
+    if inventory.logged == logHistory then return end
+    inventory.logged = logHistory
+    -- Scrolling can bring earlier entries back after their auctions have sold.
+    for name, matches in pairs(inventory.posting) do
+        if not matches then
+            logHistory[name] = false
+        elseif logHistory[name] ~= false then
+            local history = logHistory[name] or {}
+            for _, item in ipairs(matches) do
+                if item.atAuction or #matches == 1 or sellableQuantity(item) > 0 then
+                    history.variant = rememberVariant(history.variant, item)
+                end
+                if item.atAuction then history.auction = rememberVariant(history.auction, item) end
+            end
+            logHistory[name] = history
+        end
+    end
+end
+
+local function identifiesLogItem(name, item)
+    local history = logHistory[name]
+    if not history then return false end
+    local key = item.variant or tostring(item.id)
+    local request = posted[item.postingKey]
+    if request ~= nil and request ~= key then return false end
+    if history.variant == key then return true end
+    return item.atAuction and not item.inBags and history.auction == key
+end
+
 local function rowItem(row, mine, log)
     local item, pending
     for _, region in ipairs({ row:GetRegions() }) do
@@ -260,7 +324,7 @@ local function rowItem(row, mine, log)
         local text = textOf(region)
         if text == "..." then pending = true end
         if text and text:match("^|T%d+:0|t ") then
-            local matches = namedItems(text, mine and inventory.names or inventory.posting)
+            local matches, name = namedItems(text, mine and inventory.names or inventory.posting)
             local icon = tonumber(text:match("^|T(%d+)"))
             if not matches or select(5, C_Item.GetItemInfoInstant(matches.id)) ~= icon then return end
             if #matches == 1 then
@@ -269,6 +333,7 @@ local function rowItem(row, mine, log)
                 -- The posting log keeps the group name after an item leaves the bags.
                 item = singleVariant(matches, log)
             end
+            if log and item and not identifiesLogItem(name, item) then return end
         end
     end
     return item, pending
@@ -313,6 +378,7 @@ local function markRows(header, current, quotes, posting)
         if visible(scroll) and scroll:GetObjectType() == "ScrollFrame" then
             local content = scroll:GetScrollChild()
             if not content then return end
+            if log then rememberLogItems(content) end
             local groups = {}
             for _, row in ipairs({ content:GetChildren() }) do
                 if visible(row) and row.highlightSelected then
@@ -483,11 +549,16 @@ function ns.WatchTSM()
         TSM_API.RegisterGroupItemCallback(addonName, function() inventory = nil end)
         groupsHooked = true
     end
+    if not postHooked and C_AuctionHouse and type(C_AuctionHouse.PostItem) == "function" then
+        hooksecurefunc(C_AuctionHouse, "PostItem", rememberPost)
+        postHooked = true
+    end
     return update
 end
 
 function ns.CloseTSM()
     if panel then panel:Hide() end
     clearPrevious({})
+    logHistory, posted = {}, {}
     inventory, window = nil, nil
 end

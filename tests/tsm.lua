@@ -37,6 +37,7 @@ local bothLots = false
 local now = 1000
 function GetTime() return now end
 C_AuctionHouse = {
+    PostItem = function(location) assert(location:IsValid()) end,
     IsSellItemValid = function(location, showError)
         assert(showError == false and location:IsValid() and location.slot ~= bound)
         checks = checks + 1
@@ -51,6 +52,7 @@ C_AuctionHouse = {
     end,
 }
 C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, 1333 end }
+function C_Item.GetItemLink(location) return links[location.slot] end
 C_Timer = { NewTicker = function(delay, callback)
     assert(not tick and delay > 0)
     tick = callback
@@ -85,6 +87,7 @@ local function frame(parent, kind, value)
     function node:GetRegions() return unpack(self.labels) end
     function node:GetText() return self.text end
     function node:GetLeft() return self.left end
+    function node:GetHeight() return self.height or 20 end
     function node:GetParent() return parent end
     function node:IsVisible() return not self.hidden and (not parent or parent:IsVisible()) end
     function node:IsShown() return not self.hidden end
@@ -647,6 +650,15 @@ do
     end
     names[variants[eagle]] = eagleName
     local vest = names[8211]
+    local journal = log:GetParent()
+    local function newScan(betweenTicks)
+        journal.height = 0
+        log:Hide()
+        if journal.scripts.OnSizeChanged then journal.scripts.OnSizeChanged(journal, 300, 0) end
+        if not betweenTicks then tick() end
+        log:Show()
+        journal.height = 20
+    end
     manual:Hide()
     queue:Show()
     title.text, buyout.text, quantity.text = "|cffFFFFFF" .. vest .. "|r", "12s 0c", "1"
@@ -657,6 +669,18 @@ do
     assert(not panel.hidden and cost.text == "<1000>" and not profit.hidden and profit.text:match("^%+<140>"),
         "The posting queue can show the base name instead of the sellable vest's name")
     assert(mark(bags) == "+" and mark(log) == "+", "Use the sellable Bear link for posting")
+    newScan()
+    slots[2], links[2] = 8211, eagle
+    local location = ItemLocation:CreateEmpty()
+    location:SetBagAndSlot(0, 2)
+    C_AuctionHouse.PostItem(location, 1, 1, nil, 900)
+    slots[2], links[2] = nil, nil
+    ns.RefreshTSM()
+    assert(mark(bags) == "+" and not mark(log),
+        "The first log read can follow the bag update while the posted Eagle is missing from My Auctions")
+    newScan()
+    tick()
+    assert(mark(log) == "+", "A new scan must discard the previous posting request")
     names[8211] = nil
     ns.RefreshTSM()
     assert(panel.hidden and not mark(bags))
@@ -674,18 +698,40 @@ do
     assert(not panel.hidden and not cost.hidden and not profit.hidden and profit.text:match("^%-<145>"))
     assert(not mark(bags) and not mark(log) and buyout.text == "12s 0c")
     editor:Hide()
-    slots[2], links[2], mine = nil, nil, true
+    local queued = title.text
+    title.text = "-"
+    slots[2], links[2] = nil, nil
+    ns.RefreshTSM()
+    local beforeOwned = mark(log)
+    mine = true
     ns.RefreshTSM()
     assert(mark(bags) == "+" and mark(owned) == "-" and not mark(log),
         "After posting the Eagle, its grouped log row must not inherit the remaining Bear's price")
+    mine = false
+    ns.RefreshTSM()
+    local afterSold = mark(log)
+    assert(not beforeOwned and not afterSold and mark(bags) == "+" and not mark(owned),
+        "A posted Eagle cannot inherit the Bear price before the auction appears or after it sells")
+    logItem.text = "|T1333:0|t " .. bronze
+    tick()
+    open = false
+    tick()
+    open = true
+    logItem.text = vestRow(vest)
+    tick()
+    assert(not mark(log), "Scrolling and switching windows must preserve the posting history")
+    mine = true
     slots[1], links[1] = nil, nil
     ns.RefreshTSM()
     assert(not mark(bags) and mark(owned) == "-" and mark(log) == "-" and panel.hidden,
         "The posting log can still identify a single active variant after the bags empty")
+    newScan(true)
+    title.text = queued
     slots, links, mine = { 8211, 8211 }, { bear, eagle }, false
     bound = 2
     ns.RefreshTSM()
-    assert(mark(bags) == "+" and mark(log) == "+" and profit.text:match("^%+<140>"))
+    assert(mark(bags) == "+" and mark(log) == "+" and profit.text:match("^%+<140>"),
+        "A new scan can clear and refill the log between timer ticks")
     bound, rejected = nil, 2
     ns.RefreshTSM()
     assert(mark(bags) == "+", "A rejected variant cannot supply a market price")
@@ -693,6 +739,7 @@ do
     ns.RefreshTSM()
     assert(not mark(bags))
     local previous = reads
+    newScan()
     exact = true
     changed()
     tick()
