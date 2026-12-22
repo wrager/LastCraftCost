@@ -62,7 +62,7 @@ end
 
 local function price(id, link, reagent)
     if not ns.ItemID(id) then return end
-    if link and (type(link) ~= "string" or tonumber(link:match("item:(%d+)")) ~= id) then return end
+    if link and not ns.MatchingLink(id, link) then return end
     -- Auctionator accepts item strings and colored links but misses uncolored hyperlinks.
     if link then link = link:match("^|H(item:[^|]+)|h") or link end
     local first, second = auctionatorPrice, tsmPrice
@@ -82,7 +82,9 @@ end
 
 local function marketRealm()
     -- Keep the ruleset names and precedence used by saved Auctionator 360 markets.
-    if RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() then
+    if RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled()
+        and type(C_GameRules) == "table" and type(C_GameRules.IsGameRuleActive) == "function"
+        and type(Enum) == "table" and type(Enum.GameRule) == "table" then
         local active, rules = C_GameRules.IsGameRuleActive, Enum.GameRule
         local pvp, rp = active(rules.PvPRuleset), active(rules.RPRuleset)
         if pvp then return rp and "RPPvP" or "PvP" end

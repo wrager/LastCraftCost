@@ -33,7 +33,7 @@ function GetClassColor(class)
     return 0.25, 0.78, 0.92
 end
 function date(format, timestamp)
-    assert(format == "*t" and timestamp == 1800000004)
+    assert(format == "*t" and type(timestamp) == "number")
     return { day = 20, month = 12, hour = 20, min = 10 }
 end
 function GetTime() return now end
@@ -56,6 +56,7 @@ C_Timer = { After = function(_, fn)
     nextFrame = fn
 end }
 C_TradeSkillUI = {
+    CraftRecipe = function() error("Unexpected craft") end,
     GetRecipeSchematic = function(id)
         assert(character == "crafter" and id == recipe)
         return { outputItemID = itemID, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
@@ -221,7 +222,7 @@ craft(recipe, 1, {})
 fire("UNIT_SPELLCAST_INTERRUPTED", "player", "cancelled", recipe)
 assert(saved[itemID] == record)
 make()
-assert(not saved[itemID].complete and not ns.GetQuote(itemID))
+assert(saved[itemID] == nil and not ns.GetQuote(itemID))
 reagentPrice = 5000
 fire("ITEM_SEARCH_RESULTS_UPDATED")
 flush()

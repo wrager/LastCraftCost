@@ -58,6 +58,8 @@ Auctionator = { State = { CurrentRealm = "Alpha Alliance" }, API = { v1 = {
     end,
 } } }
 Auctionator.Utilities = { SuffixesToLabel = { ["of the Bear"] = 7 }, SuffixesExtraChecks = {} }
+local craftErrors = 0
+function ns.CraftEvents.UI_ERROR_MESSAGE() craftErrors = craftErrors + 1 end
 loadEvents(addonName, ns)
 assert(events.ADDON_LOADED and not ns.RefreshBags and not ns.AttachBags)
 assert(not events.TRADE_SKILL_ITEM_CRAFTED_RESULT and not events.CHAT_MSG_LOOT)
@@ -65,6 +67,7 @@ assert(#queue == 0)
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD")
 tick()
+assert(LastCraftCostDB.version == 1)
 assert(not current and reads == 0)
 ns.batches[101] = { complete = true, cost = 15000, date = 1 }
 fire("BAG_UPDATE_DELAYED")
@@ -127,7 +130,7 @@ assert(reset == 1)
 assert(events.AUCTION_CANCELED and events.UI_ERROR_MESSAGE)
 fire("AUCTION_CANCELED", 0)
 fire("UI_ERROR_MESSAGE", 1, "Unrelated error")
-assert(#queue == 0)
+assert(craftErrors == 1 and #queue == 0, "The craft handler must see errors while an auction is open")
 
 local vest = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local loaded, tooltip, marker, sellingMarker = false

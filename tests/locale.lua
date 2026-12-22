@@ -1,9 +1,9 @@
 local addonName, ns = ...
-local loadLocale = assert(loadstring(localeSource, "@Locale.lua"))
+local loadLocale = compileAddon(localeSource, "@Core/Locale.lua")
 local translations = {}
 local required = {
     "lastCraft", "age", "unit", "saleProfit", "quantity", "breakEven", "profit",
-    "pricePriority", "pricePriorityHint",
+    "pricePriority", "pricePriorityHint", "saleCost", "tsmUI", "tsmUIHint", "statusInactive", "statusDegraded",
 }
 local now = 1800000000
 function time() return now end
@@ -25,6 +25,7 @@ for code in localeCodes:gmatch("%S+") do
     for _, key in ipairs(required) do
         assert(type(text[key]) == "string" and text[key]:find("%S"), code .. "." .. key)
     end
+    assert(text.saleCost == text.lastCraft .. (code == "frFR" and " :" or ":"), code)
     assert(text.age:find("%d", 1, true) and text.quantity:find("%d", 1, true), code)
     assert(string.format(text.quantity, 14):find("14"), code)
     for age, days in pairs({ [-1] = 0, [0] = 0, [86399] = 0, [86400] = 1, [259200] = 3 }) do

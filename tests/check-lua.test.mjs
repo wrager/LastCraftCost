@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("../scripts/check-lua.mjs", import.meta.url));
+const core = "LastCraftCost/Core/Quote.lua";
+const ui = "LastCraftCost/UI/Widgets.lua";
+
+function check(t, files, error) {
+  const cwd = mkdtempSync(join(tmpdir(), "lastcraftcost-lua-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const [path, text] of Object.entries(files)) {
+    const file = join(cwd, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+  }
+  const result = spawnSync(process.execPath, [script], { cwd, encoding: "utf8", windowsHide: true });
+  if (result.error) throw result.error;
+  assert.equal(result.status, error ? 1 : 0, result.stderr);
+  if (error) assert.match(result.stderr, error);
+}
+
+test("Lua 5.1 compiles addon and test chunks without executing them", t => {
+  check(t, { [core]: 'error("do not run")', "tests/nested/sample.lua": "return CreateFrame()" });
+  check(t, { [ui]: "local x =" }, /Widgets\.lua:1/);
+  check(t, { "tests/nested/sample.lua": "return 1 // 2" }, /sample\.lua:1/);
+});
+
+test("the 250 line limit includes UI modules and excludes tests", t => {
+  const line = "print(1)\r\n";
+  check(t, { [core]: line.repeat(250), "tests/sample.lua": line.repeat(251) });
+  check(t, { [ui]: line.repeat(250) + "return" }, /Widgets\.lua.*251 lines/);
+});
+
+test("module and namespace names must describe their role", t => {
+  check(t, { [core]: "ns.SaveBatch = function() end" });
+  check(t, { "LastCraftCost/UI/Helpers.lua": "return 1" }, /Helpers\.lua.*name/);
+  check(t, { [core]: "ns --[[note]]\n . Manager = {}" }, /ns\.Manager/);
+});
+
+test("only UI code can refer to UI identifiers outside strings and comments", t => {
+  check(t, {
+    [ui]: "ns.ShowMarker = CreateFrame()",
+    [core]: [
+      'local a = "escaped \\" CreateFrame" -- ns.Helpers',
+      "local b = 'escaped \\' ns.Util'",
+      "local c = [==[GetText ]] Settings ]==]",
+      "--[=[ -- ]]",
+      "GameTooltip ]=]",
+      "return ns.MySettings",
+    ].join("\n"),
+  });
+  check(t, { [core]: "local a = '--' --[[abc]] return ns.ShowSale" }, /Quote\.lua.*ShowSale/);
+  check(t, { [core]: "local x = [=[ignored]=]\nreturn CreateFrame()" }, /Quote\.lua.*CreateFrame/);
+});
+
+test("source files cannot carry documentation signatures even in comments", t => {
+  const signature = "Generated\x20with Test";
+  check(t, { "scripts/demo.mjs": "// " + signature }, /demo\.mjs.*signature/);
+  check(t, { "tests/fixture.lua": "-- " + signature }, /fixture\.lua.*signature/);
+});

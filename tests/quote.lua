@@ -32,6 +32,18 @@ batch.complete = true
 
 local secret = {}
 issecretvalue = function(value) return value == secret end
+local blocked = {}
+canaccesstable = function(value) return value ~= blocked end
+assert(ns.ReadableTable(batch) == batch and not ns.ReadableTable(secret) and not ns.ReadableTable(blocked))
+assert(not ns.ReadableTable(42) and not ns.ReadableTable(nil))
+local link = "|Hitem:2841|h[Bronze Bar]|h"
+assert(ns.LinkItemID(link) == id and ns.MatchingLink(id, link) == link)
+assert(not ns.MatchingLink(2840, link) and not ns.MatchingLink(nil, "bad"))
+assert(not ns.LinkItemID("item:0") and not ns.LinkItemID(secret) and not ns.LinkItemID("bad"))
+assert(ns.DisplayItemName("|cff00ff00Bronze Bar|r") == "Bronze Bar")
+assert(ns.DisplayItemName("|cnIQ2:Bronze Bar |A:Quality:12:12|a|r") == "Bronze Bar")
+assert(ns.DisplayItemName("|cnIQ2:Bronze Bar |T:Quality:12:12|t|r") == "Bronze Bar")
+assert(not ns.DisplayItemName("|cnIQ1:|r") and not ns.DisplayItemName("Bronze Bar") and not ns.DisplayItemName(secret))
 for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge, secret }) do
     assert(ns.GetQuote(bad) == nil)
 end
@@ -47,6 +59,10 @@ local q = quote()
 assert(q.mark == "+" and q.profit == 1 and reads == 1)
 ns.batches[id] = nil
 assert(not quote())
+
+assert(ns.FormatProfit(704, "+", tostring, "total") == "+704 total")
+assert(ns.FormatProfit(-20, "-", tostring) == "-20")
+assert(ns.FormatProfit(0, "=", tostring) == "= 0")
 
 for _, row in ipairs({
     { 314, 1, 50, "+" }, { 314, 14, 704, "+" }, { 314, 28, 1408, "+" },
@@ -69,3 +85,5 @@ assert(not variant("item:8211::::::-1:123:14:1485::1:2:12722"))
 local strength = assert(variant("item:8211::::::::::::1:12722:1:29:4"))
 assert(strength ~= variant("item:8211::::::::::::1:12722:1:29:5"))
 assert(strength == variant("item:8211::::::::::::1:12722:2:28:5239:29:4"))
+assert(variant("item:8211::::::::::::0:1:9:20") ~= variant("item:8211::::::::::::0:1:9:21"))
+assert(variant("item:8211::::::::::::0:1:30:1") ~= variant("item:8211::::::::::::0:1:30:2"))

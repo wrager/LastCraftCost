@@ -23,9 +23,14 @@ faction, region = "Alliance", 3
 
 local rules = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 }
 local active = {}
-Enum = { GameRule = rules }
-C_GameRules = { IsGameRuleActive = function(rule) return active[rule] or false end }
 function RegionalUniqueNamesEnabled() return true end
+assert(ns.MarketKey() == "3:Beta Alliance")
+realms = { "Beta", "Alpha" }
+C_GameRules = {}
+assert(ns.MarketKey() == "3:Alpha Alliance")
+C_GameRules.IsGameRuleActive = function(rule) return active[rule] or false end
+assert(ns.MarketKey() == "3:Alpha Alliance")
+Enum = { GameRule = rules }
 assert(ns.MarketKey() == "3:PvE Alliance")
 active[rules.HardcoreRuleset] = true
 assert(ns.MarketKey() == "3:HC Alliance")

@@ -9,7 +9,8 @@ end
 function UnitFactionGroup() return faction end
 function GetCurrentRegion() return 3 end
 function GetNormalizedRealmName() return "Beta" end
-function GetAutoCompleteRealms() return { "Beta", "Alpha" } end
+local connected = true
+function GetAutoCompleteRealms() return connected and { "Beta", "Alpha" } or {} end
 
 Auctionator = {
     API = { v1 = {} }, Variables = {}, EventBus = {},
@@ -29,11 +30,32 @@ loadInstalled("Auctionator/Source_ModernAH/Variables/Main.lua")
 loadInstalled("Auctionator/Source/Database/Mixin.lua")
 loadInstalled("Auctionator/Source_ModernAH/API/v1/RegisterForDBUpdate.lua")
 
-assert(Auctionator.Variables.GetConnectedRealmRoot() == "Alpha Alliance")
-assert(ns.MarketKey() == "3:" .. Auctionator.Variables.GetConnectedRealmRoot())
+local function checkMarket(realm)
+    local root = Auctionator.Variables.GetConnectedRealmRoot()
+    assert(root == realm .. " " .. faction)
+    assert(ns.MarketKey() == "3:" .. root)
+end
+checkMarket("Alpha")
 faction = "Horde"
-assert(Auctionator.Variables.GetConnectedRealmRoot() == "Alpha Horde")
-assert(ns.MarketKey() == "3:" .. Auctionator.Variables.GetConnectedRealmRoot())
+checkMarket("Alpha")
+connected = false
+checkMarket("Beta")
+connected = true
+local rules = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 }
+local active = {}
+Enum = { GameRule = rules }
+C_GameRules = { IsGameRuleActive = function(rule) return active[rule] or false end }
+function RegionalUniqueNamesEnabled() return true end
+checkMarket("PvE")
+active[rules.HardcoreRuleset] = true
+checkMarket("HC")
+active[rules.RPRuleset] = true
+checkMarket("RP")
+active[rules.PvPRuleset] = true
+checkMarket("RPPvP")
+active[rules.RPRuleset] = false
+checkMarket("PvP")
+RegionalUniqueNamesEnabled = nil
 
 AUCTIONATOR_VENDOR_PRICE_CACHE = { [tostring(reagent)] = 12000, [tostring(item)] = 100 }
 Auctionator.Database = Auctionator.DatabaseMixin

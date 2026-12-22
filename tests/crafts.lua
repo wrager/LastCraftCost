@@ -14,11 +14,11 @@ Auctionator = { API = { v1 = {
     GetVendorPriceByItemID = function(_, id) return npc[id] end,
 } } }
 C_TradeSkillUI = {
-    GetRemainingRecasts = function() return 0 end,
     GetRecipeInfo = function(id) return id == recipe end,
     GetRecipeSchematic = function(id, recraft)
         assert(not recraft)
         if id == recipe then return plan end
+        if id == 999 then return {} end
         if id == otherRecipe then
             return { outputItemID = otherItem, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = slots }
         end
@@ -42,10 +42,15 @@ function time() return now end
 GetTime = time
 function hooksecurefunc(owner, method, fn)
     assert(owner == C_TradeSkillUI and method == "CraftRecipe")
+    assert(not begin, "Only one CraftRecipe hook is needed")
     begin = fn
 end
 ns.batches = {}
 function ns.ScheduleRefresh() refreshes = refreshes + 1 end
+ns.AttachCrafts()
+assert(not begin, "CraftRecipe is unavailable")
+function C_TradeSkillUI.CraftRecipe() error("Unexpected craft") end
+ns.AttachCrafts()
 ns.AttachCrafts()
 local e = ns.CraftEvents
 
@@ -54,7 +59,7 @@ local function success(guid)
     e.UNIT_SPELLCAST_SUCCEEDED("player", guid, recipe)
 end
 local function batch() return ns.batches[item] end
-local function cost() return batch().cost end
+local function cost() return batch() and batch().cost end
 local function craft(guid, choices)
     begin(recipe, 1, choices)
     success(guid)
@@ -66,12 +71,11 @@ e.UNIT_SPELLCAST_SUCCEEDED("party1", "foreign", recipe)
 e.UNIT_SPELLCAST_SUCCEEDED("player", "unrelated", 1)
 assert(not batch())
 success("first")
-assert(batch().complete and cost() == 29, "A successful craft immediately records the unit cost from the recipe")
-assert(not e.TRADE_SKILL_ITEM_CRAFTED_RESULT and not e.CHAT_MSG_LOOT)
+assert(cost() == 29, "A successful craft immediately records the unit cost from the recipe")
 assert(batch().date == now and batch().crafter == "First Smith" and refreshes == 1)
 assert(batch().crafterClass == "WARRIOR")
 for key in pairs(batch()) do
-    assert(key == "complete" or key == "cost" or key == "date" or key == "crafter" or key == "crafterClass")
+    assert(key == "cost" or key == "date" or key == "crafter" or key == "crafterClass")
 end
 
 crafter, surname, class = "Second", nil, "MAGE"
@@ -98,9 +102,44 @@ e.UNIT_SPELLCAST_INTERRUPTED("player", "next", recipe)
 assert(cost() == 29, "Cancelling the remaining crafts preserves the last successful craft")
 
 local choices = { { dataSlotIndex = 3, reagent = { itemID = 3 }, quantity = 1 } }
+ah[3] = 11
+begin(recipe, 1, choices)
+e.UI_ERROR_MESSAGE()
+e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+success("after-refusal")
+assert(cost() == 29, "A refused craft must discard its selection")
+
+begin(recipe, 2, choices)
+e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+e.UI_ERROR_MESSAGE()
+success("already-started")
+assert(cost() == 40, "An unrelated error cannot change a craft in progress")
+e.UI_ERROR_MESSAGE()
+success("next-refused")
+assert(cost() == 29, "The next craft in the series has not started yet")
+
+begin(recipe, 1, choices)
+begin(999, 1)
+success("after-enchant")
+assert(cost() == 29, "A recipe without an output item clears the previous selection")
+
+local secret, blocked = {}, { choices[1] }
+function issecretvalue(value) return value == secret end
+function canaccesstable(value) return value ~= blocked end
+begin(nil, "bad", "bad")
+begin(secret, secret, secret)
+begin(recipe, "bad", "bad")
+success("invalid-arguments")
+assert(cost() == 29)
+begin(recipe, secret, blocked)
+success("blocked-arguments")
+assert(cost() == 29)
+craft("flat", { "bad", secret, { quantity = secret, dataSlotIndex = 3, itemID = 3 },
+    { dataSlotIndex = 3, itemID = 3, quantity = 1 } })
+assert(cost() == 40, "Keep the flat selection after skipping invalid choices")
+
 begin(recipe, 3, choices)
 choices[1] = nil
-ah[3] = 11
 success("released")
 assert(cost() == 40, "Clearing the selection after CraftRecipe must preserve the optional reagent, got " .. tostring(cost()))
 ah[3] = 12
@@ -128,11 +167,11 @@ assert(ns.batches[otherItem].cost == 29 and cost() == 31, "A different recipe st
 ah[2], npc[2] = nil, nil
 begin(recipe, 2)
 success("missing")
-assert(not batch().complete and not cost(), "A missing price must clear the previous cost")
+assert(batch() == nil, "A missing price must clear the previous cost")
 ah[2] = 20
 assert(not cost())
 success("priced")
-assert(batch().complete and cost() == 40, "Each successful craft in a series uses the prices at the time of success")
+assert(cost() == 40, "Each successful craft in a series uses the prices at the time of success")
 
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
 ah[2] = 9
@@ -143,10 +182,10 @@ success("without-begin")
 assert(cost() == 20, "Divide 29c by 1.5 and round only the result")
 plan.quantityMax = nil
 craft("unknown-output")
-assert(not batch().complete and not cost())
+assert(batch() == nil)
 plan.quantityMin, plan.quantityMax = 2, 1
 craft("invalid-output")
-assert(not batch().complete and not cost())
+assert(batch() == nil)
 
 npc[1], ah[2], ah[3] = 3.5, 2, 11
 plan.quantityMin, plan.quantityMax = 2, 2
@@ -155,7 +194,7 @@ assert(cost() == 10)
 plan.quantityMin, plan.quantityMax = 1, 1
 slots[1].reagents[2] = { itemID = 3 }
 craft("ambiguous")
-assert(not batch().complete)
+assert(batch() == nil)
 begin(recipe, 3, { { dataSlotIndex = 1, reagent = { itemID = 3 }, quantity = 2 } })
 success("chosen")
 assert(cost() == 24)
@@ -165,7 +204,7 @@ success("chosen-again")
 assert(cost() == 22, "Repeated crafts use the selected reagent")
 e.UPDATE_TRADESKILL_CAST_STOPPED(false)
 success("after-stop")
-assert(not batch().complete, "Stopping a series clears the reagent selection for the next one")
+assert(batch() == nil, "Stopping a series clears the reagent selection for the next one")
 
 slots[1].reagents[2] = nil
 slots[1].quantityRequired = 100
@@ -186,3 +225,10 @@ assert(cost() == 600, "Two parts made from 12s of materials cost 6s each")
 plan.quantityMin, plan.quantityMax = 1, 3
 craft("one-to-three")
 assert(cost() == 600, "Use the midpoint for a yield of 1 to 3 parts")
+
+saved = batch()
+C_TradeSkillUI.GetRecipeInfo = nil
+success("missing-info")
+C_TradeSkillUI = nil
+success("missing-api")
+assert(batch() == saved)

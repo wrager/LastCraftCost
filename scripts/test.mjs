@@ -1,22 +1,25 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import assert from "node:assert/strict";
 import { Lua } from "wasmoon-lua5.1";
 
 const addon = "LastCraftCost";
 const read = file => readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 const toc = read(join(addon, addon + ".toc"));
-const modules = toc.split(/\r?\n/).filter(file => file.endsWith(".lua"));
+const manifest = toc.split(/\r?\n/).filter(file => file.endsWith(".lua"));
+const modules = manifest.map(path => path.replaceAll("\\", "/"));
 assert.match(toc, /^## Interface: 16001$/m);
 assert.match(toc, /^## Title: LastCraftCost$/m);
 assert.doesNotMatch(toc, /^## (?:RequiredDeps|Dependencies):/m);
 assert.match(toc, /^## OptionalDeps: Auctionator, TradeSkillMaster$/m);
 assert.match(toc, /^## SavedVariables: LastCraftCostDB, LastCraftCostSettings$/m);
-assert.deepEqual(modules, [
-  "Locale.lua", "Quote.lua", "Prices.lua", "Settings.lua", "Crafts.lua", "Tooltips.lua",
-  "Selling.lua", "Blizzard.lua", "TradeSkillMaster.lua", "Events.lua",
+assert.deepEqual(manifest, [
+  "Core\\Guard.lua", "Core\\Locale.lua", "Core\\Store.lua", "Core\\Quote.lua", "Core\\Prices.lua", "Core\\Crafts.lua",
+  "UI\\Widgets.lua", "UI\\Tooltips.lua", "UI\\Settings.lua", "UI\\Blizzard.lua", "UI\\Auctionator.lua",
+  "UI\\TradeSkillMaster.lua", "UI\\Events.lua",
 ]);
-assert.deepEqual([...modules].sort(), readdirSync(addon).filter(file => file.endsWith(".lua")).sort());
+const files = readdirSync(addon, { recursive: true }).filter(path => path.endsWith(".lua"));
+assert.deepEqual([...modules].sort(), files.map(path => path.replaceAll(sep, "/")).sort());
 
 const locales = ["enUS", "ruRU", "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "zhCN", "zhTW"];
 for (const code of locales) {
@@ -61,17 +64,44 @@ const localSources = new Map([
 async function run(suite, locale) {
   const lua = await Lua.create();
   try {
-    const chunk = async (name, code) => {
+    const chunk = async (name, code, module = false) => {
       lua.ctx.sourceText = code;
       lua.ctx.chunkName = "@" + name;
-      await lua.doString("assert(loadstring(sourceText, chunkName))(addonName, addon)");
+      await lua.doString(module
+        ? "compileAddon(sourceText, chunkName)(addonName, addon)"
+        : "assert(loadstring(sourceText, chunkName))(addonName, addon)");
     };
+    const isolated = suite === "core-isolation";
     lua.ctx.addonName = addon;
+    lua.ctx.isolated = isolated;
     lua.ctx.clientLocale = locale;
     await lua.doString(`
       assert(_VERSION == "Lua 5.1")
       addon = {}
       function GetLocale() return clientLocale end
+      local function writeGlobal(_, key, value)
+        if key ~= "LastCraftCostDB" and (isolated or key ~= "LastCraftCostSettings") then
+          error("Global leak: " .. tostring(key), 2)
+        end
+        rawset(_G, key, value)
+      end
+      local env = {}
+      env._G = env
+      setmetatable(env, { __index = _G, __newindex = writeGlobal })
+      function compileAddon(source, name)
+        return setfenv(assert(loadstring(source, name)), env)
+      end
+      function checkAddonGlobals()
+        for key in pairs(env) do
+          if key ~= "_G" then error("Global leak: " .. tostring(key)) end
+        end
+      end
+      if isolated then
+        function time() return 1800000000 end
+        function date() return { month = 12, day = 20, hour = 8, min = 5 } end
+        sourceText, chunkName = "", ""
+        setmetatable(_G, { __newindex = writeGlobal })
+      end
     `);
     if (localSources.has(suite)) {
       assert(process.env.WOW_ADDONS_DIR, "Set WOW_ADDONS_DIR to the local AddOns directory");
@@ -94,18 +124,30 @@ async function run(suite, locale) {
     }
     if (suite === "locale") {
       lua.ctx.localeCodes = [...locales, "enGB", "ptPT", "unknown"].join(" ");
-      lua.ctx.localeSource = read(join(addon, "Locale.lua"));
+      await chunk(modules[0], read(join(addon, modules[0])), true);
+      lua.ctx.localeSource = read(join(addon, "Core/Locale.lua"));
     } else if (suite === "workflow" || suite === "auction-status") {
       const chunks = modules.map(file => "(function(...)\n" + read(join(addon, file)) + "\nend)(...);");
       lua.ctx.addonSource = chunks.join("\n");
-      await lua.doString('loadAddon = assert(loadstring(addonSource, "@LastCraftCost"))');
+      await lua.doString('loadAddon = compileAddon(addonSource, "@LastCraftCost")');
     } else {
-      for (const file of modules.slice(0, -1)) {
-        await chunk(file, read(join(addon, file)));
+      for (const file of modules.slice(0, isolated ? 6 : -1)) {
+        await chunk(file, read(join(addon, file)), true);
       }
-      if (suite === "events") {
-        lua.ctx.eventSource = read(join(addon, "Events.lua"));
-        await lua.doString('loadEvents = assert(loadstring(eventSource, "@Events.lua"))');
+      if (["tsm", "tsm-installed"].includes(suite)) {
+        await lua.doString(`
+          function CreateFrame(kind)
+            assert(kind == "Frame")
+            return {
+              SetScript = function(_, name, fn) assert(name == "OnEvent" and type(fn) == "function") end,
+              RegisterEvent = function(_, name) assert(type(name) == "string") end,
+            }
+          end
+        `);
+        await chunk(modules.at(-1), read(join(addon, modules.at(-1))), true);
+      } else if (suite === "events") {
+        lua.ctx.eventSource = read(join(addon, "UI/Events.lua"));
+        await lua.doString('loadEvents = compileAddon(eventSource, "@UI/Events.lua")');
       }
     }
     if (["selling", "cancelling", "tsm", "auction-status"].includes(suite)) {
@@ -120,6 +162,7 @@ async function run(suite, locale) {
         await chunk(file, read(file));
       }
     }
+    await lua.doString("checkAddonGlobals()");
     console.log("PASS", suite, suite === "locale" ? "all locales" : locale);
   } finally {
     lua.global.close();
