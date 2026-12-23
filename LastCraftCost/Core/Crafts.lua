@@ -81,7 +81,7 @@ local function unitCost(craft)
     local cost = total / craft.units
     -- Vendor prices are per bundle. In Lua, 0.07 * 100 is slightly greater than 7.
     local whole = math.floor(cost)
-    if cost - whole <= cost * 1e-14 then return whole end
+    if cost - whole <= math.min(cost * 1e-14, 1e-9) then return whole end
     return math.ceil(cost)
 end
 

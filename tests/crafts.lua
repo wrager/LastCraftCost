@@ -306,6 +306,9 @@ assert(not cost(), "An unsafe reagent total cannot be used to calculate a unit c
 ah[1] = 1200
 craft("safe-total")
 assert(cost() == 1200)
+slots[1].quantityRequired, ah[1] = 1001, 99999999999
+craft("half-copper")
+assert(cost() == 50049999999500, "Round a large unit cost ending in half a copper up")
 
 saved = batch()
 C_TradeSkillUI.GetRecipeInfo = nil
