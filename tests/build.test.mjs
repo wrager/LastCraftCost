@@ -78,6 +78,26 @@ test("a file outside the manifest prevents packaging", t => {
   build(/Unexpected addon contents/);
 });
 
+for (const source of [toc, addon + "/Core/Guard.lua", "LICENSE"]) {
+  test("the archive rejects CRLF in " + source, t => {
+    const { root, build } = project(t);
+    const file = join(root, source);
+    writeFileSync(file, readFileSync(file, "utf8").replace("\n", "\r\n"));
+    build(/CRLF/);
+  });
+}
+
+test("CRLF in the binary icon or a file outside the archive is allowed", t => {
+  const { root, build } = project(t);
+  const icon = join(root, addon, "Icon.tga");
+  const bytes = readFileSync(icon);
+  bytes.write("\r\n", 18);
+  writeFileSync(icon, bytes);
+  const pkg = join(root, "package.json");
+  writeFileSync(pkg, readFileSync(pkg, "utf8").replace("\n", "\r\n"));
+  build();
+});
+
 test("duplicate modules and conflicting metadata prevent packaging", t => {
   const { root, build } = project(t);
   const file = join(root, toc);
