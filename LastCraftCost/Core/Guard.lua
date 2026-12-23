@@ -27,7 +27,7 @@ end
 
 function ns.ValidPrice(value)
     value = ns.Readable(value)
-    if type(value) == "number" and value > 0 and value < math.huge then return value end
+    if type(value) == "number" and value > 0 and value < 2^53 then return value end
 end
 
 function ns.WholeCopper(value)

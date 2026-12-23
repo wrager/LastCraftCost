@@ -294,6 +294,9 @@ assert(bars:visible() == 6 and bars:value(profit) == "+<50>" .. unit)
 expectTotal(5, "+<704>", 14)
 expectTotal(6, "+<1408>", 28)
 assert(update() == 6 and bars:NumLines() == 6)
+ns.SaveBatch(2841, 2^53 - 1, now)
+assert(update() == 3 and bars:value(profit) and not bars:value(threshold), "Omit imprecise break-even and stack totals")
+ns.SaveBatch(2841, 248, now)
 
 contents[5] = {}
 assert(update() == 5)

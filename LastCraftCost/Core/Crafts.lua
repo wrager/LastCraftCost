@@ -71,7 +71,7 @@ local function materials(craft)
             end
         end
     end
-    if sum > 0 then return sum end
+    return ns.ValidPrice(sum)
 end
 
 local function unitCost(craft)

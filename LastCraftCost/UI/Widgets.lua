@@ -37,15 +37,16 @@ function ns.ShowSale(anchor, itemID, buyout, quantity, title)
     local cost = ns.CostAndThreshold(itemID)
     quantity = ns.ItemID(quantity)
     buyout = ns.WholeCopper(buyout)
-    local complete = cost and quantity and buyout
+    local amount, mark
+    if cost and quantity and buyout then amount, mark = ns.SaleResult(buyout, cost, quantity) end
+    local complete = amount ~= nil
     costLabel:SetShown(cost ~= nil)
     costValue:SetShown(cost ~= nil)
-    profitLabel:SetShown(complete ~= nil)
-    profitValue:SetShown(complete ~= nil)
+    profitLabel:SetShown(complete)
+    profitValue:SetShown(complete)
     if not cost then return end
     costValue:SetText(money(cost))
     if complete then
-        local amount, mark = ns.SaleResult(buyout, cost, quantity)
         local count = quantity == 1 and ns.Text.single or string.format(ns.Text.quantity, quantity)
         profitValue:SetText(ns.FormatProfit(amount, mark, money, count))
         profitValue:SetTextColor(ns.MarkColor(mark))

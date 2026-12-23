@@ -14,13 +14,14 @@ end
 
 function ns.CostAndThreshold(itemID)
     local _, cost = ns.GetBatch(itemID)
-    if cost then return cost, cost + math.ceil(cost / (AH_FEE_DIVISOR - 1)) end
+    if cost then return cost, ns.ValidPrice(cost + math.ceil(cost / (AH_FEE_DIVISOR - 1))) end
 end
 
 function ns.SaleResult(price, cost, quantity)
-    local gross = price * quantity
+    local gross, materials = price * quantity, cost * quantity
+    if not ns.ValidPrice(gross) or not ns.ValidPrice(materials) then return end
     local fee = math.ceil(gross / AH_FEE_DIVISOR)
-    local profit = gross - fee - cost * quantity
+    local profit = gross - fee - materials
     return profit, profit > 0 and "+" or profit < 0 and "-" or "="
 end
 

@@ -50,7 +50,10 @@ assert(not ns.DisplayItemName("|cnIQ1:|r") and not ns.DisplayItemName("Bronze Ba
 for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge, secret }) do
     assert(ns.GetQuote(bad) == nil)
 end
-for _, value in ipairs({ 0, -1, 21.5, math.huge, 0 / 0, "21", secret }) do
+local maximum = 2^53 - 1
+assert(ns.WholeCopper(maximum) == maximum and ns.ValidPrice(0.07) == 0.07)
+assert(not ns.WholeCopper(1e308) and not ns.ValidPrice(maximum + 1), "Prices must fit in exact copper")
+for _, value in ipairs({ 0, -1, 21.5, math.huge, 0 / 0, "21", secret, 2^53 }) do
     price = value
     assert(not quote())
 end
@@ -69,6 +72,10 @@ assert(ns.FormatProfit(0, "=", tostring) == "= 0")
 
 local largeProfit, largeMark = ns.SaleResult(99999999940, 94999999943, 4999)
 assert(largeProfit == 0 and largeMark == "=", "Large sale at break-even returned " .. largeProfit)
+assert(not ns.SaleResult(maximum, 1, 2) and not ns.SaleResult(1, maximum, 2))
+ns.SaveBatch(id, maximum)
+local largeCost, largeThreshold = ns.CostAndThreshold(id)
+assert(largeCost == maximum and not largeThreshold, "Keep the cost when the threshold exceeds exact copper")
 
 for _, row in ipairs({
     { 314, 1, 50, "+" }, { 314, 14, 704, "+" }, { 314, 28, 1408, "+" },

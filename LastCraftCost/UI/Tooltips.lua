@@ -108,15 +108,17 @@ local function money(amount)
     return GetMoneyString(amount, true)
 end
 
-local function writeProfit(tip, rows, index, quote, quantity)
+local function writeProfit(tip, rows, count, quote, quantity)
     local label, suffix = ns.Text.profit, ns.Text.unit
     local profit, mark = quote.profit, quote.mark
     if quantity then
         label, suffix = " ", string.format(ns.Text.quantity, quantity)
         profit, mark = ns.SaleResult(quote.price, quote.cost, quantity)
+        if not profit then return count end
     end
     local value = ns.FormatProfit(profit, mark, money, suffix)
-    writeRow(tip, rows, index, label, value, ns.MarkColor(mark))
+    writeRow(tip, rows, count + 1, label, value, ns.MarkColor(mark))
+    return count + 1
 end
 
 local function showCraft(tip, rows)
@@ -138,27 +140,26 @@ local function showCraft(tip, rows)
         writeRow(tip, rows, count, ns.CraftDate(craft.date), craft.crafter or "", r, g, b)
         rows[count].left:SetTextColor(0.65, 0.65, 0.65)
     end
-    count = count + 1
     local _, threshold = ns.CostAndThreshold(rows.itemID)
-    writeRow(tip, rows, count, ns.Text.breakEven, money(threshold) .. " " .. ns.Text.unit)
+    if threshold then
+        count = count + 1
+        writeRow(tip, rows, count, ns.Text.breakEven, money(threshold) .. " " .. ns.Text.unit)
+    end
     local stack, stackLink = hoveredStack(tip, rows.itemID)
     local link = rows.itemLink or stackLink
     local quote = ns.GetQuote(rows.itemID, link)
     if not quote then return count end
-    count = count + 1
-    writeProfit(tip, rows, count, quote)
+    count = writeProfit(tip, rows, count, quote)
     if stack and stack > 1 and stackLink and stackLink ~= link then
         local variant = ns.VariantKey(rows.itemID, stackLink)
         if not variant or variant ~= ns.VariantKey(rows.itemID, link) then stack = nil end
     end
     if stack and stack > 1 then
-        count = count + 1
-        writeProfit(tip, rows, count, quote, stack)
+        count = writeProfit(tip, rows, count, quote, stack)
     end
     local total = bagTotal(rows.itemID, link)
     if total and total > 1 and total ~= stack then
-        count = count + 1
-        writeProfit(tip, rows, count, quote, total)
+        count = writeProfit(tip, rows, count, quote, total)
     end
     return count
 end

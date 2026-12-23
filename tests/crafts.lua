@@ -300,6 +300,13 @@ plan.quantityMin, plan.quantityMax = 1, 3
 craft("one-to-three")
 assert(cost() == 600, "Use the midpoint for a yield of 1 to 3 parts")
 
+slots[1].quantityRequired, ah[1] = 2, 2^53 - 1
+craft("inexact-total")
+assert(not cost(), "An unsafe reagent total cannot be used to calculate a unit cost")
+ah[1] = 1200
+craft("safe-total")
+assert(cost() == 1200)
+
 saved = batch()
 C_TradeSkillUI.GetRecipeInfo = nil
 success("missing-info")
