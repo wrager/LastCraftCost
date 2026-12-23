@@ -127,6 +127,7 @@ Auctionator, TSM_API = nil, nil
 assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive .. "\n" .. ns.Text.statusDegraded)
 Auctionator, TSM_API = auctionator, tsm
 checkbox:SetValue(false)
+assert(hint() == ns.Text.pricePriorityHint, "Disabling the only failed integration clears its warning")
 checkbox:SetValue(true)
 assert(visible and running and hint() == ns.Text.pricePriorityHint)
 fire("AUCTION_HOUSE_CLOSED")

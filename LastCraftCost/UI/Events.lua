@@ -13,20 +13,13 @@ function ns.SafeCallAdapter(adapter, method, ...)
     if trippedAdapters[adapter.name] or type(adapter[method]) ~= "function" then return end
     local ok, result = pcall(adapter[method], ...)
     if ok then return result end
-    trippedAdapters[adapter.name] = tostring(result)
-    ns.adapterDegraded = true
+    trippedAdapters[adapter.name] = true
     if adapter.close then pcall(adapter.close) end
     if adapter == tsm then stopTicker() end
 end
 
 function ns.IsAdapterDegraded()
-    return ns.adapterDegraded == true
-end
-
-function ns.ResetAdapterBreaker(name)
-    if not trippedAdapters[name] then return end
-    trippedAdapters[name] = nil
-    ns.adapterDegraded = next(trippedAdapters) ~= nil
+    return next(trippedAdapters) ~= nil
 end
 
 local function tick()
@@ -40,7 +33,7 @@ local function startTSM()
 end
 
 function ns.OnTSMUISettingChanged()
-    ns.ResetAdapterBreaker(tsm.name)
+    trippedAdapters[tsm.name] = nil
     if LastCraftCostSettings.tsmUI then
         startTSM()
     else
