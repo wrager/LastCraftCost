@@ -168,7 +168,11 @@ local currency = C_CurrencyInfo
 C_CurrencyInfo = nil
 form.Price:input("CopperBox", 100001)
 assert(profit.text == "= <fallback:0>" .. one)
+ns.SaveBatch(2847, 10000000)
+form:Update()
+assert(cost.text == "<fallback:10000000>")
 C_CurrencyInfo = currency
+ns.SaveBatch(2847, 95000)
 ns.SaveBatch(118, nil)
 ns.RefreshSelling()
 assert(second.labels[1].hidden and second.textures[1].hidden)

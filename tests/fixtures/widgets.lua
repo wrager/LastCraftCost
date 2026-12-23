@@ -1,5 +1,5 @@
-function GetMoneyString(value, withIcons)
-    assert(withIcons and value >= 0)
+function GetMoneyString(value, separateThousands)
+    assert(separateThousands == true and value >= 0)
     return "<fallback:" .. value .. ">"
 end
 

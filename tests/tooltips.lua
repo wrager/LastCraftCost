@@ -1,5 +1,5 @@
-function GetMoneyString(amount, withIcons)
-    assert(withIcons and amount >= 0)
+function GetMoneyString(amount, separateThousands)
+    assert(separateThousands == true and amount >= 0)
     return "<" .. amount .. ">"
 end
 local addonName, ns = ...
@@ -220,6 +220,9 @@ assert(bag:visible() == 6 and not bag:value(made))
 local reused = bag:GetLeftLine(5)
 assert(reused.text == threshold and reused.color[1] == 1 and reused.color[2] == 1 and reused.color[3] == 1)
 assert(bag:value(last) == "<1>" .. unit)
+ns.SaveBatch(101, 10000000)
+ns.RefreshTooltips()
+assert(bag:value(last) == "<10000000>" .. unit)
 
 comparison.shown = false
 ns.SaveBatch(102, nil)
