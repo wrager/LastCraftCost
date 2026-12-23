@@ -71,6 +71,56 @@ test("only UI code can refer to UI identifiers outside strings and comments", t 
   check(t, { [ui]: "ns.untrackedState = true" }, /Widgets\.lua.*untrackedState.*uiNames/);
 });
 
+test("Lua UI boundaries cover client and auction addon identifiers", t => {
+  for (const name of [
+    "SettingsPanel", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "IsShiftKeyDown",
+    "GetMoneyString", "GetCoinTextureString", "C_CurrencyInfo", "GetClassColor", "C_AuctionHouse",
+    "ItemLocation", "ScrollBoxListMixin", "AuctionatorSellingTabMixin", "AuctionatorCancellingFrameMixin",
+    "BROWSE", "BUYOUT", "MAXIMUM_BID_PRICE", "AUCTION_HOUSE_BUYOUT_LABEL", "AUCTION_HOUSE_QUANTITY_LABEL",
+    "AUCTION_STACK_SIZE",
+  ]) {
+    check(t, { [core]: "return " + name }, new RegExp("Core cannot use " + name));
+  }
+});
+
+for (const [syntax, source] of [
+  ["first target", "ns.Overlay, ns.ShowMarker = 1, 2"],
+  ["middle target", "a, ns.Overlay, frame[slot(i, j)] = 1, 2, 3"],
+  ["method", "function ns:Overlay() end"],
+  ["quoted key", 'ns["Overlay"] = 1'],
+  ["renamed namespace", "local _, addon = ...; function addon.Overlay() end"],
+  ["renamed target", "local name, ui = ...; ui['Overlay'], value = true, false"],
+]) {
+  test("Lua UI boundaries catch an unregistered export via " + syntax, t => {
+    check(t, { [ui]: source }, /Widgets\.lua.*Overlay.*uiNames/);
+  });
+}
+
+test("Lua UI boundaries accept reads, registered exports and unrelated fields", t => {
+  check(t, {
+    [core]: 'return "SettingsPanel" -- ItemRefTooltip',
+    [ui]: [
+      "local panel = SettingsPanel",
+      "local _, addon = ...",
+      "function addon:ShowMarker() end",
+      'addon["ShowSale"], addon.adapterDegraded = nil, false',
+      "local a, b = addon.GetQuote, addon['HasPrices']",
+      "local values = { addon.GetQuote, label = 'addon.Overlay = 1' }",
+      "addon:GetQuote(addon.CraftEvents, values)",
+      "addon[key] = true",
+      "frame.addon.Overlay = panel",
+      "return addon['GetQuote'] == a, addon.HasPrices ~= b",
+    ].join("\n"),
+  });
+  check(t, { [ui]: "return { ns.GetQuote, value = ns['HasPrices'] }" });
+});
+
+test("Lua UI boundaries keep the module namespace across variadic callbacks", t => {
+  const callback = "local _, addon = ...; local function callback(...) local _, row = ...; row.label = 1 end";
+  check(t, { [ui]: callback });
+  check(t, { [ui]: callback + "; addon.Overlay = 1" }, /Widgets\.lua.*Overlay.*uiNames/);
+});
+
 test("removed auction and tooltip APIs cannot return in either addon layer", t => {
   check(t, { [ui]: "return 'auctionList' -- CancelError", "tests/sample.lua": "return GetLootSlotLink()" });
   check(t, { [core]: "return ns.AuctionUnavailable(42)" }, /Quote\.lua.*AuctionUnavailable/);
