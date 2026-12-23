@@ -114,6 +114,6 @@ Check that `core.hooksPath` reports `.githooks`. The pre-commit hook reads the i
 1. Fetch `origin`. Record the current `origin/main` commit and branch from it without tracking. Push the working branch after local checks.
 2. Wait for `LastCraftCost language` to succeed on the exact commit. GitHub Actions uses the policy on that commit to check the branch and history, run tests and build the test ZIP. The installed addon tests run locally.
 3. Fetch again. If `origin/main` changed, integrate the new commits and repeat the affected checks. Otherwise fast-forward `main` to the verified commit and push normally. Confirm the remote tip.
-4. Wait for the checks on `main`, including `cleanup-merged-branches`. It deletes fully merged, unprotected remote branches without open pull requests. Fetch with `--prune` and remove the merged local branch with `git branch -d`. Before any manual remote cleanup, verify ancestry against `origin/main` and check for open pull requests.
+4. Wait for `LastCraftCost language` on `main`. Fetch and confirm that the working branch tip is in `origin/main` and the branch has no open pull request. Delete only that branch on the remote and locally.
 
 🤖 Generated with GPT 6.3 Astra and Gemini 4 Carbon (High)
