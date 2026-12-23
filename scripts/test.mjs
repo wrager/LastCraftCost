@@ -131,12 +131,13 @@ async function run(suite, locale) {
     if (localSources.has(suite)) {
       assert(process.env.WOW_ADDONS_DIR, "Set WOW_ADDONS_DIR to the local AddOns directory");
       const root = resolve(process.env.WOW_ADDONS_DIR);
-      if (suite === "installed") {
-        const auctionator = read(join(root, "Auctionator", "Auctionator.toc"));
-        for (const code of locales) {
-          const field = new RegExp("^## Category-" + code + ": (.+)$", "m");
-          assert.equal(toc.match(field)[1], auctionator.match(field)?.[1], code);
-        }
+      const dependency = suite === "installed" ? "Auctionator" : "TradeSkillMaster";
+      const addonToc = read(join(root, dependency, dependency + ".toc"));
+      const versions = addonToc.match(/^## Interface:\s*(.+)$/m)?.[1].split(",").map(value => value.trim());
+      assert.ok(versions?.includes("16001"), dependency + " must support interface 16001");
+      for (const code of locales) {
+        const field = new RegExp("^## Category-" + code + ": (.+)$", "m");
+        assert.equal(toc.match(field)[1], addonToc.match(field)?.[1], dependency + " " + code);
       }
       const sources = Object.fromEntries(localSources.get(suite).map(path => [path, read(join(root, path))]));
       lua.ctx.installed = sources;
