@@ -1,8 +1,9 @@
 local _, ns = ...
 local recipe, item = 2334, 2458
 local otherRecipe, otherItem = 2335, 2459
-local now, hooked = 1800000000, {}
-local enchantCalls, craftCalls, recipeLevel, onCraftCall = 0, 0, nil, nil
+local enchantBracer = 7418
+local now = 1800000000
+local hooked, recipeLevel, onCraftCall
 local ah, npc = { [1] = 11, [2] = 9 }, { [1] = 10, [2] = 20 }
 local slots = {
     { dataSlotIndex = 1, required = true, quantityRequired = 2, reagents = { { itemID = 1 } } },
@@ -15,12 +16,14 @@ Auctionator = { API = { v1 = {
     GetVendorPriceByItemID = function(_, id) return npc[id] end,
 } } }
 C_TradeSkillUI = {
-    GetRecipeInfo = function(id) return id == recipe end,
+    GetRecipeInfo = function(id) return id == recipe or id == enchantBracer end,
     GetRecipeSchematic = function(id, recraft, level)
         assert(not recraft)
         recipeLevel = level
         if id == recipe then return plan end
-        if id == 999 then return {} end
+        if id == enchantBracer then
+            return { quantityMin = 1, quantityMax = 1, reagentSlotSchematics = slots }
+        end
         if id == otherRecipe then
             return { outputItemID = otherItem, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = slots }
         end
@@ -43,9 +46,9 @@ end
 function time() return now end
 GetTime = time
 function hooksecurefunc(owner, method, fn)
-    assert(owner == C_TradeSkillUI and (method == "CraftRecipe" or method == "CraftEnchant"))
-    assert(not hooked[method], "Only one " .. method .. " hook is needed")
-    hooked[method] = true
+    assert(owner == C_TradeSkillUI and method == "CraftRecipe", "Only hook CraftRecipe")
+    assert(not hooked, "Only one CraftRecipe hook is needed")
+    hooked = true
     local original = owner[method]
     owner[method] = function(...)
         original(...)
@@ -54,20 +57,15 @@ function hooksecurefunc(owner, method, fn)
 end
 ns.OpenMarket("3:Alpha Alliance")
 ns.AttachCrafts()
-assert(not hooked.CraftRecipe and not hooked.CraftEnchant, "Craft hooks require callable APIs")
+assert(not hooked, "Craft hooks require callable APIs")
 function C_TradeSkillUI.CraftRecipe(...)
-    craftCalls = craftCalls + 1
     if onCraftCall then onCraftCall(...) end
 end
-function C_TradeSkillUI.CraftEnchant(...)
-    enchantCalls = enchantCalls + 1
-    if onCraftCall then onCraftCall(...) end
-end
+function C_TradeSkillUI.CraftEnchant() end
 ns.AttachCrafts()
 ns.AttachCrafts()
-assert(hooked.CraftRecipe and hooked.CraftEnchant)
+assert(hooked)
 local begin = function(...) C_TradeSkillUI.CraftRecipe(...) end
-local enchant = function(...) C_TradeSkillUI.CraftEnchant(...) end
 local e = ns.CraftEvents
 
 local function success(guid)
@@ -123,11 +121,12 @@ begin(recipe, 1, choices, 3)
 assert(recipeLevel == 3)
 begin(recipe, 1, choices, "invalid")
 assert(recipeLevel == nil, "An invalid level must not reach the schematic")
-assert(enchantCalls == 0, "CraftEnchant has not been called yet")
-enchant(recipe, 1, choices, { bag = 0, slot = 1 })
-assert(enchantCalls == 1)
-success("enchant")
-assert(cost() == 40 and recipeLevel == nil, "An enchant location must not act as a recipe level")
+saved = batch()
+e.TRADE_SKILL_CRAFT_BEGIN(enchantBracer)
+assert(not e.UNIT_SPELLCAST_SUCCEEDED("player", "enchant", enchantBracer))
+assert(batch() == saved and not ns.batches[enchantBracer], "An enchant without an output leaves estimates intact")
+success("after-enchant")
+assert(cost() == 29, "An enchant without an output clears the unstarted selection")
 begin(recipe, 1, choices)
 now = now + 60
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
@@ -162,7 +161,7 @@ onCraftCall = function(id)
     e.UNIT_SPELLCAST_START("player", "sync-started", id)
 end
 begin(recipe, 2, choices)
-begin(999, 1)
+e.TRADE_SKILL_CRAFT_BEGIN(enchantBracer)
 begin(recipe, 1, {})
 e.UNIT_SPELLCAST_FAILED_QUIET("player", "rejected-mid-cast", recipe)
 e.TRADE_SKILL_CLOSE()
@@ -173,11 +172,6 @@ e.UNIT_SPELLCAST_START("player", "second-in-series", recipe)
 begin(otherRecipe, 1)
 success("second-in-series")
 assert(cost() == 40, "The second craft in a series must keep optional reagents despite mid-cast clicks")
-
-begin(recipe, 1, choices)
-begin(999, 1)
-success("after-enchant")
-assert(cost() == 29, "A recipe without an output item clears the previous selection")
 
 local secret, blocked = {}, { choices[1] }
 function issecretvalue(value) return value == secret end

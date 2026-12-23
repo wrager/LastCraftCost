@@ -3,7 +3,7 @@ local events = {}
 ns.CraftEvents = events
 
 local activeRecipe, lastGUID, failedID, failedAt
-local attached = {}
+local attached
 local function clock() return GetTime and GetTime() or time and time() end
 local function recipe(id, count, selected, level, hooked, guid)
     id = ns.ItemID(id)
@@ -102,16 +102,10 @@ local function capture(id, count, selected, level)
 end
 
 function ns.AttachCrafts()
-    if not hooksecurefunc or type(C_TradeSkillUI) ~= "table" then return end
-    for _, method in ipairs({ "CraftRecipe", "CraftEnchant" }) do
-        if not attached[method] and type(C_TradeSkillUI[method]) == "function" then
-            hooksecurefunc(C_TradeSkillUI, method, function(id, count, selected, level)
-                if method == "CraftEnchant" then level = nil end
-                capture(id, count, selected, level)
-            end)
-            attached[method] = true
-        end
-    end
+    if attached or not hooksecurefunc or type(C_TradeSkillUI) ~= "table" then return end
+    if type(C_TradeSkillUI.CraftRecipe) ~= "function" then return end
+    hooksecurefunc(C_TradeSkillUI, "CraftRecipe", capture)
+    attached = true
 end
 
 function events.TRADE_SKILL_CRAFT_BEGIN(id)
