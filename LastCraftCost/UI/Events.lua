@@ -123,6 +123,7 @@ end
 
 function events.AUCTION_HOUSE_CLOSED()
     stopTicker()
+    ns.SafeCallAdapter(blizzard, "close")
     ns.SafeCallAdapter(tsm, "close")
     ns.SafeCallAdapter(auctionator, "close")
 end

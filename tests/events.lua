@@ -161,10 +161,11 @@ fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
 fire("ADDON_LOADED", "Auctionator")
 tick()
 assert(attachments == 1 and blizzard == 1)
-local reset = 0
+local reset, blizzardClosed = 0, 0
 function adapter.close() reset = reset + 1 end
+function ns.BlizzardAdapter.close() blizzardClosed = blizzardClosed + 1 end
 fire("AUCTION_HOUSE_CLOSED")
-assert(reset == 1)
+assert(reset == 1 and blizzardClosed == 1, "Closing the auction house must clear both sale forms")
 assert(not timer and starts == 0)
 fire("UNIT_SPELLCAST_FAILED_QUIET", "player", "rejected", 101)
 assert(#queue == 0, "Failed crafts must not refresh auction windows")
