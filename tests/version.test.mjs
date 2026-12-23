@@ -123,6 +123,19 @@ test("the version check rejects unknown arguments", t => {
   check(/Usage/, "--staged", "other");
 });
 
+test("metadata checks allow earlier work on a tagged version and still reject mismatched files", t => {
+  const { git, check, snapshot, setVersion, write } = repository(t);
+  write("LastCraftCost/Main.lua", "return 2\n");
+  snapshot();
+  git("tag", "v0.3.0");
+  git("switch", "--quiet", "--detach", "HEAD~1");
+  check(frozen);
+  check(frozen, "--staged");
+  check(null, "--metadata");
+  setVersion("0.3.0", "0.2.0");
+  check(/do not match/, "--metadata");
+});
+
 test("an older release and its untagged doc commits stay valid without permitting addon changes", t => {
   const { git, check, snapshot, setVersion, write } = repository(t);
   git("tag", "-a", "v0.3.0", "-m", "Earlier release");

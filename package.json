@@ -5,7 +5,7 @@
   "license": "MIT",
   "engines": { "node": ">=22.2.0" },
   "scripts": {
-    "test": "node scripts/check-lua.mjs && node scripts/check-version.mjs && node scripts/check-language.mjs worktree && npm run test:node && node scripts/test.mjs",
+    "test": "node scripts/check-lua.mjs && node scripts/check-version.mjs --metadata && node scripts/check-language.mjs worktree && npm run test:node && node scripts/test.mjs",
     "test:lua": "node scripts/test.mjs",
     "test:node": "node --test tests/*.test.mjs",
     "test:language": "node --test tests/language-policy.test.mjs tests/language-git.test.mjs",

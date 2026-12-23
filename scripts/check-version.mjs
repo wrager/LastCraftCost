@@ -43,8 +43,12 @@ function releaseTags(...args) {
 }
 
 function checkVersion() {
-  if (process.argv.length !== (staged ? 3 : 2)) throw new Error("Usage: check-version.mjs [--staged]");
+  const metadata = process.argv[2] === "--metadata";
+  if (process.argv.length !== (staged || metadata ? 3 : 2)) {
+    throw new Error("Usage: check-version.mjs [--staged | --metadata]");
+  }
   const version = readVersion();
+  if (metadata) return;
   const merged = releaseTags("--merged", "HEAD");
   const releases = [...Object.keys(baseline), ...merged.map(tag => tag.slice(1))].sort(compareVersions);
   const latest = releases.at(-1);
