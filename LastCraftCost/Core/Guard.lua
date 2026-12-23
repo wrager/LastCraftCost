@@ -51,7 +51,9 @@ end
 function ns.DisplayItemName(text)
     text = ns.Readable(text)
     if type(text) ~= "string" then return end
-    local name = text:match("|c%x%x%x%x%x%x%x%x(.-)|r") or text:match("|cn[^:]+:(.-)|r")
+    local first = text:match("|c(.-)|r")
+    if not first then return end
+    local name = first:match("^%x%x%x%x%x%x%x%x(.*)") or first:match("^n[^:]+:(.*)")
     if name then
         name = name:gsub("%s*|[AT][^|]+|[at]%s*$", "")
         if name ~= "" then return name end

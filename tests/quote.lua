@@ -45,6 +45,7 @@ assert(not ns.LinkItemID("questitem:2841") and not ns.LinkItemID("item:2841abc")
 assert(ns.DisplayItemName("|cff00ff00Bronze Bar|r") == "Bronze Bar")
 assert(ns.DisplayItemName("|cnIQ2:Bronze Bar |A:Quality:12:12|a|r") == "Bronze Bar")
 assert(ns.DisplayItemName("|cnIQ2:Bronze Bar |T:Quality:12:12|t|r") == "Bronze Bar")
+assert(ns.DisplayItemName("|cnIQ2:Bronze Bar|r |cff888888x2|r") == "Bronze Bar", "Use the first colored name")
 assert(not ns.DisplayItemName("|cnIQ1:|r") and not ns.DisplayItemName("Bronze Bar") and not ns.DisplayItemName(secret))
 for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge, secret }) do
     assert(ns.GetQuote(bad) == nil)
