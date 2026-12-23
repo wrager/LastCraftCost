@@ -130,9 +130,15 @@ form:UpdateSalesPrice(2000, 1000)
 ns.RefreshSelling()
 assert(redDown() and profit.text == "+<450>" .. one)
 assert(form.Price:GetAmount() == 2000 and form.BidPrice:GetAmount() == 1000)
-copper.itemCount, form.itemInfo.count = 0, 0
-ns.RefreshSelling()
-assert(list.hidden and equal.hidden and profit.hidden)
+local secret = {}
+function issecretvalue(value) return value == secret end
+for _, count in ipairs({ 0, secret }) do
+    copper.itemCount, form.itemInfo.count = count, count
+    view:UpdateGroupHeights()
+    form:Update()
+    assert(not ns.IsAdapterDegraded(), "Unreadable counts must not pause the sale form")
+    assert(list.hidden and equal.hidden and profit.hidden and cost.hidden)
+end
 copper.itemCount, form.itemInfo.count = 2, 2
 prices[copper.itemLink] = nil
 ns.RefreshSelling()

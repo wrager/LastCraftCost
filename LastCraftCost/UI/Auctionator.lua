@@ -15,7 +15,7 @@ local function hook(owner, method, fn)
 end
 
 local function product(info, count)
-    if not info or not count or count <= 0 then return end
+    if not info or not ns.ItemID(count) then return end
     local itemID = ns.ItemID(info.itemID)
     local link = ns.MatchingLink(itemID, info.itemLink)
     if link and ns.CostAndThreshold(itemID) then return itemID, link end
@@ -101,8 +101,10 @@ function adapter.receiveScan(_, event, auctionID, _, minimum)
     if event == Auctionator.Cancelling.Events.UndercutScanStart then
         scanPrices = {}
     else
+        auctionID = ns.Readable(auctionID)
+        if type(auctionID) ~= "number" or auctionID <= 0 or auctionID % 1 ~= 0 then return end
         -- A scanned listing without a buyout must not reuse a stale database price.
-        scanPrices[auctionID] = minimum or false
+        scanPrices[auctionID] = ns.WholeCopper(minimum) or false
     end
     adapter.showAuctions()
 end

@@ -17,7 +17,7 @@ AuctionatorCancellingFrameMixin.OnLoad(frame)
 local listing = frame.ResultsListing
 local a, b = unpack(box.rows)
 local bronze = { id = 910, itemKey = { itemID = 2841 }, itemLink = "item:2841", quantity = 14, price = 314 }
-local secondLot = { id = 911, itemKey = bronze.itemKey, itemLink = bronze.itemLink, price = 350 }
+local secondLot = { id = 4294967297, itemKey = bronze.itemKey, itemLink = bronze.itemLink, price = 350 }
 local unknown = { id = 2841, itemKey = { itemID = 2000 }, price = 314 }
 local function mark(row)
     local triangle, equal = row.textures[1], row.labels[1]
@@ -38,6 +38,18 @@ ns.RefreshSelling()
 Auctionator.Database:SetPrice(bronze.itemLink, 314)
 assert(mark(a) == "+")
 emit("start")
+emit("status", nil, true, 240, 1)
+emit("status", 0 / 0, true, 240, 1)
+assert(not ns.IsAdapterDegraded(), "An invalid auction ID must not pause the adapter")
+local hidden = bronze.id
+function issecretvalue(value) return hidden ~= nil and value == hidden end
+emit("status", bronze.id, true, 240, 1)
+assert(mark(a) == "+", "Ignore scan results with an unreadable auction ID")
+hidden = 240
+emit("status", bronze.id, true, 240, 1)
+hidden = nil
+box.callback()
+assert(not mark(a), "An unreadable minimum must stay unavailable after a redraw")
 emit("status", bronze.id, true, 240, 1)
 assert(mark(a) == "-" and not mark(b))
 a.rowData, b.rowData = secondLot, bronze
