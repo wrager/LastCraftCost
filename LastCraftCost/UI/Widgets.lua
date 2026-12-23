@@ -63,7 +63,6 @@ function ns.ShowSale(anchor, itemID, buyout, quantity, title)
         local profitWidth = complete and (profitLabel:GetStringWidth() + profitValue:GetStringWidth()) or 0
         anchor:SetWidth(math.max(320, math.ceil(math.max(costWidth, profitWidth) + 24)))
     end
-    return cost
 end
 
 local function createMarker(button, inRow)
