@@ -65,7 +65,7 @@ Use a full Git clone and Node.js 22.2.0 or newer. Run the following commands fro
 ```powershell
 npm ci --ignore-scripts
 npm run hooks:install
-git config --local --get core.hooksPath
+git config --get core.hooksPath
 npm run test:language
 npm run check:language -- history HEAD
 $env:WOW_ADDONS_DIR = 'D:\games\World of Warcraft\_forever_\Interface\AddOns'
