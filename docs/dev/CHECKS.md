@@ -91,7 +91,7 @@ When you push a `vX.Y.Z` tag, the project pre-push hook runs the same two tests 
 
 - `scripts/check-lua.mjs` compiles addon and test code as Lua 5.1. It limits addon modules to 250 lines and rejects UI references in Core. Keep the TradeSkillMaster adapter within 220 lines.
 - `npm test` compares versions in the package, lockfile and TOC without consulting release tags. This lets you test earlier commits from the same release. The pre-commit hook and build also check release tags. Changing a tagged addon requires a higher version. You can rebuild an older release at its tag with unchanged addon files.
-- `scripts/build.mjs` creates a deterministic ZIP in `dist/`. It checks the TOC, icon, every Lua module listed in the TOC and MIT license against the extracted bytes. Compare the printed SHA-256 across builds of the same sources.
+- `scripts/build.mjs` uses `fflate` to create a deterministic ZIP in `dist/`. It compares the extracted TOC, icon, Lua modules and MIT license with the source files. GitHub Actions also checks the archive with `unzip -t`. Compare the printed SHA-256 across builds of the same sources.
 
 ### Client filters
 
