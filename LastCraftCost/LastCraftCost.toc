@@ -31,16 +31,18 @@
 ## SavedVariables: LastCraftCostDB, LastCraftCostSettings
 
 Core\Guard.lua
+Core\Mainline\Variants.lua [AllowLoadGameType mainline]
 Core\Locale.lua
 Core\Store.lua
 Core\Quote.lua
 Core\Prices.lua
-Core\Crafts.lua
+Core\Forever\Market.lua [AllowLoadGameType camelot][ExcludeLoadGameType classic, standard]
+Core\Mainline\Crafts.lua [AllowLoadGameType mainline]
 UI\Widgets.lua
-UI\Tooltips.lua
+UI\Mainline\Tooltips.lua [AllowLoadGameType mainline]
 UI\Settings.lua
-UI\Blizzard.lua
-UI\Auctionator.lua
+UI\ModernAH\Blizzard.lua [AllowLoadGameType mists, mainline]
+UI\ModernAH\Auctionator.lua [AllowLoadGameType mists, mainline]
 UI\TradeSkillMasterBags.lua
 UI\TradeSkillMaster.lua
-UI\Events.lua
+UI\Events.lua [AllowLoadGameType camelot][ExcludeLoadGameType classic, standard]

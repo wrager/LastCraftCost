@@ -42,6 +42,12 @@ test("the TradeSkillMaster adapter has a 220 line limit", t => {
   check(t, { [path]: "\n".repeat(220) + "return" }, /TradeSkillMaster\.lua.*221 lines exceeds 220/);
 });
 
+test("Forever must load the entry point last and keep client-specific Core modules independent of UI", t => {
+  const toc = "LastCraftCost/LastCraftCost.toc";
+  check(t, { [toc]: "UI\\Events.lua [ExcludeLoadGameType camelot]" }, /Forever must load UI\/Events.lua last/);
+  check(t, { "LastCraftCost/Core/Forever/Market.lua": "return CreateFrame()" }, /Core cannot use CreateFrame/);
+});
+
 test("module and namespace names must describe their role", t => {
   check(t, { [core]: "ns.SaveBatch = function() end" });
   check(t, { "LastCraftCost/UI/Helpers.lua": "return 1" }, /Helpers\.lua.*name/);

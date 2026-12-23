@@ -1,26 +1,33 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import assert from "node:assert/strict";
+import { parseArgs } from "node:util";
 import { inflateRawSync } from "node:zlib";
 import { Lua } from "wasmoon-lua5.1";
+import { modulesFor, parseToc } from "./toc.mjs";
 
+const { values, positionals: selected } = parseArgs({
+  options: { client: { type: "string", default: "camelot" }, list: { type: "boolean" } },
+  allowPositionals: true,
+});
 const addon = "LastCraftCost";
 const read = file => readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 const toc = read(join(addon, addon + ".toc"));
-const manifest = toc.split(/\r?\n/).filter(file => file.endsWith(".lua"));
-const modules = manifest.map(path => path.replaceAll("\\", "/"));
+const manifest = parseToc(toc);
+const modules = modulesFor(manifest, values.client);
 assert.match(toc, /^## Interface: 16001$/m);
 assert.match(toc, /^## Title: LastCraftCost$/m);
 assert.doesNotMatch(toc, /^## (?:RequiredDeps|Dependencies):/m);
 assert.match(toc, /^## OptionalDeps: Auctionator, TradeSkillMaster$/m);
 assert.match(toc, /^## SavedVariables: LastCraftCostDB, LastCraftCostSettings$/m);
-assert.deepEqual(manifest, [
-  "Core\\Guard.lua", "Core\\Locale.lua", "Core\\Store.lua", "Core\\Quote.lua", "Core\\Prices.lua", "Core\\Crafts.lua",
-  "UI\\Widgets.lua", "UI\\Tooltips.lua", "UI\\Settings.lua", "UI\\Blizzard.lua", "UI\\Auctionator.lua",
-  "UI\\TradeSkillMasterBags.lua", "UI\\TradeSkillMaster.lua", "UI\\Events.lua",
-]);
 const files = readdirSync(addon, { recursive: true }).filter(path => path.endsWith(".lua"));
-assert.deepEqual([...modules].sort(), files.map(path => path.replaceAll(sep, "/")).sort());
+assert.deepEqual(manifest.map(entry => entry.path).sort(), files.map(path => path.replaceAll(sep, "/")).sort());
+if (values.list) {
+  assert.equal(selected.length, 0, "Choose either --list or test suites");
+  console.log(modules.join("\n"));
+  process.exit(0);
+}
+assert.equal(modules.at(-1), "UI/Events.lua", "No addon entry point for " + values.client);
 
 const locales = ["enUS", "ruRU", "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "zhCN", "zhTW"];
 for (const code of locales) {
@@ -169,14 +176,15 @@ async function run(suite, locale) {
     }
     if (suite === "locale") {
       lua.ctx.localeCodes = [...locales, "enGB", "ptPT", "unknown"].join(" ");
-      await chunk(modules[0], read(join(addon, modules[0])), true);
+      await chunk("Core/Guard.lua", read(join(addon, "Core/Guard.lua")), true);
       lua.ctx.localeSource = read(join(addon, "Core/Locale.lua"));
     } else if (suite === "workflow") {
       const chunks = modules.map(file => "(function(...)\n" + read(join(addon, file)) + "\nend)(...);");
       lua.ctx.addonSource = chunks.join("\n");
       await lua.doString('loadAddon = compileAddon(addonSource, "@LastCraftCost")');
     } else {
-      for (const file of modules.slice(0, isolated ? 6 : -1)) {
+      for (const file of modules.slice(0, -1)) {
+        if (isolated && !file.startsWith("Core/")) continue;
         await chunk(file, read(join(addon, file)), true);
       }
       if (["tsm", "tsm-installed", "blizzard", "selling", "cancelling"].includes(suite)) {
@@ -219,7 +227,6 @@ async function run(suite, locale) {
 }
 
 const suites = readdirSync("tests").filter(name => name.endsWith(".lua")).map(name => name.slice(0, -4));
-const selected = process.argv.slice(2);
 for (const suite of selected.length ? selected : suites) {
   assert(suites.includes(suite), "Unknown suite: " + suite);
   if (!selected.length && localSources.has(suite) && !process.env.WOW_ADDONS_DIR) {

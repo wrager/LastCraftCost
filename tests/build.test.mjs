@@ -52,9 +52,13 @@ function project(t) {
 
 test("two builds produce identical archives with the TOC load order and exact source bytes", t => {
   const { root, build } = project(t);
+  const manifest = join(root, toc);
+  writeFileSync(join(root, addon, "Retail.lua"), "return\n");
+  writeFileSync(manifest, "\nRetail.lua [AllowLoadGameType standard]\n", { flag: "a" });
   const { zip, hash } = build();
   assert.equal(build().hash, hash);
-  const modules = readFileSync(join(root, toc), "utf8").replaceAll("\\", "/").split(/\r?\n/).filter(line => line.endsWith(".lua"));
+  const modules = readFileSync(manifest, "utf8").replaceAll("\\", "/").split(/\r?\n/)
+    .map(line => line.split(/\s/)[0]).filter(line => line.endsWith(".lua"));
   let offset = 0;
   for (const name of [addon + ".toc", "Icon.tga", ...modules, "LICENSE"]) {
     assert.equal(zip.readUInt32LE(offset), 0x04034b50);

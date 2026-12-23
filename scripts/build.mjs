@@ -4,6 +4,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "
 import { join } from "node:path";
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 import { checkIcon } from "./language-policy.mjs";
+import { parseToc } from "./toc.mjs";
 
 const addon = "LastCraftCost";
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
@@ -26,7 +27,8 @@ function archiveFiles() {
   const files = new Set();
   listFiles(addon, files);
   const toc = addon + ".toc";
-  const lines = readFileSync(join(addon, toc), "utf8").split(/\r?\n/);
+  const manifest = readFileSync(join(addon, toc), "utf8");
+  const lines = manifest.split(/\r?\n/);
   const fields = {
     Version: version, Interface: "16001", "X-License": "MIT",
     IconTexture: "Interface\\AddOns\\LastCraftCost\\Icon",
@@ -36,9 +38,8 @@ function archiveFiles() {
     assert.deepEqual(lines.filter(line => line.startsWith(prefix)), [prefix + " " + value], "Invalid TOC " + key);
   }
   checkIcon(readFileSync(join(addon, "Icon.tga")));
-  const modules = lines.map(line => line.trim()).filter(line => line && !line.startsWith("#"));
-  assert.ok(modules.length && modules.every(name => name.endsWith(".lua")), "Expected Lua modules in TOC");
-  const paths = [toc, "Icon.tga", ...modules].map(name => addon + "/" + name.replaceAll("\\", "/"));
+  const modules = parseToc(manifest).map(entry => entry.path);
+  const paths = [toc, "Icon.tga", ...modules].map(name => addon + "/" + name);
   assert.ok(paths.every(path => files.delete(path)) && !files.size, "Unexpected addon contents");
   const entries = new Map(paths.map(path => [path, path]));
   entries.set(addon + "/LICENSE", "LICENSE");

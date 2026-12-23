@@ -4,11 +4,11 @@ LastCraftCost reads prices and sale forms. It never starts a search, edits a pri
 
 ## Architecture
 
-The 14 modules in `Core/` and `UI/` form four logical layers.
+The [TOC](../../LastCraftCost/LastCraftCost.toc) starts the addon only on WoW Forever. It loads 16 modules in four layers.
 
-1. **Data access.** [Guard.lua](../../LastCraftCost/Core/Guard.lua) validates readable values, item links and variants. [Store.lua](../../LastCraftCost/Core/Store.lua) keeps the latest craft per market and item. [Prices.lua](../../LastCraftCost/Core/Prices.lua) selects the market and queries the pricing addons.
-2. **Estimates.** [Crafts.lua](../../LastCraftCost/Core/Crafts.lua) records the material cost per item after a successful craft. [Quote.lua](../../LastCraftCost/Core/Quote.lua) calculates the break-even price and applies the 5% fee once to the entire sale.
-3. **Presentation.** [Locale.lua](../../LastCraftCost/Core/Locale.lua) supplies labels and dates. [Widgets.lua](../../LastCraftCost/UI/Widgets.lua) displays unit cost and total profit on sale forms. Markers use market prices per item. [Tooltips.lua](../../LastCraftCost/UI/Tooltips.lua) adds Shift details for the item, hovered bag or mail stack and matching copies in the bags.
+1. **Data access.** [Guard.lua](../../LastCraftCost/Core/Guard.lua) validates readable values and item links. [Variants.lua](../../LastCraftCost/Core/Mainline/Variants.lua) identifies matching copies. [Market.lua](../../LastCraftCost/Core/Forever/Market.lua) selects the market. [Store.lua](../../LastCraftCost/Core/Store.lua) keeps the latest craft per market and item. [Prices.lua](../../LastCraftCost/Core/Prices.lua) queries the pricing addons.
+2. **Estimates.** [Crafts.lua](../../LastCraftCost/Core/Mainline/Crafts.lua) records the material cost per item after a successful craft. [Quote.lua](../../LastCraftCost/Core/Quote.lua) calculates the break-even price and applies the 5% fee once to the entire sale.
+3. **Presentation.** [Locale.lua](../../LastCraftCost/Core/Locale.lua) supplies labels and dates. [Widgets.lua](../../LastCraftCost/UI/Widgets.lua) displays unit cost and total profit on sale forms. Markers use market prices per item. [Tooltips.lua](../../LastCraftCost/UI/Mainline/Tooltips.lua) adds Shift details for the item, hovered bag or mail stack and matching copies in the bags.
 4. **Integration.** [Events.lua](../../LastCraftCost/UI/Events.lua) connects the three auction adapters, routes craft events and combines refresh requests for the next frame. [Settings.lua](../../LastCraftCost/UI/Settings.lua) registers preferences at login.
 
 ## Saved estimates and prices
@@ -31,11 +31,11 @@ For links with no color or a color name that Auctionator cannot parse, LastCraft
 
 ## Blizzard
 
-[Blizzard.lua](../../LastCraftCost/UI/Blizzard.lua) reads the item, buyout and quantity from the item and commodity forms on the Sell tab. It reads the buyout directly because the form total can include a bid when no buyout is set. Combat lockdown defers creation of new anchors.
+[Blizzard.lua](../../LastCraftCost/UI/ModernAH/Blizzard.lua) reads the item, buyout and quantity from the item and commodity forms on the Sell tab. It reads the buyout directly because the form total can include a bid when no buyout is set. Combat lockdown defers creation of new anchors.
 
 ## Auctionator 360
 
-[Auctionator.lua](../../LastCraftCost/UI/Auctionator.lua) watches the Selling and Cancelling tabs. Database callbacks and a hook on `Database:SetPrice` catch late price updates.
+[Auctionator.lua](../../LastCraftCost/UI/ModernAH/Auctionator.lua) watches the Selling and Cancelling tabs. Database callbacks and a hook on `Database:SetPrice` catch late price updates.
 
 On Forever, Auctionator 360 builds its list of localized gear suffixes when sample item `10259` loads. Until then a vest can show the base price. Building the list does not trigger a price database update. LastCraftCost waits for the same item with `ContinueOnItemLoad` and refreshes open tooltips and markers on the next frame. If the subscription fails, the adapter remains active and prices refresh on the next regular update. If Auctionator changes the sample in `Data_Forever/Suffixes.lua`, check this subscription and [the installed addon test](../../tests/installed.lua).
 
