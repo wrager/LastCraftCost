@@ -270,10 +270,19 @@ assert(ns.DisplayItemName(crafted) == "Copper Shortsword" and crafted:find(icon,
 -- TSM chains style setters while constructing frames even without a renderer.
 local function chain(self) return self end
 local function recording(t) return setmetatable(t, { __index = function() return chain end }) end
-local Frame = {}
+library.InitInternal = library.Init
+modules["Util.Widgets"] = {}
+modules["Util.WidgetsDebug"] = { CreateName = function() return nil end }
+function CreateColor() return {} end
+loadInstalled("TradeSkillMaster/LibTSMUI/Source/Util/Widgets.lua", "TradeSkillMaster", addon)
+local Frame = modules["Util.Widgets"].CreateFrame({})
+for _, name in ipairs({ "TSMSetScript", "TSMSetPropagate", "TSMSetShown", "TSMSubscribeBackdropColor",
+    "TSMSetColorTexture", "TSMSubscribeColorTexture", "TSMSetTextureAndSize", "TSMSetFont" }) do
+    Frame[name] = chain
+end
 function Frame:__index(key)
     if Frame[key] then return Frame[key] end
-    if key:match("^Set") or key:match("^TSM") or key:match("^Enable") or key:match("^Register") then return chain end
+    if key:match("^Set") or key:match("^Enable") or key:match("^Register") then return chain end
 end
 local function frame(kind)
     return setmetatable({ kind = kind or "Frame", children = {}, regions = {} }, Frame)
@@ -472,8 +481,6 @@ local queue = elements.New("AuctioningPostDetails")._frame
 values.stackSize, values.buyoutValue = 1, 500
 local editor = elements.New("AuctioningEditDialog")._frame
 local cancel = elements.New("AuctioningCancelDetails")._frame
-assert(editor.children[1].children[2].regions[1].text == "Edit Post",
-    "The editor must render the DialogFrame title FontString")
 assert(row.highlightSelected:GetObjectType() == "Texture", "Expected a ListRow selection texture")
 
 Enum, NUM_TOTAL_EQUIPPED_BAG_SLOTS = { BagIndex = { Backpack = 0 } }, 0

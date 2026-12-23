@@ -74,6 +74,7 @@ const localSources = new Map([
     "TradeSkillMaster/LibTSMUtil/Source/UI/Color.lua",
     "TradeSkillMaster/LibTSMService/Source/UI/Theme.lua",
     "TradeSkillMaster/LibTSMUI/Source/Util/UIUtils.lua",
+    "TradeSkillMaster/LibTSMUI/Source/Util/Widgets.lua",
     "TradeSkillMaster/LibTSMUI/Source/Components/List/ListRow.lua",
     "TradeSkillMaster/LibTSMUI/Source/Components/List/List.lua",
     "TradeSkillMaster/LibTSMUI/Source/Components/List/ScrollTable.lua",
