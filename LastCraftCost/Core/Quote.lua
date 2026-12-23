@@ -1,5 +1,5 @@
 local _, ns = ...
-local AH_KEEP_PERCENT = 95
+local AH_FEE_DIVISOR = 20
 
 function ns.MarkColor(mark)
     if mark == "+" then return 0.25, 1, 0.32 end
@@ -14,11 +14,13 @@ end
 
 function ns.CostAndThreshold(itemID)
     local _, cost = ns.GetBatch(itemID)
-    if cost then return cost, math.ceil(cost * 100 / AH_KEEP_PERCENT) end
+    if cost then return cost, cost + math.ceil(cost / (AH_FEE_DIVISOR - 1)) end
 end
 
 function ns.SaleResult(price, cost, quantity)
-    local profit = math.floor(price * quantity * AH_KEEP_PERCENT / 100) - cost * quantity
+    local gross = price * quantity
+    local fee = math.ceil(gross / AH_FEE_DIVISOR)
+    local profit = gross - fee - cost * quantity
     return profit, profit > 0 and "+" or profit < 0 and "-" or "="
 end
 

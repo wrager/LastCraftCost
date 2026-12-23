@@ -65,6 +65,9 @@ assert(ns.FormatProfit(704, "+", tostring, "total") == "+704 total")
 assert(ns.FormatProfit(-20, "-", tostring) == "-20")
 assert(ns.FormatProfit(0, "=", tostring) == "= 0")
 
+local largeProfit, largeMark = ns.SaleResult(99999999940, 94999999943, 4999)
+assert(largeProfit == 0 and largeMark == "=", "Large sale at break-even returned " .. largeProfit)
+
 for _, row in ipairs({
     { 314, 1, 50, "+" }, { 314, 14, 704, "+" }, { 314, 28, 1408, "+" },
     { 262, 1, 0, "=" }, { 262, 2, 1, "+" }, { 261, 2, -1, "-" }, { 240, 1, -20, "-" },
