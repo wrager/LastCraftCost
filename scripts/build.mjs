@@ -51,8 +51,8 @@ function createZip(entries) {
   for (const [path, source] of entries) {
     const name = Buffer.from(path);
     const bytes = readFileSync(source);
-    if (path !== addon + "/Icon.tga" && bytes.includes("\r\n")) {
-      throw new Error("CRLF in " + source + ". Use LF line endings.");
+    if (path !== addon + "/Icon.tga" && bytes.includes(0x0d)) {
+      throw new Error("Unexpected carriage return in " + source + ". Use LF instead of CRLF or CR.");
     }
     const data = deflateRawSync(bytes, { level: 9 });
     const local = Buffer.alloc(30);

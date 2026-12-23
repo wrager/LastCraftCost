@@ -87,6 +87,13 @@ for (const source of [toc, addon + "/Core/Guard.lua", "LICENSE"]) {
   });
 }
 
+test("the archive rejects a lone carriage return in text", t => {
+  const { root, build } = project(t);
+  const file = join(root, "LICENSE");
+  writeFileSync(file, "First\rSecond\n");
+  build(/carriage return/i);
+});
+
 test("CRLF in the binary icon or a file outside the archive is allowed", t => {
   const { root, build } = project(t);
   const icon = join(root, addon, "Icon.tga");
