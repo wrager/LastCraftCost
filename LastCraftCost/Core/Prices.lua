@@ -63,8 +63,8 @@ end
 local function price(id, link, reagent)
     if not ns.ItemID(id) then return end
     if link and not ns.MatchingLink(id, link) then return end
-    -- Auctionator accepts item strings and colored links but misses uncolored hyperlinks.
-    if link then link = link:match("^|H(item:[^|]+)|h") or link end
+    -- Auctionator only recognizes hyperlink colors with alphanumeric names.
+    if link and not link:match("^|c%w+:?|H") then link = link:match("|H(item:[^|]+)|h") or link end
     local first, second = auctionatorPrice, tsmPrice
     if LastCraftCostSettings and LastCraftCostSettings.priority == "TradeSkillMaster" then
         first, second = second, first

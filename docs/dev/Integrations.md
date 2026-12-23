@@ -21,7 +21,7 @@ Market keys combine region, realm group and faction. With regional unique names 
 
 `LastCraftCostSettings.priority` defaults to `Auctionator`. For each reagent LastCraftCost takes the cheaper available auction or vendor price from the preferred source. Finished items use auction prices. The other source fills gaps. Changing priority leaves recorded costs intact.
 
-For links without a color prefix, LastCraftCost passes the full item string to the price source. This preserves the variant. Auctionator can return a base price while item data loads. A successful `ITEM_DATA_LOAD_RESULT` for an item with a saved cost refreshes the visible tooltips and markers together.
+For links with no color or a color name that Auctionator cannot parse, LastCraftCost passes the full item string to the price source. This preserves the variant. Auctionator can return a base price while item data loads. A successful `ITEM_DATA_LOAD_RESULT` for an item with a saved cost refreshes the visible tooltips and markers together.
 
 ## Adapter failures and recovery
 

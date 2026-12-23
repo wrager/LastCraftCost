@@ -103,6 +103,8 @@ assert(not ns.AuctionPrice(id, sword))
 ah[swordItem] = 1300
 local before = tsmReads
 assert(ns.AuctionPrice(2847, uncolored) == 1300 and tsmReads == before)
+local named = "|cnITEM_EPIC_COLOR:" .. uncolored .. "|r"
+assert(ns.AuctionPrice(2847, named) == 1300 and tsmReads == before, "Preserve the item string for named colors")
 assert(not ns.AuctionPrice(id, uncolored))
 ns.OpenMarket("Test")
 ns.SaveBatch(id, 75)
@@ -115,6 +117,7 @@ tsm.DBMinBuyout["i:2841"] = 21.5
 assert(ns.AuctionPrice(id) == 100 and ns.ReagentPrice(id) == 80)
 tsm.DBMinBuyout["i:2841"] = 60
 assert(ns.AuctionPrice(2847, uncolored) == 1200)
+assert(ns.AuctionPrice(2847, named) == 1200)
 assert(ns.GetQuote(id).profit == -18 and ns.batches[id].cost == 75)
 auctionReads, tsmReads = 0, 0
 ah[id], vendor[id] = 100, 10
