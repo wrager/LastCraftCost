@@ -14,7 +14,7 @@ const uiNames = new Set([
   "CreateFrame", "TooltipDataProcessor", "GameTooltip", "Settings", "AuctionHouseFrame",
   "SettingsPanel", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "IsShiftKeyDown",
   "GetMoneyString", "GetCoinTextureString", "C_CurrencyInfo", "GetClassColor", "C_AuctionHouse",
-  "ItemLocation", "ScrollBoxListMixin", "AuctionatorSellingTabMixin", "AuctionatorCancellingFrameMixin",
+  "Item", "ItemLocation", "ScrollBoxListMixin", "AuctionatorSellingTabMixin", "AuctionatorCancellingFrameMixin",
   "BROWSE", "BUYOUT", "MAXIMUM_BID_PRICE", "AUCTION_HOUSE_BUYOUT_LABEL", "AUCTION_HOUSE_QUANTITY_LABEL",
   "AUCTION_STACK_SIZE",
   "CreateSecureDelegate", "AuctionatorSellingFrame", "AuctionatorCancellingFrame", "UISpecialFrames",

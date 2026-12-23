@@ -99,8 +99,22 @@ fire("UNIT_SPELLCAST_SUCCEEDED", "player", "inactive", 101)
 assert(attachments == 0 and #queue == 0 and not ns.batches)
 assert(LastCraftCostDB == saved and saved.untouched and not saved.version)
 Auctionator = source
+Auctionator.Constants = { IsForever = true }
+for _, failed in ipairs({ "create", "subscribe" }) do
+    Item = {}
+    function Item:CreateFromItemID(id)
+        if failed == "create" then error("Cannot create item") end
+        return self
+    end
+    function Item:ContinueOnItemLoad() error("Cannot subscribe") end
+    ns.WatchSelling()
+    assert(onPrice == ns.ScheduleRefresh)
+    onPrice = nil
+end
+Item = nil
 function ns.AttachTooltips() error("Tooltip processor unavailable") end
 fire("ADDON_LOADED", "Auctionator")
+assert(not ns.IsAdapterDegraded() and onPrice == ns.ScheduleRefresh)
 tick()
 assert(availabilityChecks == 0, "An auction closed before activation must stay closed")
 ns.TSMAdapter.isAvailable = available

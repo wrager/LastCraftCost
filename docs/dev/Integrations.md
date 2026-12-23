@@ -37,7 +37,7 @@ For links with no color or a color name that Auctionator cannot parse, LastCraft
 
 [Auctionator.lua](../../LastCraftCost/UI/Auctionator.lua) watches the Selling and Cancelling tabs. Database callbacks and a hook on `Database:SetPrice` catch late price updates.
 
-On Forever, Auctionator 360 builds its list of localized gear suffixes when sample item `10259` loads. Until then a vest can show the base price. Building the list does not trigger a price database update. LastCraftCost waits for the same item with `ContinueOnItemLoad` and refreshes open tooltips and markers on the next frame. If Auctionator changes the sample in `Data_Forever/Suffixes.lua`, check this subscription and [the installed addon test](../../tests/installed.lua).
+On Forever, Auctionator 360 builds its list of localized gear suffixes when sample item `10259` loads. Until then a vest can show the base price. Building the list does not trigger a price database update. LastCraftCost waits for the same item with `ContinueOnItemLoad` and refreshes open tooltips and markers on the next frame. If the subscription fails, the adapter remains active and prices refresh on the next regular update. If Auctionator changes the sample in `Data_Forever/Suffixes.lua`, check this subscription and [the installed addon test](../../tests/installed.lua).
 
 **Test data.** A vest costs 1000c to craft. At the base price of 900c the tooltip shows a 145c loss. When the suffixes load, the Bear vest at 1200c shows a 140c profit without reopening the tooltip. The Eagle vest stays at a 145c loss.
 
