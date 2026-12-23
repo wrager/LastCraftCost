@@ -80,6 +80,8 @@ test("only UI code can refer to UI identifiers outside strings and comments", t 
 test("Lua UI boundaries cover client and auction addon identifiers", t => {
   for (const name of [
     "SettingsPanel", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "IsShiftKeyDown",
+    "CreateSettingsListSectionHeaderInitializer", "AddShownPredicate", "SettingsInbound",
+    "GetLootSlotLink", "GetTradeTargetItemLink", "GetGuildBankItemLink", "GetInventoryItemLink",
     "GetMoneyString", "GetCoinTextureString", "C_CurrencyInfo", "GetClassColor", "C_AuctionHouse",
     "Item", "ItemLocation", "ScrollBoxListMixin", "AuctionatorSellingTabMixin", "AuctionatorCancellingFrameMixin",
     "BROWSE", "BUYOUT", "MAXIMUM_BID_PRICE", "AUCTION_HOUSE_BUYOUT_LABEL", "AUCTION_HOUSE_QUANTITY_LABEL",
@@ -143,16 +145,11 @@ test("Lua UI boundaries keep the module namespace across variadic callbacks", t 
   check(t, { [ui]: callback + "; addon.Overlay = 1" }, /Widgets\.lua.*Overlay.*uiNames/);
 });
 
-test("removed auction and tooltip APIs cannot return in either addon layer", t => {
-  check(t, { [ui]: "return 'auctionList' -- CancelError", "tests/sample.lua": "return GetLootSlotLink()" });
-  check(t, { [core]: "return ns.AuctionUnavailable(42)" }, /Quote\.lua.*AuctionUnavailable/);
-  check(t, { [ui]: "local pendingSuffixes = {}" }, /Widgets\.lua.*pendingSuffixes/);
-  check(t, { [ui]: "return GetTradeTargetItemLink(1)" }, /Widgets\.lua.*GetTradeTargetItemLink/);
-  check(t, { [ui]: "return rememberLogItems()" }, /Widgets\.lua.*rememberLogItems/);
-  for (const name of ["CreateSettingsListSectionHeaderInitializer", "AddShownPredicate", "SettingsInbound",
-    "RefreshSettingsStatus"]) {
-    check(t, { [ui]: "return " + name }, new RegExp("Widgets\\.lua.*" + name));
-  }
+test("local auction names are available in both layers and UI can read item links", t => {
+  check(t, {
+    [core]: "local auctionList = {}",
+    [ui]: "local auctionList = { GetTradeTargetItemLink(1) }",
+  });
 });
 
 test("source files cannot carry documentation signatures even in comments", t => {

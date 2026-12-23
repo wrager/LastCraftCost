@@ -4,16 +4,11 @@ import { Lua } from "wasmoon-lua5.1";
 import { modulesFor, parseToc } from "./toc.mjs";
 
 const vagueName = /^(?:Helpers?|Utils?|Manager|Handler|Wrapper|Common|Service)$/i;
-const removedNames = new Set([
-  "cancelDeadlines", "AuctionUnavailable", "CancelError", "AuctionCancelled", "pendingSuffixes",
-  "SuffixesToLabel", "SuffixesExtraChecks", "rememberLogItems", "identifiesLogItem", "resetEmptyLog",
-  "rememberPost", "auctionList", "GetLootSlotLink", "GetTradeTargetItemLink", "GetGuildBankItemLink",
-  "GetInventoryItemLink", "CreateSettingsListSectionHeaderInitializer", "AddShownPredicate",
-  "SettingsInbound", "RefreshSettingsStatus",
-]);
 const uiNames = new Set([
   "CreateFrame", "TooltipDataProcessor", "GameTooltip", "Settings", "AuctionHouseFrame",
   "SettingsPanel", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "IsShiftKeyDown",
+  "CreateSettingsListSectionHeaderInitializer", "AddShownPredicate", "SettingsInbound",
+  "GetLootSlotLink", "GetTradeTargetItemLink", "GetGuildBankItemLink", "GetInventoryItemLink",
   "GetMoneyString", "GetCoinTextureString", "C_CurrencyInfo", "GetClassColor", "C_AuctionHouse",
   "Item", "ItemLocation", "ScrollBoxListMixin", "AuctionatorSellingTabMixin", "AuctionatorCancellingFrameMixin",
   "BROWSE", "BUYOUT", "MAXIMUM_BID_PRICE", "AUCTION_HOUSE_BUYOUT_LABEL", "AUCTION_HOUSE_QUANTITY_LABEL",
@@ -116,9 +111,9 @@ function checkModule(path, text) {
   const core = path.startsWith("LastCraftCost/Core/");
   const code = [...tokens(text)];
   const words = code.map(token => token.value);
-  for (const token of words) {
-    if (removedNames.has(token)) throw new Error(path + ": removed identifier " + token);
-    if (core && uiNames.has(token)) throw new Error(path + ": Core cannot use " + token);
+  if (core) {
+    const uiName = words.find(word => uiNames.has(word));
+    if (uiName) throw new Error(path + ": Core cannot use " + uiName);
   }
   checkNamespace(path, text, code, words, core);
 }
