@@ -32,6 +32,11 @@ for code in localeCodes:gmatch("%S+") do
     if code == "koKR" then assert(text.unit:sub(1, 2) == "/ ") end
     assert(text.age:find("%d", 1, true) and text.quantity:find("%d", 1, true), code)
     assert(string.format(text.quantity, 14):find("14"), code)
+    if text.single ~= nil then
+        assert(type(text.single) == "string" and text.single:find("%S") and not text.single:find("%", 1, true), code)
+    else
+        assert(string.format(text.quantity, 1):find("1"), code)
+    end
     for age, days in pairs({ [-1] = 0, [0] = 0, [86399] = 0, [86400] = 1, [259200] = 3 }) do
         local prefix = text.saleCost .. (chinese and "" or " ")
         assert(ns.CraftAge(now - age) == prefix .. string.format(text.age, days), code)
