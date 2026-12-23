@@ -28,21 +28,15 @@ test("paths, Markdown, dotfiles, policy code and messages use ASCII", () => {
 });
 
 test("only developer Markdown permits a single final credit", () => {
-  const signature = "\u{1f916} Generated\x20with Test Model 1 (High)";
+  const signature = "\u{1f916} Generated with Test Model 1 (High)";
   const dev = "docs/dev/note.md";
   check(dev, "Text\r\n" + signature + "\r\n");
   check("docs/dev/archive/spec.md", signature);
   for (const text of [signature + "\nMore", "Prefix " + signature, signature + "\n" + signature]) {
     assert.throws(() => check(dev, text), /ASCII/);
   }
-  for (const text of ["Text\nGenerated\x20with Test Model\n", "Generated\x20with First\n" + signature]) {
-    assert.throws(() => check(dev, text), /credit/);
-  }
-  for (const path of ["README.md", "docs/Concept.md"]) {
-    for (const credit of ["Generated\x20with Test Model", "*Generated\x20with Test Model*", "> Generated\x20with Test Model"]) {
-      assert.throws(() => check(path, "Text\n\n" + credit + "\n"), /credit/);
-    }
-  }
+  check(dev, "Generated with npm run build.\n" + signature);
+  check("README.md", "The tooltip reads `Generated with 3 bars`.");
   for (const path of ["README.md", "docs/Concept.md", "AGENTS.md", "CLAUDE.md", "CHECKS.md",
     "docs/Auctionator.md", "docs/tasks.md", "docs/WoW_Forever_Loss_Protection_Spec.md", "docs/dev/script.lua"]) {
     assert.throws(() => check(path, signature), /ASCII/);

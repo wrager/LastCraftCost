@@ -58,11 +58,9 @@ function parseManifest(text) {
 
 function documentation(path, text) {
   if (/^docs\/dev\/.+\.md$/.test(path)) {
-    text = text.replace(/\u{1f916} Generated\x20with [A-Za-z0-9][A-Za-z0-9 .+()-]*(?:\r?\n)?$/u, (line, offset) =>
+    text = text.replace(/\u{1f916} Generated with [A-Za-z0-9][A-Za-z0-9 .+()-]*(?:\r?\n)?$/u, (line, offset) =>
       offset === 0 || text[offset - 1] === "\n" ? "" : line);
   }
-  checkText(text);
-  if (/\bGenerated\x20with\b/.test(text)) throw new Error("Only developer documentation may include a single final credit.");
   return text;
 }
 

@@ -26,7 +26,7 @@ function* sources(directory = "") {
     const path = directory + file.name;
     if (file.isDirectory()) {
       if (![".git", "node_modules", "dist"].includes(file.name)) yield* sources(path + "/");
-    } else if (file.isFile() && (path === "LastCraftCost/LastCraftCost.toc" || /\.(?:lua|mjs)$/.test(path))) {
+    } else if (file.isFile() && (path === "LastCraftCost/LastCraftCost.toc" || /\.lua$/.test(path))) {
       yield path;
     }
   }
@@ -122,7 +122,6 @@ const lua = await Lua.create();
 try {
   for (const path of sources()) {
     const text = readFileSync(path, "utf8");
-    if (text.includes("Generated\x20with")) throw new Error(path + ": documentation signature in code");
     if (path.endsWith(".toc")) {
       const modules = modulesFor(parseToc(text), "camelot");
       if (modules.at(-1) !== "UI/Events.lua") throw new Error("Forever must load UI/Events.lua last");

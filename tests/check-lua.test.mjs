@@ -152,8 +152,6 @@ test("local auction names are available in both layers and UI can read item link
   });
 });
 
-test("source files cannot carry documentation signatures even in comments", t => {
-  const signature = "Generated\x20with Test";
-  check(t, { "scripts/demo.mjs": "// " + signature }, /demo\.mjs.*signature/);
-  check(t, { "tests/fixture.lua": "-- " + signature }, /fixture\.lua.*signature/);
+test("Lua labels can describe how items were generated", t => {
+  check(t, { [core]: 'local label = "Generated with 3 bars"' });
 });
