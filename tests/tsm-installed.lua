@@ -597,3 +597,18 @@ bags:Populate(itemMap:Translate(bearKey))
 adapter.tick()
 assert(marker and lastQuote == bearKey, "An explicitly grouped Bear keeps its own row")
 adapter.close()
+
+-- Synthetic ranges exercise the level group independently of the installed Forever data.
+foreverBonusTestSample.itemRangeStarts = { 8211 }
+foreverBonusTestSample.itemRangeLevels = { 32 }
+foreverBonusTestSample.midnightItems = { [8211] = true }
+names[levelKey] = names["i:8211"]
+members[1], members[2] = levelKey, nil
+itemMap:Invalidate()
+slots[2] = nil
+assert(itemMap:Translate(bearKey) == levelKey)
+bags:Populate(levelKey)
+adapter.open()
+assert(marker and lastQuote == bearKey, "The level row needs a quote for its only sellable vest")
+checkVestSale(bearKey)
+adapter.close()

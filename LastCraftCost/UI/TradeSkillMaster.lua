@@ -12,7 +12,7 @@ local function postingString(key, base, groups)
         groups[path] = {}
         for _, member in ipairs(members) do groups[path][member] = true end
     end
-    return groups[path][base] and not groups[path][key] and base or key
+    return groups[path][key] and key or base
 end
 
 local function ownedItems()

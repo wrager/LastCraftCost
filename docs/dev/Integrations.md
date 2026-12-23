@@ -62,7 +62,7 @@ The price source requests `DBMinBuyout` for the current market and `vendorBuy` f
 
 The adapter matches colored names to unbound bag items through `TSM_API.ToItemString` and `GetItemName`. It checks bag locations with `C_AuctionHouse.IsSellItemValid`. When one name identifies several sellable variants of the same item, the manual form shows profit when every sellable variant covers the entered quantity. Otherwise it shows only the shared cost. The queue and its editor can use the displayed quantity as long as the item ID is clear.
 
-For grouped gear, `GetGroupPathByItem` and `GetGroupItems` identify the posting name. An explicitly listed variant keeps its own name. The `AuctioningBagScrollTable` marker requires one sellable variant and a matching icon. Hiding a row clears its marker. Bag updates and group membership changes invalidate cached matches.
+For grouped gear, `GetGroupPathByItem` and `GetGroupItems` identify the posting name. An explicitly listed variant keeps its own name. Items grouped by level or base item use the base name. The `AuctioningBagScrollTable` marker requires one sellable variant and a matching icon. Hiding a row clears its marker. Bag updates and group membership changes invalidate cached matches.
 
 [Checks](CHECKS.md) | [Roadmap](tasks.md) | [Cost per item](../Concept.md)
 
