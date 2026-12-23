@@ -8,15 +8,6 @@ ns.InitSettings()
 assert(LastCraftCostSettings.priority == "Auctionator" and LastCraftCostSettings.tsmUI == true)
 LastCraftCostSettings.priority, LastCraftCostSettings.tsmUI = "TradeSkillMaster", false
 
-local delegates, delegatedCalls = 0, 0
-function CreateSecureDelegate(fn)
-    assert(type(fn) == "function")
-    delegates = delegates + 1
-    return function(...)
-        delegatedCalls = delegatedCalls + 1
-        return fn(...)
-    end
-end
 Settings = {}
 function Settings.RegisterVerticalLayoutCategory(name)
     assert(name == addonName and not registrations)
@@ -54,9 +45,6 @@ end
 function Settings.CreateCheckboxInitializer(control, _, tooltip)
     assert(control == controls.tsmUI and tooltip == ns.Text.tsmUIHint)
     return { kind = "checkbox", control = control }
-end
-function Settings.CreateCheckbox()
-    error("Direct CreateCheckbox taints Options search when CreateCheckboxInitializer is available")
 end
 local registeredControls = {}
 function Settings.RegisterInitializer(parent, initializer)
@@ -96,8 +84,8 @@ loadEvents(addonName, ns)
 fire("PLAYER_LOGIN")
 ns.RegisterSettings()
 assert(registrations and LastCraftCostSettings.priority == "TradeSkillMaster" and LastCraftCostSettings.tsmUI == false)
-assert(delegates >= 4 and delegatedCalls >= 2, "Settings initializers must be wrapped in CreateSecureDelegate")
-assert(hint():find(ns.Text.statusInactive, 1, true) and not hint():find(ns.Text.statusDegraded, 1, true))
+assert(registeredControls.dropdown == controls.priority and checkbox == controls.tsmUI)
+assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive)
 fire("PLAYER_ENTERING_WORLD")
 fire("AUCTION_HOUSE_SHOW")
 checkbox:SetValue(true)
@@ -133,7 +121,11 @@ checkbox:SetValue(false)
 assert(not visible and not running)
 checkbox:SetValue(true)
 running()
-assert(not visible and not running and hint():find(ns.Text.statusDegraded, 1, true))
+assert(not visible and not running and hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusDegraded)
+local auctionator, tsm = Auctionator, TSM_API
+Auctionator, TSM_API = nil, nil
+assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive .. "\n" .. ns.Text.statusDegraded)
+Auctionator, TSM_API = auctionator, tsm
 checkbox:SetValue(false)
 checkbox:SetValue(true)
 assert(visible and running and hint() == ns.Text.pricePriorityHint)

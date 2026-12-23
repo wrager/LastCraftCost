@@ -73,7 +73,7 @@ Settings = {
     RegisterInitializer = function(_, control)
         if type(control) == "function" then assert(control():find(ns.Text.statusInactive, 1, true)) end
     end,
-    CreateCheckbox = function(_, _, hint) assert(hint == ns.Text.tsmUIHint) end,
+    CreateCheckboxInitializer = function(_, _, hint) assert(hint == ns.Text.tsmUIHint) return {} end,
     RegisterAddOnCategory = function(name)
         registered = name
         error("Settings unavailable")
