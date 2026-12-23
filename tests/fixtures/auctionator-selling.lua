@@ -1,18 +1,23 @@
 local _, ns = ...
 assert(Auctionator.DatabaseMixin and Auctionator.Database == Auctionator.DatabaseMixin, "Lost the installed price database")
 Auctionator.Groups = { CallbackRegistry = { TriggerEvent = function() end } }
-Auctionator.Constants.IsRetail = false
+ITEM_LEVEL = "Item Level %d"
 loadInstalled("Auctionator/Source/Groups/BagCache.lua")
 loadInstalled("Auctionator/Source/Groups/Utilities.lua")
 
 local cache = AuctionatorBagCacheMixin
 local link = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r"
+C_TooltipInfo = { GetHyperlink = function(itemLink)
+    assert(itemLink == link)
+    return { lines = { { leftText = "Item Level 11" } } }
+end }
 local class = select(6, C_Item.GetItemInfoInstant(link))
 assert(class and Auctionator.Utilities.IsEquipment(class), "Auctionator must price the sword as equipment")
 local function entry()
     return {
         key = "sword", itemID = 2847, itemName = "Copper Shortsword", itemLink = link,
-        itemCount = 1, itemLevel = 11, quality = 2, auctionable = true, location = {},
+        itemCount = 1, itemLevel = Auctionator.Groups.Utilities.ExtractItemLevel(link),
+        quality = 2, auctionable = true, location = {},
     }
 end
 cache:PostUpdate({ entry(), entry() })
@@ -21,6 +26,7 @@ assert(info.itemCount == 2 and #info.locations == 2)
 first:SetItemInfo(info)
 form.itemInfo = Auctionator.Groups.Utilities.ToPostingItem(info)
 assert(form.itemInfo.location == info.locations[1] and form.itemInfo.count == 2)
+assert(form.itemInfo.itemLevel == 11)
 ns.SaveBatch(2847, 1450)
 Auctionator.Database:SetPrice("2847", 2000)
 AuctionatorSellingFrame = tab

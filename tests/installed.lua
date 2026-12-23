@@ -14,7 +14,7 @@ function GetAutoCompleteRealms() return connected and { "Beta", "Alpha" } or {} 
 
 Auctionator = {
     API = { v1 = {} }, Variables = {}, EventBus = {},
-    Constants = { IsForever = true, SCAN_DAY_0 = 1600000000 },
+    Constants = { IsForever = true, IsRetail = true, SCAN_DAY_0 = 1600000000 },
     Config = { Options = {}, Get = function() return 30 end },
     IncrementalScan = { Events = { PricesProcessed = "prices" } },
     FullScan = { Events = { ScanComplete = "complete" } },
