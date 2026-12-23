@@ -43,6 +43,12 @@ emit("status", 0 / 0, true, 240, 1)
 assert(not ns.IsAdapterDegraded(), "An invalid auction ID must not pause the adapter")
 local hidden = bronze.id
 function issecretvalue(value) return hidden ~= nil and value == hidden end
+local masked = {}
+hidden, listing.shown = masked, masked
+local each = box.ForEachFrame
+function box:ForEachFrame() error("Cannot inspect an unreadable listing") end
+ns.AuctionatorAdapter.showAuctions()
+box.ForEachFrame, listing.shown, hidden = each, true, bronze.id
 emit("status", bronze.id, true, 240, 1)
 assert(mark(a) == "+", "Ignore scan results with an unreadable auction ID")
 hidden = 240

@@ -64,7 +64,7 @@ local function resolve(name, manual)
 end
 
 local function visible(frame)
-    return type(frame) == "table" and frame.TSMSetDebugObject and not frame:IsForbidden() and frame:IsVisible()
+    return type(frame) == "table" and frame.TSMSetDebugObject and not frame:IsForbidden() and ns.Readable(frame:IsVisible())
 end
 local function parentOf(frame, steps)
     for i = 1, steps do
@@ -85,7 +85,7 @@ end
 local function eachChild(frame, fn, context)
     if type(frame) == "table" and frame.GetChildren then return visit(visible, fn, context, frame:GetChildren()) end
 end
-local function shownText(region) return region:GetObjectType() == "FontString" and region:IsShown() end
+local function shownText(region) return region:GetObjectType() == "FontString" and ns.Readable(region:IsShown()) end
 local function findRegionText(region, pattern)
     local text = ns.Readable(region:GetText())
     if text and text ~= "" and (not pattern or text:match(pattern)) then return text end

@@ -242,6 +242,18 @@ do
     local offers = listing(root, { item = {}, seller = {}, buyout = {} })
     adapter.open()
     assert(mark(bag) == "+" and #offers.textures == 0)
+    local hidden = {}
+    function issecretvalue(value) return value == hidden end
+    for _, target in ipairs({ bag, name }) do
+        local method = target == bag and "IsVisible" or "IsShown"
+        local visible = target[method]
+        target[method] = function() return hidden end
+        adapter.tick()
+        assert(not mark(bag), "Skip an unreadable " .. method)
+        target[method] = visible
+        adapter.tick()
+        assert(mark(bag) == "+")
+    end
     bag.scripts.OnHide(bag)
     assert(not mark(bag))
     name.text = "|T1333:0|t |cnIQ2:Bronze Bar|r |A:Professions-ChatIcon-Quality-Tier3:17:15::1|a"

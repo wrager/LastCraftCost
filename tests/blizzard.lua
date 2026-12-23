@@ -74,6 +74,12 @@ adapter.refresh()
 adapter.refresh()
 assert(#item.anchor.labels == 4, "Blizzard should display both rows of the sale widget")
 checkDisplay(item, 1450, "= <0>", 1)
+local hidden = {}
+function issecretvalue(value) return value == hidden end
+item.visible = hidden
+adapter.refresh(item)
+checkDisplay(item)
+item.visible = true
 checkDisplay(commodity)
 item.bid, item.PriceInput.value = 900, 0
 item:UpdateTotalPrice()

@@ -83,7 +83,7 @@ local function showAuction(row)
 end
 
 function adapter.showAuctions()
-    if cancelling and cancelling:IsVisible() then
+    if cancelling and ns.Readable(cancelling:IsVisible()) then
         cancelling.ScrollArea.ScrollBox:ForEachFrame(showAuction)
     end
 end
@@ -126,7 +126,7 @@ function adapter.attachCancelling(frame)
 end
 
 function adapter.priceChanged()
-    if view and view.IsVisible and view:IsVisible() or cancelling and cancelling:IsVisible() then
+    if view and view.IsVisible and ns.Readable(view:IsVisible()) or cancelling and ns.Readable(cancelling:IsVisible()) then
         ns.ScheduleRefresh()
     end
 end

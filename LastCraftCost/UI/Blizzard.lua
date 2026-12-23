@@ -2,7 +2,7 @@ local _, ns = ...
 local anchors = {}
 
 local function showSale(form)
-    local item = form:IsVisible() and ns.Readable(form:GetItem())
+    local item = ns.Readable(form:IsVisible()) and ns.Readable(form:GetItem())
     local id = item and item:IsValid() and ns.ItemID(C_Item.GetItemID(item))
     if not id then
         ns.ShowSale(anchors[form], nil)
