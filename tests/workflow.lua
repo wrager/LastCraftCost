@@ -24,13 +24,16 @@ local function fire(event, ...)
 end
 C_TradeSkillUI = {
     CraftRecipe = function() error("Unexpected craft") end,
-    GetRecipeSchematic = function()
-        return { outputItemID = 2841, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
-            { quantityRequired = 2, reagents = { { itemID = 2840 } } },
+    GetRecipeSchematic = function(recipe)
+        assert(recipe == 2659)
+        return { outputItemID = 2841, quantityMin = 2, quantityMax = 2, reagentSlotSchematics = {
+            { quantityRequired = 1, reagents = { { itemID = 2840 } } },
+            { quantityRequired = 1, reagents = { { itemID = 3576 } } },
         } }
     end,
 }
-Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return id == 2840 and 124 or 314 end } } }
+local prices = { [2840] = 220, [3576] = 275, [2841] = 314 }
+Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return prices[id] end } } }
 TSM_API = { GetCustomPriceValue = function() return 240 end }
 Enum = { TooltipDataType = { Item = 0 }, BagIndex = { Backpack = 0 } }
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0

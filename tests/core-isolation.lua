@@ -17,17 +17,20 @@ expectLeak(checkAddonGlobals, "unexpectedRaw")
 rawWrite(nil)
 
 local item = 2841
+local prices = { [2840] = 220, [3576] = 275 }
 ns.OpenMarket("3:Alpha Alliance")
 rawset(_G, "UnitClass", function() return "Mage", "MAGE" end)
 rawset(_G, "Auctionator", { API = { v1 = {
-    GetAuctionPriceByItemID = function(_, id) if id == 2840 then return 124 end end,
+    GetAuctionPriceByItemID = function(_, id) return prices[id] end,
 } } })
-rawset(_G, "C_TradeSkillUI", { GetRecipeSchematic = function()
-    return { outputItemID = item, quantityMin = 1, quantityMax = 1, reagentSlotSchematics = {
-        { quantityRequired = 2, reagents = { { itemID = 2840 } } },
+rawset(_G, "C_TradeSkillUI", { GetRecipeSchematic = function(recipe)
+    assert(recipe == 2659)
+    return { outputItemID = item, quantityMin = 2, quantityMax = 2, reagentSlotSchematics = {
+        { quantityRequired = 1, reagents = { { itemID = 2840 } } },
+        { quantityRequired = 1, reagents = { { itemID = 3576 } } },
     } }
 end })
-assert(ns.HasPrices() and ns.ReagentPrice(2840) == 124)
+assert(ns.HasPrices() and ns.ReagentPrice(2840) == 220 and ns.ReagentPrice(3576) == 275)
 ns.CraftEvents.TRADE_SKILL_CRAFT_BEGIN(2659)
 ns.CraftEvents.UNIT_SPELLCAST_SUCCEEDED("player", "smelt", 2659)
 local cost, threshold = ns.CostAndThreshold(item)
