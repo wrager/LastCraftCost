@@ -83,6 +83,16 @@ assert(ns.VariantKey(2841, "|cnIQ1:|Hitem:2841::::::::32:1490:::::::::|h[Bronze 
 assert(not ns.VariantKey(8211, "item:8212"))
 assert(not ns.VariantKey(8211, secret) and not ns.VariantKey(8211, nil))
 local function variant(link) return ns.VariantKey(8211, link) end
+assert(not variant("questitem:8211"))
+for _, bad in ipairs({ "nan", "inf", "0x10", "1.5", "1e2" }) do
+    assert(not variant("item:8211:" .. bad), "Invalid enchant " .. bad)
+    assert(not variant("item:8211::::::::::::" .. bad), "Invalid bonus count " .. bad)
+    assert(not variant("item:8211::::::::::::1:" .. bad), "Invalid bonus " .. bad)
+    assert(not variant("item:8211::::::::::::0:" .. bad), "Invalid modifier count " .. bad)
+    assert(not variant("item:8211::::::::::::0:1:" .. bad .. ":3"), "Invalid modifier type " .. bad)
+    assert(not variant("item:8211::::::::::::0:1:29:" .. bad), "Invalid stat " .. bad)
+end
+assert(variant("item:8211:::::::viewer:::::0:1:28:unused:extra") == "8211")
 local key = assert(variant("item:8211::::::-1:123:14:1485::1:2:12722:3524"))
 assert(key == variant("item:8211:0:0:0:0:0:-1:456:21:1490::1:2:3524:12722"))
 assert(key ~= variant("item:8211::::::-2:123:14:1485::1:2:12722:3524"))
