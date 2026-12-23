@@ -34,7 +34,8 @@ C_AuctionHouse = { IsSellItemValid = function(location, showError)
     checks = checks + 1
     return not slots[location.slot].rejected
 end }
-C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, 1333 end }
+local icons = { [4000] = 1334 }
+C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, icons[id] or 1333 end }
 TSM_API = {
     IsUIVisible = function(key) assert(key == "AUCTION") return true end,
     GetItemName = function(item) return names[item] end,
@@ -168,6 +169,12 @@ do
     adapter.open()
     local costLabel, cost, _, profit = unpack(panel.labels)
     assert(panel:GetParent() == root and not panel.hidden and profit.text:match("^%+<704>"))
+    slots[2] = stack("item:4000", 14)
+    adapter.refresh()
+    assert(panel.hidden, "A quality badge alone cannot identify which Bronze Bar is being posted")
+    slots[2] = nil
+    adapter.refresh()
+    assert(not panel.hidden and profit.text:match("^%+<704>"))
     costLabel:SetText(string.rep("Long label", 12))
     adapter.tick()
     assert(panel.w >= costLabel:GetStringWidth() + cost:GetStringWidth() + 24)
@@ -246,7 +253,13 @@ do
     assert(mark(bag) == "-" and #bag.textures == 1)
     slots[2] = stack("item:4000", 1)
     adapter.refresh()
-    assert(not mark(bag))
+    assert(not mark(bag), "Different icons leave two IDs named Bronze Bar ambiguous")
+    icons[4000] = 1333
+    adapter.refresh()
+    assert(not mark(bag), "Equal icons leave the name ambiguous")
+    slots[2].rejected = true
+    adapter.refresh()
+    assert(not mark(bag), "A rejected listing cannot disambiguate an item name")
     slots, names["i:2841"] = { slots[1] }, nil
     adapter.refresh()
     assert(not mark(bag))
