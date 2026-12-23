@@ -11,7 +11,7 @@ local locales = {
         tsmUI = "Show in TradeSkillMaster auction window",
         tsmUIHint = "Show cost, profit and bag markers inside TradeSkillMaster sale forms and bag list.",
         statusInactive = "Inactive: enable Auctionator or TradeSkillMaster to record crafts and show estimates.",
-        statusDegraded = "An auction window overlay was paused after an interface error. Reload UI after updating addons.",
+        statusDegraded = "Auction window estimates were paused after an interface error. Reload the UI after updating your addons.",
         months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" },
     },
     ruRU = {
@@ -50,7 +50,7 @@ local locales = {
         tsmUI = "Mostrar en la ventana de subastas de TradeSkillMaster",
         tsmUIHint = "Muestra el coste y el beneficio en los formularios de venta y las marcas en la lista de objetos de las bolsas de TradeSkillMaster.",
         statusInactive = "Inactivo: activa Auctionator o TradeSkillMaster para registrar fabricaciones y mostrar estimaciones.",
-        statusDegraded = "Una superposición de subastas se pausó tras un error de interfaz. Recarga la interfaz tras actualizar accesorios.",
+        statusDegraded = "Se han suspendido las estimaciones en la ventana de subastas por un error de interfaz. Recarga la interfaz tras actualizar los accesorios.",
         months = { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic" },
     },
     frFR = {
@@ -63,7 +63,7 @@ local locales = {
         tsmUI = "Afficher dans la fenêtre d'enchères TradeSkillMaster",
         tsmUIHint = "Affiche le coût et le bénéfice dans les formulaires de vente et les marqueurs dans la liste des objets des sacs de TradeSkillMaster.",
         statusInactive = "Inactif : activez Auctionator ou TradeSkillMaster pour enregistrer les fabrications et afficher les estimations.",
-        statusDegraded = "Une superposition d'enchères a été suspendue après une erreur d'interface. Rechargez l'interface après mise à jour.",
+        statusDegraded = "L'affichage des estimations dans la fenêtre d'enchères a été suspendu après une erreur d'interface. Rechargez l'interface après avoir mis à jour les addons.",
         months = { "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc." },
     },
     itIT = {
@@ -76,7 +76,7 @@ local locales = {
         tsmUI = "Mostra nella finestra d'asta di TradeSkillMaster",
         tsmUIHint = "Mostra costo e profitto nei moduli di vendita e gli indicatori nella lista degli oggetti nelle borse di TradeSkillMaster.",
         statusInactive = "Inattivo: attiva Auctionator o TradeSkillMaster per registrare le creazioni e mostrare le stime.",
-        statusDegraded = "Una sovrapposizione dell'asta è stata sospesa dopo un errore di interfaccia. Ricarica l'interfaccia dopo gli aggiornamenti.",
+        statusDegraded = "Le stime nella finestra d'asta sono state sospese per un errore dell'interfaccia. Ricarica l'interfaccia dopo aver aggiornato gli addon.",
         months = { "gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic" },
     },
     ptBR = {
@@ -89,7 +89,7 @@ local locales = {
         tsmUI = "Mostrar na janela de leilão do TradeSkillMaster",
         tsmUIHint = "Mostra o custo e o lucro nos formulários de venda e os marcadores na lista de itens das bolsas do TradeSkillMaster.",
         statusInactive = "Inativo: ative o Auctionator ou o TradeSkillMaster para registrar fabricações e mostrar estimativas.",
-        statusDegraded = "Uma sobreposição de leilão foi pausada após um erro de interface. Recarregue a interface após atualizar addons.",
+        statusDegraded = "Um erro de interface interrompeu a exibição das estimativas na janela de leilão. Recarregue a interface após atualizar os addons.",
         months = { "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez" },
     },
     koKR = {
@@ -115,7 +115,7 @@ local locales = {
         tsmUI = "在 TradeSkillMaster 拍卖窗口中显示",
         tsmUIHint = "在 TradeSkillMaster 出售表单和背包列表中显示制作成本、利润和标记。",
         statusInactive = "未激活：请启用 Auctionator 或 TradeSkillMaster 以记录制作成本并显示估算。",
-        statusDegraded = "拍卖窗口叠加层因界面错误已暂停。更新插件后请重新加载界面。",
+        statusDegraded = "由于界面错误，拍卖窗口已暂停显示估算结果。更新插件后请重新加载界面。",
         monthDay = "%d月%d日",
     },
     zhTW = {
@@ -128,7 +128,7 @@ local locales = {
         tsmUI = "在 TradeSkillMaster 拍賣視窗中顯示",
         tsmUIHint = "在 TradeSkillMaster 出售表單和背包清單中顯示製作成本、利潤和標記。",
         statusInactive = "未啟用：請啟用 Auctionator 或 TradeSkillMaster 以記錄製作成本並顯示估算。",
-        statusDegraded = "拍賣視窗疊加層因介面錯誤已暫停。更新插件後請重新載入介面。",
+        statusDegraded = "由於介面錯誤，拍賣視窗已暫停顯示估算結果。更新插件後請重新載入介面。",
         monthDay = "%d月%d日",
     },
 }

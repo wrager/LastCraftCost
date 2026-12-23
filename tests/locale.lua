@@ -21,6 +21,7 @@ for code in localeCodes:gmatch("%S+") do
     local text = ns.Text
     local english = code == "enUS" or code == "enGB" or code == "unknown"
     assert((text.lastCraft == "Last crafted") == english, code)
+    if english then assert(text.statusDegraded:find("estimates", 1, true), code .. ".statusDegraded") end
     translations[code] = text
     for _, key in ipairs(required) do
         assert(type(text[key]) == "string" and text[key]:find("%S"), code .. "." .. key)
