@@ -232,8 +232,26 @@ success("second-in-series")
 assert(cost() == 40, "The second craft in a series must keep optional reagents despite mid-cast clicks")
 
 local secret, blocked = {}, { choices[1] }
+local closed = setmetatable({}, { __index = function() error("Inaccessible schematic data") end })
 function issecretvalue(value) return value == secret end
-function canaccesstable(value) return value ~= blocked end
+function canaccesstable(value) return value ~= blocked and value ~= closed end
+local original = plan
+for _, field in ipairs({ "plan", "output", "slots", "slot", "required", "options", "first" }) do
+    ns.SaveBatch(item, 40)
+    local options = field == "options" and closed or { field == "first" and closed or { itemID = 2 } }
+    local slot = { required = field == "required" and secret or true, quantityRequired = 1, reagents = options }
+    plan = field == "plan" and closed or {
+        outputItemID = field == "output" and secret or item, quantityMin = 1, quantityMax = 1,
+        reagentSlotSchematics = field == "slots" and closed or { slots[1], field == "slot" and closed or slot },
+    }
+    craft("inaccessible-" .. field)
+    if field == "plan" or field == "output" then
+        assert(cost() == 40, "An unknown output cannot replace a known estimate")
+    else
+        assert(not batch(), "Incomplete materials cannot produce a partial cost: " .. field)
+    end
+end
+plan = original
 begin(nil, "bad", "bad")
 begin(secret, secret, secret)
 begin(recipe, "bad", "bad")

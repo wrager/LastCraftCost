@@ -10,7 +10,8 @@ local function recipe(id, count, selected, level, hooked, guid)
     if not id or type(C_TradeSkillUI) ~= "table" then return end
     count = ns.ItemID(count) or 1
     local ok, plan = pcall(C_TradeSkillUI.GetRecipeSchematic, id, false, ns.ItemID(level))
-    if not ok or not plan then return end
+    plan = ok and ns.ReadableTable(plan)
+    if not plan then return end
     local output = ns.ItemID(plan.outputItemID)
     if not output then return end
     local minimum, maximum = ns.ItemID(plan.quantityMin), ns.ItemID(plan.quantityMax)
@@ -47,9 +48,12 @@ local function reagentCost(itemID, count)
 end
 
 local function materials(craft)
-    if not craft.slots or not craft.slots[1] then return end
+    local slots = ns.ReadableTable(craft.slots)
+    if not slots or not ns.ReadableTable(slots[1]) then return end
     local sum = 0
-    for _, slot in ipairs(craft.slots) do
+    for _, slot in ipairs(slots) do
+        slot = ns.ReadableTable(slot)
+        if not slot or not ns.IsReadable(slot.required) or not ns.IsReadable(slot.dataSlotIndex) then return end
         local used = 0
         for _, choice in ipairs(craft.selected) do
             if choice.dataSlotIndex == slot.dataSlotIndex then
@@ -61,9 +65,10 @@ local function materials(craft)
         end
         if slot.required ~= false then
             if used == 0 then
-                local options = slot.reagents
-                if not options or not options[1] or options[2] then return end
-                local cost = reagentCost(options[1].itemID, slot.quantityRequired)
+                local options = ns.ReadableTable(slot.reagents)
+                local first = options and ns.ReadableTable(options[1])
+                if not first or not ns.IsReadable(options[2]) or options[2] then return end
+                local cost = reagentCost(first.itemID, slot.quantityRequired)
                 if not cost then return end
                 sum = sum + cost
             elseif used ~= slot.quantityRequired then
