@@ -88,6 +88,11 @@ for (const [syntax, source] of [
   ["middle target", "a, ns.Overlay, frame[slot(i, j)] = 1, 2, 3"],
   ["method", "function ns:Overlay() end"],
   ["quoted key", 'ns["Overlay"] = 1'],
+  ["parenthesized table", "(ns).Overlay = 1"],
+  ["parenthesized string", 'ns[("Overlay")] = 1'],
+  ["long string", "ns[ [=[\nOverlay]=] ] = 1"],
+  ["decimal escape", 'ns["\\79verlay"] = 1'],
+  ["parenthesized target", "local _, ui = ...; (ui).Overlay, ui.ShowSale = 1, 2"],
   ["renamed namespace", "local _, addon = ...; function addon.Overlay() end"],
   ["renamed target", "local name, ui = ...; ui['Overlay'], value = true, false"],
 ]) {
@@ -95,6 +100,17 @@ for (const [syntax, source] of [
     check(t, { [ui]: source }, /Widgets\.lua.*Overlay.*uiNames/);
   });
 }
+
+test("direct namespace fields use the same names in both layers", t => {
+  for (const path of [core, ui]) {
+    for (const field of ["addon.Helpers", "(addon).Helpers", "addon['Helpers']", "addon[ [[Helpers]] ]"]) {
+      check(t, { [path]: "local _, addon = ...; " + field + " = {}" }, /vague name addon\.Helpers/);
+    }
+  }
+  check(t, { [core]: 'return ns["ShowSale"]' }, /Core cannot use ShowSale/);
+  check(t, { [ui]: 'ns["\\x4fverlay"] = 1' }, /ns\.x4fverlay/);
+  check(t, { [ui]: 'ns[[Helpers]]; ns[=[Helpers]=]; ns["\\83howSale"] = 1; f(ns).Overlay = 1' });
+});
 
 test("Lua UI boundaries accept reads, registered exports and unrelated fields", t => {
   check(t, {
