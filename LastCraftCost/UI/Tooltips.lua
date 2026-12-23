@@ -71,13 +71,15 @@ local function hoveredStack(tip, itemID)
         return bagStack(first, second, itemID)
     elseif getter == "GetHyperlink" then
         return nil, ns.MatchingLink(itemID, first)
-    elseif getter == "GetInboxItem" and ns.ItemID(first) then
+    elseif getter == "GetInboxItem" and GetInboxItem and ns.ItemID(first) then
         if not ns.IsReadable(args[2]) then return end
-        local _, id, _, count = GetInboxItem(first, second or 1)
+        local index = second == nil and 1 or ns.ItemID(second)
+        if not index then return end
+        local _, id, _, count = GetInboxItem(first, index)
         if ns.ItemID(id) == itemID then
-            return ns.ItemID(count), GetInboxItemLink and ns.Readable(GetInboxItemLink(first, second or 1))
+            return ns.ItemID(count), GetInboxItemLink and ns.Readable(GetInboxItemLink(first, index))
         end
-    elseif getter == "GetSendMailItem" and ns.ItemID(first) then
+    elseif getter == "GetSendMailItem" and GetSendMailItem and ns.ItemID(first) then
         local _, id, _, count = GetSendMailItem(first)
         if ns.ItemID(id) == itemID then
             return ns.ItemID(count), GetSendMailItemLink and ns.Readable(GetSendMailItemLink(first))

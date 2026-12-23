@@ -343,10 +343,31 @@ end
 source = { getterName = "GetInboxItem", getterArgs = { 7 } }
 assert(update() == 6)
 expectTotal(5, "+<150>", 3)
+local inbox, outgoing = GetInboxItem, GetSendMailItem
+for _, invalid in ipairs({ "bad", false, 0, -1, 1.5 }) do
+    source.getterArgs[2] = invalid
+    assert(update() == 5)
+end
+source.getterArgs[2] = 2
+function GetInboxItem(message, index)
+    assert(message == 7 and index == 2)
+    return "Bronze", 2841, 1, 3
+end
+function GetInboxItemLink(message, index)
+    assert(message == 7 and index == 2)
+    return "item:2841"
+end
+assert(update() == 6)
+GetInboxItem, GetInboxItemLink = nil, nil
+assert(update() == 5)
+GetInboxItem = inbox
 source.getterArgs[2] = hidden
 assert(update() == 5, "An unreadable attachment index must not select the first attachment")
 expectTotal(5, "+<754>", 15)
 source = { getterName = "GetSendMailItem", getterArgs = { 2 } }
+GetSendMailItem = nil
+assert(update() == 5)
+GetSendMailItem = outgoing
 assert(update() == 6)
 expectTotal(5, "+<201>", 4)
 contents[0] = {}
