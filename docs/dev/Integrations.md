@@ -25,9 +25,9 @@ For links with no color or a color name that Auctionator cannot parse, LastCraft
 
 ## Adapter failures and recovery
 
-`SafeCallAdapter` uses `pcall` as a circuit breaker. On error it records the failure by adapter name, calls the adapter's close method if present and skips subsequent calls. The **Preferred price source** tooltip in settings notes that an auction overlay was paused. Recording, tooltip updates and the other adapters continue to work. Reloading the UI resets all failures.
+`SafeCallAdapter` uses `pcall` as a circuit breaker. On error it records the failure by adapter name, calls the adapter's close method if present and skips subsequent calls. The **Preferred price source** tooltip says that auction window estimates were paused after an interface error. It asks the player to reload the UI after updating addons. Recording, tooltip updates and the other adapters continue to work. Reloading the UI resets all failures.
 
-`LastCraftCostSettings.tsmUI` defaults to `true`. The TradeSkillMaster timer runs every 0.15 seconds while the auction house is open and the adapter is available. Closing the auction house, disabling the overlay or a TradeSkillMaster adapter failure stops this timer. Toggling **Show in TradeSkillMaster auction window** resets only the TradeSkillMaster failure. Enabling it with the auction house open retries the overlay immediately. The setting has no effect on pricing.
+`LastCraftCostSettings.tsmUI` defaults to `true`. The TradeSkillMaster timer runs every 0.15 seconds while the auction house is open and the adapter is available. Closing the auction house, disabling the panel and markers or a TradeSkillMaster adapter failure stops this timer. Toggling **Show in TradeSkillMaster auction window** resets only the TradeSkillMaster failure. Enabling it with the auction house open retries the adapter immediately. The setting has no effect on pricing.
 
 ## Blizzard
 
