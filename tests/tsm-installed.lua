@@ -185,14 +185,13 @@ assert(not adapter.isAvailable())
 assert(ns.HasTSM() and ns.ReagentPrice(2320) == 10)
 TSM_API.IsUIVisible = visible
 
--- AuctionDB decodes base-32 prices from the AppHelper payload.
-local function prices(rows)
+local function base32Prices(rows)
     return 'return {downloadTime=1600000000,fields={"itemString","minBuyout"},data={' .. rows .. '}}'
 end
 appData = {
-    realm = { AUCTIONDB_NON_COMMODITY_DATA = prices('{8211,s4},{"i:8211::i32",15g}') },
-    altRealm = { AUCTIONDB_NON_COMMODITY_DATA = prices("{8211,7g},{2847,34}") },
-    commodity = { AUCTIONDB_COMMODITY_DATA = prices("{2841,9q},{2320,7}") },
+    realm = { AUCTIONDB_NON_COMMODITY_DATA = base32Prices('{8211,s4},{"i:8211::i32",15g}') },
+    altRealm = { AUCTIONDB_NON_COMMODITY_DATA = base32Prices("{8211,7g},{2847,34}") },
+    commodity = { AUCTIONDB_COMMODITY_DATA = base32Prices("{2841,9q},{2320,7}") },
     region = {},
 }
 assert(login())

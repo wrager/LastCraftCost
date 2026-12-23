@@ -67,8 +67,7 @@ function ns.VariantKey(itemID, link)
     end
     if fields[1] ~= itemID then return end
 
-    -- Fields 2-7 carry enchants, gems and the random suffix. The next five
-    -- include the unique instance ID and viewer details, which can differ across copies.
+    -- Skip fields 8-12 because instance IDs and viewer details can differ across matching copies.
     local traits = {}
     for index = 2, 7 do
         local value = fields[index] or 0
