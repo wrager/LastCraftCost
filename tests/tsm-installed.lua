@@ -539,7 +539,8 @@ assert(panel.hidden and not sale and marker, "Cancellation details must not show
 adapter.close()
 assert(not marker)
 
-local members = { "i:8211" }
+local levelKey = "i:8211::i32"
+local members = { levelKey }
 local function grouped(key) return modules["Lua.Table"].KeyByValue(members, key) ~= nil end
 local itemMap = modules.GroupItemMap.New(grouped)
 function modules.Group.GetRootPath() return "" end
@@ -549,14 +550,41 @@ function modules.Group.ItemIterator(path, nested)
     return ipairs(members)
 end
 
+local function checkVestSale(key)
+    values.itemString = itemMap:Translate(key)
+    values.numStacks, values.stackSize = 1, 1
+    values["isCommodity and itemBuyout or buyout"], values.buyoutValue = 1200, 1300
+    local details = TSMAuctionWindow:AddChild(elements.New("AuctioningPostDetails")._frame)
+    adapter.tick()
+    assert(not panel.hidden and sale.id == 8211 and sale.buyout == 1200 and sale.count == 1)
+    local edit = TSMAuctionWindow:AddChild(elements.New("AuctioningEditDialog")._frame)
+    adapter.tick()
+    assert(not panel.hidden and sale.id == 8211 and sale.buyout == 1300 and sale.count == 1)
+    details:Hide()
+    edit:Hide()
+end
+
 quality = nil
 slots[1] = { itemID = 8211, hyperlink = bear, stackCount = 1, isBound = false }
 slots[2] = { itemID = 8211, hyperlink = eagle, stackCount = 1, isBound = false }
 ns.SaveBatch(8211, 1000)
+assert(TSM_API.GetGroupPathByItem(levelKey) == "Armor")
+for _, key in ipairs({ bearKey, eagleKey }) do
+    assert(modules["Item.ItemString"].ToLevel(key) == "i:8211", "The Forever sample has no item level data")
+    assert(itemMap:Translate(key) == key and not TSM_API.GetGroupPathByItem(key))
+end
+bags:Populate(itemMap:Translate(bearKey))
+adapter.open()
+assert(marker and lastQuote == bearKey, "The level group leaves the Bear on its own row")
+checkVestSale(bearKey)
+
+members[1] = "i:8211"
+itemMap:Invalidate()
 assert(itemMap:Translate(bearKey) == "i:8211" and itemMap:Translate(eagleKey) == "i:8211")
 bags:Populate(itemMap:Translate(eagleKey))
-adapter.open()
+adapter.refresh()
 assert(not marker, "A grouped row with two sellable variants must have no market marker")
+checkVestSale(eagleKey)
 members[2] = bearKey
 itemMap:ValueChanged(bearKey)
 adapter.refresh()

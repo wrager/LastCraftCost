@@ -59,6 +59,7 @@ For the sword at 14s 50c cost, try 15s 26c, 15s 27c and 15s 28c. Expect a 1c los
 - [x] Injected window errors. A failed TradeSkillMaster update stopped the timer and added the paused status to the setting tooltip. Restarting the panel cleared that status. Recording a craft still updated the tooltip and the other sale windows. Changing the TradeSkillMaster setting left a failed Auctionator adapter paused.
 - [x] Ran `installed` against Auctionator 360. Compared market keys with the installed realm lookup for an empty realm list and all five `RegionalUniqueNamesEnabled` rulesets. Checked prices, bag groups and undercut results.
 - [x] Ran `tsm-installed` against TradeSkillMaster 4.15.14. Checked pricing and formatted item names with and without a quality icon. The installed code built the manual form, queue, editor, cancellation details and bag columns. Only the three sale forms showed the panel.
+- [x] Checked two Wild Leather Vest links with the installed TradeSkillMaster group map. The Forever sample has no item level ranges. Neither vest matched a group containing only `i:8211::i32`. Both matched the base key `i:8211`, so the shared row had no marker. The queue and editor used the correct item and buyout in both cases. Adding the exact Bear key restored separate markers.
 
 These tests use simulated game frames and market data. They cannot verify rendered positions, live prices or player actions.
 
