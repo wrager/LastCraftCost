@@ -88,13 +88,15 @@ test("only the Core locale path permits the catalog and Chinese punctuation", ()
   }
 });
 
-test("escaped quotes and double hyphens stay inside translations", () => {
-  for (const value of [sample + "--" + sample, '\\"' + sample + '\\"']) {
+test("quoted text and line comments cannot open a Lua long block", () => {
+  for (const value of [sample + "--" + sample, '\\"' + sample + '\\"', "[[" + sample + "]]", "[=[" + sample]) {
     const row = 'label = "' + value + '", -- ';
     const translation = "local locales = {\nruRU = {\n" + row;
     check(locale, translation + "comment\n},\n}");
     assert.throws(() => check(locale, translation + sample + "\n},\n}"), /ASCII/);
   }
+  check(locale, "-- Example [[\n" + catalog);
+  assert.throws(() => check(locale, "--[=[\n" + catalog + "\n]=]"), /ASCII/);
 });
 
 test("only PNG screenshots with a header are accepted in docs/images", () => {

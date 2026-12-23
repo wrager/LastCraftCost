@@ -26,16 +26,20 @@ function localized(locale, value) {
 }
 
 const quoted = String.raw`"(?:[^"\\]|\\.)*"`;
-const stringOrComment = new RegExp(quoted + "|--.*", "g");
+const luaToken = new RegExp(quoted + String.raw`|'(?:[^'\\]|\\.)*'|(?:--)?\[(=*)\[[\s\S]*?(?:\]\1\]|$)|--.*`, "g");
 const localeField = new RegExp(
   String.raw`(?:^|, )[a-z][A-Za-z0-9]* = (${quoted}|\{ ${quoted}(?:, ${quoted}){11} \}|locales\.esES\.\w+)(?=,|$)`, "g");
 
 function parseLocales(text) {
-  for (const match of text.matchAll(/\[(=*)\[[\s\S]*?(?:\]\1\]|$)/g)) checkText(match[0]);
+  text = text.replace(luaToken, token => {
+    if (token.startsWith('"')) return token;
+    checkText(token);
+    return token.replace(/[^\r\n]/g, " ");
+  });
   let locale;
   let inTable = false;
   return text.split("\n").map(line => {
-    const code = line.replace(stringOrComment, token => token.startsWith("--") ? "" : token).trim();
+    const code = line.trim();
     if (code === "local locales = {") inTable = true;
     if (code === "}") inTable = false;
     if (code === "}," || code === "}") locale = undefined;
