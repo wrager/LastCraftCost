@@ -44,6 +44,14 @@ assert(not ns.GetBatch(9))
 local batch, cost = ns.GetBatch(item)
 assert(batch == valid and cost == 248 and batch.complete == nil and batch.extra == "kept")
 assert(not ns.CraftAge(batch.date) and not ns.CraftDate(batch.date))
+local validate, validations = ns.WholeCopper, 0
+function ns.WholeCopper(value)
+    validations = validations + 1
+    return validate(value)
+end
+ns.OpenMarket(key)
+assert(validations == 0 and ns.batches == market, "Entering another zone must not revalidate every saved cost")
+ns.WholeCopper = validate
 ns.SaveBatch(item, nil)
 assert(market[item] == nil)
 ns.SaveBatch(item, 125, time(), "Test Smith", "MAGE")

@@ -25,6 +25,7 @@ function ns.OpenMarket(market)
     end
     if type(LastCraftCostDB[market]) ~= "table" then LastCraftCostDB[market] = {} end
     local batches = LastCraftCostDB[market]
+    if batches == ns.batches then return end
     for key, batch in pairs(batches) do
         if ns.ItemID(key) and batchCost(batch) then
             batch.complete = nil
