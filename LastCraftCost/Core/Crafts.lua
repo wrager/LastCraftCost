@@ -2,7 +2,7 @@ local _, ns = ...
 local events = {}
 ns.CraftEvents = events
 
-local activeRecipe, lastGUID, failedID, failedAt
+local activeRecipe, lastGUID, failure
 local attached
 local function clock() return GetTime and GetTime() or time and time() end
 local function recipe(id, count, selected, level, hooked, guid)
@@ -87,11 +87,13 @@ end
 
 local function capture(id, count, selected, level)
     local recipeID = ns.ItemID(id)
-    if failedID and failedID == recipeID and failedAt == clock() then
-        failedID, failedAt = nil, nil
+    -- A synchronous rejection precedes the CraftRecipe hook in the same frame.
+    local rejected = failure
+    failure = nil
+    if rejected and rejected.id == recipeID and rejected.at == clock() then
+        if rejected.series then activeRecipe = rejected.series end
         return
     end
-    failedID, failedAt = nil, nil
     if activeRecipe and activeRecipe.guid then
         if not activeRecipe.hooked and activeRecipe.id == recipeID then
             activeRecipe = recipe(id, count, selected, level, true, activeRecipe.guid)
@@ -110,11 +112,15 @@ end
 
 function events.TRADE_SKILL_CRAFT_BEGIN(id)
     if activeRecipe and activeRecipe.guid then return end
+    failure = nil
     if not activeRecipe or activeRecipe.id ~= ns.ItemID(id) then activeRecipe = recipe(id) end
 end
 
 function events.UNIT_SPELLCAST_START(unit, guid, id)
-    if unit == "player" and activeRecipe and not activeRecipe.guid and activeRecipe.id == ns.ItemID(id) then
+    if unit ~= "player" then return end
+    id = ns.ItemID(id)
+    if failure and failure.id == id then failure = nil end
+    if activeRecipe and not activeRecipe.guid and activeRecipe.id == id then
         activeRecipe.guid = ns.Readable(guid)
     end
 end
@@ -123,6 +129,7 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
     if unit ~= "player" or not ns.batches then return end
     id, guid = ns.ItemID(id), ns.Readable(guid)
     if not id or guid and guid == lastGUID then return end
+    if failure and failure.id == id then failure = nil end
     if activeRecipe and activeRecipe.guid and guid and activeRecipe.guid ~= guid then return end
     if not activeRecipe or activeRecipe.id ~= id then
         if type(C_TradeSkillUI) ~= "table" or type(C_TradeSkillUI.GetRecipeInfo) ~= "function" then return end
@@ -151,12 +158,18 @@ local function cancel(unit, guid, id, interrupted)
         if activeRecipe.id == id and activeRecipe.guid == guid then activeRecipe = nil end
         return
     end
-    if activeRecipe and activeRecipe.id == id and (interrupted or not activeRecipe.inSeries) then
+    local series
+    if activeRecipe and activeRecipe.id == id then
+        if activeRecipe.inSeries then series = activeRecipe end
         activeRecipe = nil
     end
-    if id and not interrupted then
+    if interrupted then
+        if failure and failure.id == id then failure = nil end
+    elseif id then
         local at = clock()
-        if at then failedID, failedAt = id, at end
+        if at and not (failure and failure.series and failure.at == at) then
+            failure = { id = id, at = at, series = series }
+        end
     end
 end
 function events.UNIT_SPELLCAST_INTERRUPTED(unit, guid, id)
@@ -166,9 +179,10 @@ events.UNIT_SPELLCAST_FAILED = cancel
 events.UNIT_SPELLCAST_FAILED_QUIET = cancel
 
 function events.TRADE_SKILL_CLOSE()
+    failure = nil
     if activeRecipe and not activeRecipe.guid then activeRecipe = nil end
 end
 
 function events.UPDATE_TRADESKILL_CAST_STOPPED(isScrapping)
-    if not isScrapping then activeRecipe = nil end
+    if not isScrapping then activeRecipe, failure = nil, nil end
 end

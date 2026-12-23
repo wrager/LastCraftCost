@@ -169,6 +169,40 @@ e.UPDATE_TRADESKILL_CAST_STOPPED(false)
 success("stopped-optional")
 assert(cost() == 29, "A stopped series must release its optional reagent")
 
+for _, failure in ipairs({ e.UNIT_SPELLCAST_FAILED, e.UNIT_SPELLCAST_FAILED_QUIET }) do
+    for _, event in ipairs({ "unhooked", "begin", "start", "close", "stop", "success", "rejected" }) do
+        begin(recipe, 2, choices)
+        success("first-" .. event)
+        local guid = "next-" .. event
+        if event == "rejected" then
+            onCraftCall = function(id)
+                onCraftCall = nil
+                failure("player", "denied", id)
+                e.UNIT_SPELLCAST_START("party1", "foreign", id)
+                failure("player", "unrelated", 1)
+                e.UNIT_SPELLCAST_SUCCEEDED("player", "unrelated", 1)
+            end
+            begin(recipe, 1)
+        else
+            failure("player", "full", recipe)
+            if event == "close" then e.TRADE_SKILL_CLOSE() end
+            if event == "stop" then e.UPDATE_TRADESKILL_CAST_STOPPED(false) end
+            if event == "success" then e.UNIT_SPELLCAST_SUCCEEDED("player", "immediate", recipe) end
+            if event ~= "unhooked" then
+                onCraftCall = function(id)
+                    onCraftCall = nil
+                    if event == "begin" then e.TRADE_SKILL_CRAFT_BEGIN(id) end
+                    if event == "start" then e.UNIT_SPELLCAST_START("player", guid, id) end
+                end
+                begin(recipe, 1, {})
+            end
+        end
+        e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+        success(guid)
+        assert(cost() == (event == "rejected" and 40 or 29), event .. " after failure cost " .. cost())
+    end
+end
+
 begin(recipe, 1, choices)
 e.TRADE_SKILL_CLOSE()
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
