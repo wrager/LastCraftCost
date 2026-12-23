@@ -52,9 +52,12 @@ const localSources = new Map([
   ["installed", auctionatorFiles],
   ["tsm-installed", [
     "TradeSkillMaster/App/API.lua",
+    "TradeSkillMaster/LibBonusId/LibStub/LibStub.lua",
+    "TradeSkillMaster/LibBonusId/LibBonusId.lua",
     "TradeSkillMaster/LibTSMUtil/Source/Format/MoneyFormatter.lua",
     "TradeSkillMaster/LibTSMTypes/Source/Item/BonusIds.lua",
     "TradeSkillMaster/LibTSMTypes/Source/Item/ItemString.lua",
+    "TradeSkillMaster/LibTSMTypes/Source/Group/Internal/ItemMap.lua",
     "TradeSkillMaster/LibTSMService/Source/Item/VendorBuy.lua",
     "TradeSkillMaster/LibTSMService/Source/AuctionDB/AuctionDB.lua",
     "TradeSkillMaster/LibTSMApp/Source/Config/AuctionDBConfig.lua",

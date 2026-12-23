@@ -2,7 +2,7 @@ local addonName, ns = ...
 gsub, strmatch = string.gsub, string.match
 strfind, strsub, gmatch, max = string.find, string.sub, string.gmatch, math.max
 format, strlower = string.format, string.lower
-tinsert, tremove = table.insert, table.remove
+tinsert, tremove, sort = table.insert, table.remove, table.sort
 min, abs, floor, ceil = math.min, math.abs, math.floor, math.ceil
 function wipe(t)
     for key in pairs(t) do t[key] = nil end
@@ -16,10 +16,17 @@ function strsplit(delimiter, text)
     end
     return unpack(fields)
 end
-function LibStub(name)
-    assert(name == "LibBonusId")
-    return {}
-end
+function strjoin(delimiter, ...) return table.concat({ ... }, delimiter) end
+
+WOW_PROJECT_CAMELOT = "wowf"
+WOW_PROJECT_ID = WOW_PROJECT_CAMELOT
+loadInstalled("TradeSkillMaster/LibBonusId/LibStub/LibStub.lua")
+loadInstalled("TradeSkillMaster/LibBonusId/LibBonusId.lua")
+local foreverBonusTestSample = {
+    version = 3, product = "wowf", bonuses = {}, itemRangeStarts = {},
+    itemTreeBonuses = { [8211] = 26 }, tooltipBonuses = { [12718] = true, [12722] = true },
+}
+LibStub("LibBonusId").LoadData(foreverBonusTestSample)
 
 local query = {}
 function query:Equal(field, count)
@@ -132,6 +139,7 @@ function library:DefineClassType(name)
     modules[name] = addon.LibTSMClass.DefineClass(name)
     return modules[name]
 end
+library.DefineInternalClassType = library.DefineClassType
 function library.IsRetail() return false end
 library.IsVanillaClassic, library.IsBCClassic = library.IsRetail, library.IsRetail
 function library.IsForever() return true end
@@ -146,6 +154,7 @@ local function moneyString(value) return formatter:ToString(value) end
 modules["UI.Money"] = { FromString = money.FromString, ToStringForAH = moneyString, ToStringForUI = moneyString }
 loadInstalled("TradeSkillMaster/LibTSMTypes/Source/Item/BonusIds.lua", "TradeSkillMaster", addon)
 loadInstalled("TradeSkillMaster/LibTSMTypes/Source/Item/ItemString.lua", "TradeSkillMaster", addon)
+loadInstalled("TradeSkillMaster/LibTSMTypes/Source/Group/Internal/ItemMap.lua", "TradeSkillMaster", addon)
 loadInstalled("TradeSkillMaster/LibTSMService/Source/Item/VendorBuy.lua", "TradeSkillMaster", addon)
 loadInstalled("TradeSkillMaster/LibTSMService/Source/AuctionDB/AuctionDB.lua", "TradeSkillMaster", addon)
 loadInstalled("TradeSkillMaster/LibTSMApp/Source/Config/AuctionDBConfig.lua", "TradeSkillMaster", addon)
@@ -205,6 +214,12 @@ assert(TSM_API.GetCustomPriceValue("DBMinBuyout", "i:8211::i33") == 900)
 local suffix = "item:8211:0:0:0:0:0:519"
 assert(ns.AuctionPrice(8211, suffix) == 900 and lastQuote == "i:8211:519",
     "Send the variant to TSM even when AuctionDB returns a base price")
+local bear = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
+local eagle = "item:8211::::::::14:1485::1:1:12718:1:28:5239:::::"
+local bearKey, eagleKey = "i:8211::1:12722", "i:8211::1:12718"
+assert(TSM_API.ToItemString(bear) == bearKey and TSM_API.ToItemString(eagle) == eagleKey)
+assert(ns.AuctionPrice(8211, bear) == 900 and lastQuote == bearKey)
+assert(ns.AuctionPrice(8211, eagle) == 900 and lastQuote == eagleKey)
 assert(TSM_API.GetCustomPriceValue("DBAltMinBuyout", "i:2847") == 100)
 assert(not ns.AuctionPrice(2847) and not ns.ReagentPrice(2847))
 
@@ -218,10 +233,11 @@ AUCTION_HOUSE_BUYOUT_LABEL, AUCTION_HOUSE_QUANTITY_LABEL = "Buyout Price", "Quan
 AUCTION_NUM_STACKS, AUCTION_STACK_SIZE, MAXIMUM_BID_PRICE = "Stacks", "Stack Size", 1000000
 local quality, icon = nil, "|A:Professions-ChatIcon-Quality-Tier3:17:15::1|a"
 local itemInfo = modules["Item.ItemInfo"]
-function itemInfo.GetName(item)
-    if item == "i:2847" then return "Copper Shortsword" end
-    if item == "i:2320" then return "Coarse Thread" end
-end
+local names = {
+    ["i:2847"] = "Copper Shortsword", ["i:2320"] = "Coarse Thread",
+    ["i:8211"] = "Wild Leather Vest", [bearKey] = "Wild Leather Vest of the Bear", [eagleKey] = "Wild Leather Vest of the Eagle",
+}
+function itemInfo.GetName(item) return names[item] end
 function itemInfo.GetQuality() return 2 end
 function itemInfo.GetCraftedQuality() return quality end
 function itemInfo.GetTexture() return 1333 end
@@ -410,7 +426,6 @@ function elements.New(kind)
         BindElement = bindElement, AddChild = addChild, AddChildIf = addChildIf,
     })
 end
-library.DefineInternalClassType = library.DefineClassType
 modules.Rectangle, modules.Range, modules.DelayTimer = {}, {}, { New = newRecorder }
 modules.ObjectPool = { New = function(_, class) return { Get = function() return class() end } end }
 modules.Reactive = { CreateStateSchema = newRecorder }
@@ -459,12 +474,13 @@ assert(editor.children[1].children[2].regions[1].text == "Edit Post",
 assert(row.highlightSelected:GetObjectType() == "Texture", "Expected a ListRow selection texture")
 
 Enum, NUM_TOTAL_EQUIPPED_BAG_SLOTS = { BagIndex = { Backpack = 0 } }, 0
+local slots = {
+    { itemID = 2847, hyperlink = "item:2847", stackCount = 3, isBound = false },
+    { itemID = 2320, hyperlink = "item:2320", stackCount = 5, isBound = false },
+}
 C_Container = {
-    GetContainerNumSlots = function() return 2 end,
-    GetContainerItemInfo = function(_, slot)
-        if slot == 1 then return { itemID = 2847, hyperlink = "item:2847", stackCount = 3, isBound = false } end
-        return { itemID = 2320, hyperlink = "item:2320", stackCount = 5, isBound = false }
-    end,
+    GetContainerNumSlots = function() return #slots end,
+    GetContainerItemInfo = function(_, slot) return slots[slot] end,
 }
 C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, itemInfo.GetTexture() end }
 ItemLocation = { CreateEmpty = function()
@@ -523,3 +539,30 @@ adapter.tick()
 assert(panel.hidden and not sale and marker, "Cancellation details must not show a sale")
 adapter.close()
 assert(not marker)
+
+local members = { "i:8211" }
+local function grouped(key) return modules["Lua.Table"].KeyByValue(members, key) ~= nil end
+local itemMap = modules.GroupItemMap.New(grouped)
+function modules.Group.GetRootPath() return "" end
+function modules.Group.GetPathByItem(key) return grouped(itemMap:Translate(key)) and "Armor" or "" end
+function modules.Group.ItemIterator(path, nested)
+    assert(path == "Armor" and not nested)
+    return ipairs(members)
+end
+
+quality = nil
+slots[1] = { itemID = 8211, hyperlink = bear, stackCount = 1, isBound = false }
+slots[2] = { itemID = 8211, hyperlink = eagle, stackCount = 1, isBound = false }
+ns.SaveBatch(8211, 1000)
+assert(itemMap:Translate(bearKey) == "i:8211" and itemMap:Translate(eagleKey) == "i:8211")
+bags:Populate(itemMap:Translate(eagleKey))
+adapter.open()
+assert(not marker, "A grouped row with two sellable variants must have no market marker")
+members[2] = bearKey
+itemMap:ValueChanged(bearKey)
+adapter.refresh()
+assert(marker and lastQuote == eagleKey, "Only the Eagle remains on the base row")
+bags:Populate(itemMap:Translate(bearKey))
+adapter.tick()
+assert(marker and lastQuote == bearKey, "An explicitly grouped Bear keeps its own row")
+adapter.close()
