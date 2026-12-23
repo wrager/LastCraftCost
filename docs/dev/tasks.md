@@ -23,7 +23,7 @@
 - [x] Request the hovered variant's price and count matching copies for Shift. Keep the saved unit cost by item ID. Omit an uncertain bag total.
 - [x] Preserve the variant in uncolored links. Refresh market markers and Shift when data for the crafted item loads.
 - [x] Mark sale items in Auctionator Selling and the TradeSkillMaster bag list. Mark uncancelled rows in Auctionator Cancelling. Keep all public offers unmarked, including the player's own and mixed rows.
-- [x] Limit manual TradeSkillMaster quantities to sellable copies of the selected variant and the form limit. Exclude bound variants with the same name. Keep the cost visible during invalid input.
+- [x] Show manual TradeSkillMaster profit only when the quantity is within the form limit and every sellable variant matching the name covers it. Exclude bound copies. Keep the cost visible during invalid input.
 - [x] Show cost and profit in the TradeSkillMaster queue and editor for grouped gear with a shared item ID. Keep bound copies out of the match. Hide ambiguous market markers.
 - [x] Make the TradeSkillMaster panel and bag markers optional. Stop the timer when disabled or when the auction house closes. Keep pricing available.
 - [x] Register settings even when inactive. Pause a failed window adapter and show its status without interrupting the other windows or craft recording.
