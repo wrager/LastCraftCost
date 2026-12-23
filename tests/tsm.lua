@@ -225,8 +225,40 @@ do
     slots = { stack(bear, 1), stack(extra, 1) }
     adapter.open()
     local _, cost, _, profit = unpack(panel.labels)
-    assert(not mark(bag), "A shared TSM key cannot identify one of two variants")
-    assert(not panel.hidden and cost.text == "<1000>" and profit.hidden, "Each variant covers only one vest")
+    assert(mark(bag) == "+", "Both sellable links have a positive quote for the same TSM key")
+    assert(not panel.hidden and cost.text == "<1000>" and not profit.hidden and profit.text:match("^%+<280>"))
+    local quotes = { [bear] = 1200, [extra] = 900 }
+    Auctionator = { API = { v1 = { GetAuctionPriceByItemLink = function(_, link) return quotes[link] end } } }
+    prices[key] = nil
+    for _ = 1, 2 do
+        slots[1], slots[2] = slots[2], slots[1]
+        adapter.refresh()
+        assert(not mark(bag) and not profit.hidden, "Conflicting signs hide only the market marker")
+    end
+    quotes[extra] = nil
+    adapter.tick()
+    assert(not mark(bag), "Every sellable variant requires a quote")
+    quotes[extra] = 1300
+    adapter.tick()
+    assert(mark(bag) == "+", "Different prices can still agree on the sign")
+    quotes[extra] = 900
+    slots[2].rejected = true
+    adapter.refresh()
+    assert(mark(bag) == "+" and profit.hidden, "An unsellable variant contributes neither its quote nor its count")
+    slots[2].rejected = false
+    names["i:8211"] = "Bear"
+    function TSM_API.ToItemString() return "i:8211" end
+    adapter.refresh()
+    assert(not mark(bag) and not profit.hidden, "A confirmed base key combines counts despite different signs")
+    function TSM_API.ToItemString() error("Unavailable") end
+    for _ = 1, 2 do
+        slots[1], slots[2] = slots[2], slots[1]
+        adapter.refresh()
+        assert(not mark(bag) and profit.hidden, "A fallback key cannot combine variants")
+    end
+    Auctionator, names["i:8211"], prices[key] = nil, nil, 1200
+    function TSM_API.ToItemString() return key end
+    adapter.refresh()
     count.text = "1"
     adapter.tick()
     assert(not profit.hidden and profit.text:match("^%+<140>"))

@@ -1,67 +1,7 @@
 local addonName, ns = ...
+local bags = ns.TSMBags
 local inventory, panel, groupsHooked
 local marked, current, sale = setmetatable({}, { __mode = "k" }), 0, {}
-
-local function postingString(key, base, groups)
-    if key == base or not TSM_API.GetGroupPathByItem or not TSM_API.GetGroupItems then return key end
-    local ok, path = pcall(TSM_API.GetGroupPathByItem, key)
-    if not ok or not path then return key end
-    if not groups[path] then
-        local loaded, members = pcall(TSM_API.GetGroupItems, path, false, {})
-        if not loaded or not ns.ReadableTable(members) then return key end
-        groups[path] = {}
-        for _, member in ipairs(members) do groups[path][member] = true end
-    end
-    return groups[path][key] and key or base
-end
-
-local function ownedItems()
-    local items, groups = {}, {}
-    for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local info = ns.ReadableTable(C_Container.GetContainerItemInfo(bag, slot))
-            local id = info and ns.ItemID(info.itemID)
-            local count = id and ns.ItemID(info.stackCount)
-            local link = count and ns.MatchingLink(id, info.hyperlink)
-            local variant = link and ns.VariantKey(id, link)
-            if variant and ns.Readable(info.isBound) == false then
-                if not items[variant] then
-                    local key = ns.TSMItemString(id, link)
-                    items[variant] = { id = id, link = link, key = key, posting = postingString(key, "i:" .. id, groups) }
-                end
-                table.insert(items[variant], { bag, slot, count })
-            end
-        end
-    end
-    return items
-end
-local function sellableQuantity(item)
-    if item.count then return item.count end
-    local location, count = ItemLocation:CreateEmpty(), 0
-    for _, slot in ipairs(item) do
-        location:SetBagAndSlot(slot[1], slot[2])
-        if ns.Readable(location:IsValid()) and ns.Readable(C_AuctionHouse.IsSellItemValid(location, false)) then
-            count = count + slot[3]
-        end
-    end
-    item.count = count
-    return count
-end
-
-local function resolve(name, manual)
-    if not name then return end
-    local id, match
-    for _, item in pairs(inventory) do
-        local key = manual and item.key or item.posting
-        item[key] = item[key] or ns.Readable(TSM_API.GetItemName(key))
-        if item[key] == name then
-            if id and id ~= item.id then return end
-            id = item.id
-            if sellableQuantity(item) > 0 then match = manual and math.min(match or item.count, item.count) or match == nil and item or false end
-        end
-    end
-    return id, match
-end
 
 local function visible(frame)
     return type(frame) == "table" and frame.TSMSetDebugObject and not frame:IsForbidden() and ns.Readable(frame:IsVisible())
@@ -107,9 +47,9 @@ end
 local function markRow(row)
     if not row.highlightSelected then return end
     local text = caption(row, "^|T%d+:0|t ")
-    local id, item = resolve(ns.DisplayItemName(text))
+    local id, item = bags.resolve(inventory, ns.DisplayItemName(text))
     if not item or select(5, C_Item.GetItemInfoInstant(id)) ~= tonumber(text:match("^|T(%d+)")) then return end
-    if item.tick ~= current then item.tick, item.quote = current, ns.GetQuote(id, item.link) end
+    if item.tick ~= current then item.tick, item.quote = current, bags.quote(item) end
     if not item.quote then return end
     if marked[row] == nil then row:HookScript("OnHide", clearRow) end
     marked[row] = current
@@ -154,7 +94,7 @@ local function scan(frame)
     end
     eachChild(frame, scan)
 end
-local function product(child) return resolve(ns.DisplayItemName(caption(child)), sale.manual) end
+local function product(child) return bags.resolve(inventory, ns.DisplayItemName(caption(child)), sale.manual) end
 local function readForm()
     local id, item = eachChild(sale.form, eachChild, product)
     local count = sale.quantity
@@ -197,7 +137,7 @@ end
 function ns.TickTSM()
     local root = ns.CanWatchTSM() and auctionWindow()
     if not root then return ns.CloseTSM() end
-    inventory = inventory or ownedItems()
+    inventory = inventory or bags.read()
     current, sale.form, sale.editing = current + 1, nil, nil
     scan(root)
     for row, tick in pairs(marked) do

@@ -17,7 +17,7 @@ assert.match(toc, /^## SavedVariables: LastCraftCostDB, LastCraftCostSettings$/m
 assert.deepEqual(manifest, [
   "Core\\Guard.lua", "Core\\Locale.lua", "Core\\Store.lua", "Core\\Quote.lua", "Core\\Prices.lua", "Core\\Crafts.lua",
   "UI\\Widgets.lua", "UI\\Tooltips.lua", "UI\\Settings.lua", "UI\\Blizzard.lua", "UI\\Auctionator.lua",
-  "UI\\TradeSkillMaster.lua", "UI\\Events.lua",
+  "UI\\TradeSkillMasterBags.lua", "UI\\TradeSkillMaster.lua", "UI\\Events.lua",
 ]);
 const files = readdirSync(addon, { recursive: true }).filter(path => path.endsWith(".lua"));
 assert.deepEqual([...modules].sort(), files.map(path => path.replaceAll(sep, "/")).sort());

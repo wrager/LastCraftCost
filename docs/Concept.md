@@ -26,6 +26,8 @@ LastCraftCost remembers your reagent choices when you start a batch. It checks p
 
 The sale form uses your buyout per item and the selected quantity. You can try a price even if neither addon has a market price. Clearing the price or quantity hides the profit and leaves the unit cost visible.
 
+Manual posting in TradeSkillMaster counts sellable copies it identifies as the same item. If those copies have conflicting market signs, the bag marker disappears. You can still see the profit at your own buyout.
+
 LastCraftCost applies the 5% fee once to the entire sale. It rounds the proceeds down to whole copper and subtracts the material cost for all items sold. Deposits and postage are excluded. The fixed fee can make estimates inaccurate at neutral auction houses.
 
 The break-even price is the lowest buyout that covers the cost of one item. Divide the unit cost by 0.95 and round up to whole copper.

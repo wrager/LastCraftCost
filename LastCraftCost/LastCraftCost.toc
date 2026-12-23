@@ -41,5 +41,6 @@ UI\Tooltips.lua
 UI\Settings.lua
 UI\Blizzard.lua
 UI\Auctionator.lua
+UI\TradeSkillMasterBags.lua
 UI\TradeSkillMaster.lua
 UI\Events.lua

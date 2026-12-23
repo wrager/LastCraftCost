@@ -47,9 +47,9 @@ function ns.TSMItemString(id, link)
     if link and type(TSM_API) == "table" and type(TSM_API.ToItemString) == "function" then
         local ok, variant = pcall(TSM_API.ToItemString, link)
         variant = ok and ns.Readable(variant)
-        if type(variant) == "string" and tonumber(variant:match("^i:(%d+)")) == id then return variant end
+        if type(variant) == "string" and tonumber(variant:match("^i:(%d+)")) == id then return variant, true end
     end
-    return "i:" .. id
+    return "i:" .. id, false
 end
 
 local function tsmPrice(id, link, reagent)

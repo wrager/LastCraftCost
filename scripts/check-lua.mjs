@@ -22,7 +22,7 @@ const uiNames = new Set([
   "CanWatchTSM", "CloseTSM", "TickTSM", "RefreshTSM", "OpenTSM", "OnTSMUISettingChanged",
   "AttachTooltips", "RefreshTooltips", "InitSettings", "RegisterSettings", "ScheduleRefresh",
   "SafeCallAdapter", "IsAdapterDegraded", "ResetAdapterBreaker", "adapterDegraded",
-  "BlizzardAdapter", "AuctionatorAdapter", "TSMAdapter",
+  "BlizzardAdapter", "AuctionatorAdapter", "TSMAdapter", "TSMBags",
 ]);
 
 function* sources(directory = "") {

@@ -56,13 +56,13 @@ The price source requests `DBMinBuyout` for the current market and `vendorBuy` f
 
 | Form | Quantity used for profit |
 | --- | --- |
-| `ShoppingPostDialogPriceView` | Entered quantity up to 5000 and within the sellable count of every matching sellable variant |
+| `ShoppingPostDialogPriceView` | Entered quantity up to 5000 and within the sellable count of every matching item key |
 | `AuctioningPostDetails` | Displayed queue quantity |
 | `AuctioningEditDialog` | Locked stack size with the edited buyout |
 
-The adapter matches colored names to unbound bag items through `TSM_API.ToItemString` and `GetItemName`. It checks bag locations with `C_AuctionHouse.IsSellItemValid`. When one name identifies several sellable variants of the same item, the manual form shows profit when every sellable variant covers the entered quantity. Otherwise it shows only the shared cost. The queue and its editor can use the displayed quantity as long as the item ID is clear.
+[TradeSkillMasterBags.lua](../../LastCraftCost/UI/TradeSkillMasterBags.lua) matches colored names to unbound bag items through `TSM_API.ToItemString` and `GetItemName`. It sums sellable copies with the same confirmed key. A failed conversion keeps variants separate. Only locations accepted by `C_AuctionHouse.IsSellItemValid` contribute to the count or marker. When the same name matches several sellable keys of one item, the manual form uses the smallest available count. The queue and editor can use the displayed quantity as long as the item ID is clear.
 
-For grouped gear, `GetGroupPathByItem` and `GetGroupItems` identify the posting name. An explicitly listed variant keeps its own name. Items grouped by level or base item use the base name. The `AuctioningBagScrollTable` marker requires one sellable variant and a matching icon. Hiding a row clears its marker. Bag updates and group membership changes invalidate cached matches.
+For grouped gear, `GetGroupPathByItem` and `GetGroupItems` identify the posting name. An explicitly listed variant keeps its own name. Items grouped by level or base item use the base name. The `AuctioningBagScrollTable` marker requires a matching icon and one sellable key. All sellable variants of that key must have a quote with the same sign. Hiding a row clears its marker. Bag updates and group membership changes invalidate cached matches.
 
 [Checks](CHECKS.md) | [Roadmap](tasks.md) | [Cost per item](../Concept.md)
 
