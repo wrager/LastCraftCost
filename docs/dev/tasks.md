@@ -42,6 +42,7 @@
 - [x] Keep `LastCraftCost/` directly loadable from the game without copying files from a source tree. Add `.pkgmeta` for packaging.
 - [x] Build and verify a deterministic ZIP with `scripts/build.mjs`. Include only the installable folder, its runtime files and the license.
 - [x] Configure GitHub Actions to test the branch and build the test ZIP. Run the two installed addon suites locally.
+- [x] Require both installed addon tests [before every release](CHECKS.md#before-every-release) and when pushing a version tag.
 - [ ] Add a real in-game screenshot to `docs/images/` and show it in the README.
 - [x] Check the package, lockfile and TOC versions before commits, tests and builds.
 - [ ] After player verification, prepare the release from the tested commit. Adapt retries from `sbg-scout`. Match `v0.3.0`, the package version, TOC and ZIP. Prepare short English release notes and a draft GitHub release with the verified ZIP and checksum.

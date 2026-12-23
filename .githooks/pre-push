@@ -1,2 +1,22 @@
 #!/bin/sh
-exec node scripts/check-language.mjs pre-push
+set -e
+updates=$(cat)
+printf '%s\n' "$updates" | node scripts/check-language.mjs pre-push
+
+while read -r local_ref tip remote_ref base; do
+  if [ "$local_ref" = "(delete)" ]; then continue; fi
+  if ! printf '%s\n' "$remote_ref" | grep -Eq '^refs/tags/v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$'; then continue; fi
+  commit=$(git rev-parse --verify "$tip^{commit}")
+  if [ "$commit" != "$(git rev-parse HEAD)" ]; then
+    echo "Check out the tagged commit before pushing $remote_ref." >&2
+    exit 1
+  fi
+  changes=$(git status --porcelain -- LastCraftCost scripts tests package.json package-lock.json)
+  if [ -n "$changes" ]; then
+    echo "Cannot check $remote_ref with uncommitted changes to addon or test files." >&2
+    exit 1
+  fi
+  npm run release:check </dev/null
+done <<EOF
+$updates
+EOF

@@ -81,6 +81,14 @@ To run only the installed tests, use `npm run test:lua -- installed tsm-installe
 
 The installed TradeSkillMaster test checks the empty item level ranges and bonus map in `LibBonusId/DataForever.lua`. It uses a small test sample for Lua calls. Recheck that sample if the format or either field changes.
 
+### Before every release
+
+Check out the tested commit and set `WOW_ADDONS_DIR` as shown above. Run `npm run build:release` before creating the version tag. This runs `release:check` against the installed Auctionator and TradeSkillMaster before building the ZIP. Both `installed` and `tsm-installed` must pass. If the command fails, stop. A ZIP from a previous build may still be in `dist/`.
+
+When you push a `vX.Y.Z` tag, the project pre-push hook runs the same two tests again. It requires the tagged commit to be checked out and the addon, scripts, tests and package files to be clean. Tags created directly on GitHub bypass local hooks.
+
+### Build checks
+
 - `scripts/check-lua.mjs` compiles addon and test code as Lua 5.1. It limits addon modules to 250 lines and rejects UI references in Core and removed identifiers in both layers. Keep the TradeSkillMaster adapter within 220 lines.
 - `scripts/check-version.mjs` compares the package, lockfile and TOC in the index before a commit and in the working files during tests and builds. After a tag, changing the addon requires a higher version. You can rebuild an older release at its tag with unchanged addon files.
 - `scripts/build.mjs` creates a deterministic ZIP in `dist/`. It checks the TOC, icon, every Lua module listed in the TOC and MIT license against the extracted bytes. Compare the printed SHA-256 across builds of the same sources.

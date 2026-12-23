@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -50,8 +50,52 @@ function repository(t, version = "0.3.0") {
   setVersion(version);
   write("LastCraftCost/Main.lua", "return 1\n");
   snapshot();
-  return { git, write, setVersion, snapshot, check };
+  return { git, write, setVersion, snapshot, check, options };
 }
+
+test("release builds fail before packaging if the installed suites cannot run", () => {
+  const env = { ...process.env };
+  delete env.WOW_ADDONS_DIR;
+  const result = spawnSync(process.execPath, [process.env.npm_execpath, "run", "build:release"],
+    { env, encoding: "utf8", windowsHide: true });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /FAIL installed .*WOW_ADDONS_DIR/);
+  assert.match(result.stderr, /FAIL tsm-installed .*WOW_ADDONS_DIR/);
+  assert.doesNotMatch(result.stdout, /SKIP|SHA256/);
+});
+
+test("pushing a version tag requires the installed suites on the tagged commit", t => {
+  const { git, write, snapshot, options } = repository(t);
+  const { cwd, env } = options;
+  mkdirSync(join(cwd, "scripts"));
+  for (const file of ["check-language.mjs", "language-policy.mjs"]) {
+    copyFileSync(join("scripts", file), join(cwd, "scripts", file));
+  }
+  const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+  write("package.json", JSON.stringify({ version: "0.3.0", scripts }));
+  write("scripts/test.mjs", `
+    console.log("Testing", ...process.argv.slice(2));
+    if (!process.env.WOW_ADDONS_DIR) process.exitCode = 1;
+  `);
+  snapshot();
+  git("config", "core.hooksPath", fileURLToPath(new URL("../.githooks", import.meta.url)));
+  const push = (...refs) => spawnSync("git", ["push", "--dry-run", ".", ...refs], options);
+  delete env.WOW_ADDONS_DIR;
+  const tag = "HEAD:refs/tags/v0.3.0";
+  const blocked = push("HEAD:refs/heads/test", tag);
+  assert.equal(blocked.status, 1, blocked.stderr);
+  assert.match(blocked.stdout + blocked.stderr, /Testing installed tsm-installed/);
+  const other = push("HEAD:refs/heads/test", "HEAD:refs/tags/preview");
+  assert.equal(other.status, 0, other.stderr);
+  env.WOW_ADDONS_DIR = "fixture";
+  git("tag", "-a", "candidate", "-m", "Candidate");
+  const allowed = push("candidate:refs/tags/v0.3.0");
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.match(allowed.stdout + allowed.stderr, /Testing installed tsm-installed/);
+  assert.match(push("HEAD~1:refs/tags/v0.3.0").stderr, /Check out the tagged commit/);
+  write("LastCraftCost/Main.lua", "return 2\n");
+  assert.match(push(tag).stderr, /uncommitted changes/);
+});
 
 test("package and TOC versions must match and have three canonical numeric components", t => {
   const { check, setVersion } = repository(t);

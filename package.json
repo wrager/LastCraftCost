@@ -12,6 +12,8 @@
     "hooks:install": "node scripts/install-hooks.mjs",
     "check:language": "node scripts/check-language.mjs",
     "check:version": "node scripts/check-version.mjs",
+    "release:check": "node scripts/test.mjs installed tsm-installed",
+    "build:release": "npm run release:check && npm run build",
     "build": "node scripts/check-lua.mjs && node scripts/check-language.mjs worktree && node scripts/check-version.mjs && node scripts/build.mjs"
   },
   "devDependencies": {
