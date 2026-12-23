@@ -136,23 +136,32 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
     ns.SaveBatch(activeRecipe.output, cost, time(), ns.Readable(GetUnitName and GetUnitName("player", true)), ns.Readable(class))
     activeRecipe.guid = nil
     activeRecipe.remaining = activeRecipe.remaining - 1
-    if activeRecipe.remaining <= 0 then activeRecipe = nil end
+    if activeRecipe.remaining > 0 then
+        activeRecipe.inSeries = true
+    else
+        activeRecipe = nil
+    end
     return true
 end
 
-local function cancel(unit, guid, id)
+local function cancel(unit, guid, id, interrupted)
     if unit ~= "player" then return end
     id, guid = ns.ItemID(id), ns.Readable(guid)
-    if activeRecipe then
-        if activeRecipe.id == id and (not activeRecipe.guid or activeRecipe.guid == guid) then
-            activeRecipe = nil
-        end
-    elseif id then
+    if activeRecipe and activeRecipe.guid then
+        if activeRecipe.id == id and activeRecipe.guid == guid then activeRecipe = nil end
+        return
+    end
+    if activeRecipe and activeRecipe.id == id and (interrupted or not activeRecipe.inSeries) then
+        activeRecipe = nil
+    end
+    if id and not interrupted then
         local at = clock()
         if at then failedID, failedAt = id, at end
     end
 end
-events.UNIT_SPELLCAST_INTERRUPTED = cancel
+function events.UNIT_SPELLCAST_INTERRUPTED(unit, guid, id)
+    cancel(unit, guid, id, true)
+end
 events.UNIT_SPELLCAST_FAILED = cancel
 events.UNIT_SPELLCAST_FAILED_QUIET = cancel
 

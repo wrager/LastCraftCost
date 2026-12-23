@@ -145,6 +145,30 @@ begin(recipe, 1, choices)
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
 success("after-sync-refusal")
 assert(cost() == 29, "A synchronous failure inside CraftRecipe before hooksecurefunc must not stick")
+local function reject(id)
+    onCraftCall = nil
+    e.UNIT_SPELLCAST_FAILED_QUIET("player", "between-crafts", id)
+end
+begin(recipe, 2)
+success("basic-first")
+onCraftCall = reject
+begin(recipe, 1, choices)
+e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+success("basic-second")
+assert(cost() == 29, "A rejected choice changed the cost of the next craft to " .. cost())
+begin(recipe, 3, choices)
+success("optional-first")
+onCraftCall = reject
+begin(recipe, 1)
+onCraftCall = reject
+begin(otherRecipe, 1)
+e.TRADE_SKILL_CRAFT_BEGIN(recipe)
+success("optional-second")
+assert(cost() == 40, "Failed attempts must preserve the optional reagent of a running series")
+e.UPDATE_TRADESKILL_CAST_STOPPED(false)
+success("stopped-optional")
+assert(cost() == 29, "A stopped series must release its optional reagent")
+
 begin(recipe, 1, choices)
 e.TRADE_SKILL_CLOSE()
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
