@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import assert from "node:assert/strict";
+import { inflateRawSync } from "node:zlib";
 import { Lua } from "wasmoon-lua5.1";
 
 const addon = "LastCraftCost";
@@ -79,6 +80,23 @@ const localSources = new Map([
   ]],
 ]);
 
+function checkForeverSample(root) {
+  const source = read(join(root, "TradeSkillMaster/LibBonusId/DataForever.lua"));
+  const payload = source.match(/^local DATA = "([A-Za-z0-9+/=]+)"/m);
+  const message = "Check the tsm-installed sample against the updated DataForever.lua";
+  assert.ok(payload, message);
+  let data;
+  try {
+    data = inflateRawSync(Buffer.from(payload[1], "base64"));
+  } catch (cause) {
+    throw new Error(message, { cause });
+  }
+  // The sample assumes an empty CBOR array of range starts and an empty bonus map.
+  for (const marker of ["\x6fitemRangeStarts\x80", "\x67bonuses\xa0"]) {
+    assert.ok(data.includes(Buffer.from(marker, "latin1")), message);
+  }
+}
+
 async function run(suite, locale) {
   const lua = await Lua.create();
   try {
@@ -131,6 +149,7 @@ async function run(suite, locale) {
     if (localSources.has(suite)) {
       assert(process.env.WOW_ADDONS_DIR, "Set WOW_ADDONS_DIR to the local AddOns directory");
       const root = resolve(process.env.WOW_ADDONS_DIR);
+      if (suite === "tsm-installed") checkForeverSample(root);
       const dependency = suite === "installed" ? "Auctionator" : "TradeSkillMaster";
       const addonToc = read(join(root, dependency, dependency + ".toc"));
       const versions = addonToc.match(/^## Interface:\s*(.+)$/m)?.[1].split(",").map(value => value.trim());

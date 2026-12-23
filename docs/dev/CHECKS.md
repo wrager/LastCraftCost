@@ -78,6 +78,8 @@ npm run build
 
 To run only the installed tests, use `npm run test:lua -- installed tsm-installed`.
 
+The installed TradeSkillMaster test checks the empty item level ranges and bonus map in `LibBonusId/DataForever.lua`. It uses a small test sample for Lua calls. Recheck that sample if the format or either field changes.
+
 - `scripts/check-lua.mjs` compiles addon and test code as Lua 5.1. It limits addon modules to 250 lines and rejects UI references in Core and removed identifiers in both layers. Keep the TradeSkillMaster adapter within 220 lines.
 - `scripts/check-version.mjs` compares the package, lockfile and TOC in the index before a commit and in the working files during tests and builds. After a tag, changing the addon requires a higher version. You can rebuild an older release at its tag with unchanged addon files.
 - `scripts/build.mjs` creates a deterministic ZIP in `dist/`. It checks the TOC, icon, 13 modules in `Core/` and `UI/`, and MIT license against the extracted bytes. Compare the printed SHA-256 across builds of the same sources.
