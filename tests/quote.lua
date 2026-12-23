@@ -41,6 +41,7 @@ local link = "|Hitem:2841|h[Bronze Bar]|h"
 assert(ns.LinkItemID(link) == id and ns.MatchingLink(id, link) == link)
 assert(not ns.MatchingLink(2840, link) and not ns.MatchingLink(nil, "bad"))
 assert(not ns.LinkItemID("item:0") and not ns.LinkItemID(secret) and not ns.LinkItemID("bad"))
+assert(not ns.LinkItemID("questitem:2841") and not ns.LinkItemID("item:2841abc"), "Match only complete item IDs")
 assert(ns.DisplayItemName("|cff00ff00Bronze Bar|r") == "Bronze Bar")
 assert(ns.DisplayItemName("|cnIQ2:Bronze Bar |A:Quality:12:12|a|r") == "Bronze Bar")
 assert(ns.DisplayItemName("|cnIQ2:Bronze Bar |T:Quality:12:12|t|r") == "Bronze Bar")

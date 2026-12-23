@@ -37,7 +37,10 @@ end
 
 function ns.LinkItemID(link)
     link = ns.Readable(link)
-    if type(link) == "string" then return ns.ItemID(tonumber(link:match("item:(%d+)"))) end
+    if type(link) ~= "string" then return end
+    local id, delimiter = link:match("^item:(%d+)(.?)")
+    if not id then id, delimiter = link:match("|Hitem:(%d+)(.?)") end
+    if delimiter == "" or delimiter == ":" or delimiter == "|" then return ns.ItemID(tonumber(id)) end
 end
 
 function ns.MatchingLink(itemID, link)
