@@ -205,6 +205,33 @@ end
 do
     local root = window()
     local bag, name = listing(root, { item = {}, selected = {}, operation = {}, group = {} })
+    local bear = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
+    local extra = "item:8211::::::::14:1485::1:2:12722:999999:1:28:5239:::::"
+    local key = "i:8211::1:12722"
+    function TSM_API.ToItemString() return key end
+    names[key], prices[key] = "Bear", 1200
+    name.text = "|T1333:0|t |cffFFFFFFBear|r"
+    local manual = frame(root)
+    label(frame(manual), "|cffFFFFFFBear|r")
+    local count = field(manual, AUCTION_HOUSE_QUANTITY_LABEL, "2", true)
+    field(frame(manual), AUCTION_HOUSE_BUYOUT_LABEL, "12s 0c", true)
+    slots = { stack(bear, 1), stack(extra, 1) }
+    adapter.open()
+    local _, cost, _, profit = unpack(panel.labels)
+    assert(not mark(bag), "A shared TSM key cannot identify one of two variants")
+    assert(not panel.hidden and cost.text == "<1000>" and profit.hidden, "Each variant covers only one vest")
+    count.text = "1"
+    adapter.tick()
+    assert(not profit.hidden and profit.text:match("^%+<140>"))
+    slots[2], count.text = stack(bear, 1), "2"
+    adapter.refresh()
+    assert(mark(bag) == "+" and not profit.hidden and profit.text:match("^%+<280>"), "Identical copies add up")
+    TSM_API.ToItemString = nil
+end
+
+do
+    local root = window()
+    local bag, name = listing(root, { item = {}, selected = {}, operation = {}, group = {} })
     local offers = listing(root, { item = {}, seller = {}, buyout = {} })
     adapter.open()
     assert(mark(bag) == "+" and #offers.textures == 0)

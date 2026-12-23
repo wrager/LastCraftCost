@@ -217,6 +217,10 @@ local bear = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local eagle = "item:8211::::::::14:1485::1:1:12718:1:28:5239:::::"
 local bearKey, eagleKey = "i:8211::1:12722", "i:8211::1:12718"
 assert(TSM_API.ToItemString(bear) == bearKey and TSM_API.ToItemString(eagle) == eagleKey)
+local bearWithExtraBonus = "item:8211::::::::14:1485::1:2:12722:999999:1:28:5239:::::"
+assert(TSM_API.ToItemString(bearWithExtraBonus) == bearKey)
+local bearVariant, extraVariant = ns.VariantKey(8211, bear), ns.VariantKey(8211, bearWithExtraBonus)
+assert(bearVariant and extraVariant and bearVariant ~= extraVariant)
 assert(ns.AuctionPrice(8211, bear) == 900 and lastQuote == bearKey)
 assert(ns.AuctionPrice(8211, eagle) == 900 and lastQuote == eagleKey)
 assert(TSM_API.GetCustomPriceValue("DBAltMinBuyout", "i:2847") == 100)
