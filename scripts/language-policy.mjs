@@ -25,16 +25,16 @@ function localized(locale, value) {
   return true;
 }
 
-const quoted = String.raw`"(?:[^"\\]|\\.)*"`;
-const luaToken = new RegExp(quoted + String.raw`|'(?:[^'\\]|\\.)*'|(?:--)?\[(=*)\[[\s\S]*?(?:\]\1\]|$)|--.*`, "g");
+const quoted = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
+const luaToken = new RegExp(quoted + String.raw`|'(?:[^'\\]|\\[\s\S])*'|(?:--)?\[(=*)\[[\s\S]*?(?:\]\1\]|$)|--.*`, "g");
 const localeField = new RegExp(
   String.raw`(?:^|, )[a-z][A-Za-z0-9]* = (${quoted}|\{ ${quoted}(?:, ${quoted}){11} \}|locales\.esES\.\w+)(?=,|$)`, "g");
 
 function parseLocales(text) {
   text = text.replace(luaToken, token => {
     if (token.startsWith('"')) return token;
-    checkText(token);
-    return token.replace(/[^\r\n]/g, " ");
+    // Leave forbidden bytes on their original lines for the final ASCII check.
+    return token.replace(/[\t\x20-\x7e]/g, " ");
   });
   let locale;
   let inTable = false;

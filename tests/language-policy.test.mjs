@@ -88,6 +88,24 @@ test("only the Core locale path permits the catalog and Chinese punctuation", ()
   }
 });
 
+test("locale errors point to the original line in comments and literals", () => {
+  const prefix = "-- header\n-- ascii\n";
+  for (const token of ["-- " + sample, "local s = '" + sample + "'", "[[" + sample + "]]"]) {
+    assert.throws(() => check(locale, prefix + token), /line 3$/);
+  }
+  assert.throws(() => check(locale, prefix + "--[[\n" + sample + "]]"), /line 4$/);
+});
+
+test("locale tokens retain escaped newlines in both kinds of quotes", () => {
+  for (const newline of ["\n", "\r\n"]) {
+    for (const quote of ['"', "'"]) {
+      const note = "local note = " + quote + "a\\" + newline + "b [[" + quote + newline;
+      check(locale, note + catalog);
+      assert.throws(() => check(locale, note + "-- " + sample), /line 3$/);
+    }
+  }
+});
+
 test("quoted text and line comments cannot open a Lua long block", () => {
   for (const value of [sample + "--" + sample, '\\"' + sample + '\\"', "[[" + sample + "]]", "[=[" + sample]) {
     const row = 'label = "' + value + '", -- ';
