@@ -242,6 +242,10 @@ bag:replace({ id = hidden, hyperlink = hidden })
 assert(bag:NumLines() == 0)
 bag:replace({ id = 102 })
 assert(bag:value(label(0)) == "<20>" .. unit)
+bag.data = nil
+ns.RefreshTooltips()
+assert(bag:visible() == 0, "Missing primary data must hide the previous item")
+bag:replace({ id = 102 })
 bag.data = { id = 104 }
 ns.RefreshTooltips()
 assert(bag:visible() == 0)
@@ -294,6 +298,14 @@ assert(bars:visible() == 6 and bars:value(profit) == "+<50>" .. unit)
 expectTotal(5, "+<704>", 14)
 expectTotal(6, "+<1408>", 28)
 assert(update() == 6 and bars:NumLines() == 6)
+bars.data.hyperlink = "|cnIQ1:|Hitem:2841|h[Bronze Bar]|h|r"
+contents[0][1].hyperlink = "|cffffffff|Hitem:2841|h[Bronze Bar]|h|r"
+assert(update() == 6, "Link colors must not change the hovered stack")
+expectTotal(5, "+<704>", 14)
+expectTotal(6, "+<1408>", 28)
+contents[0][1].hyperlink = "item:2841::::::::::::1"
+assert(update() == 4, "An incomplete bonus list makes both quantities uncertain")
+bars.data.hyperlink, contents[0][1].hyperlink = nil, nil
 ns.SaveBatch(2841, 2^53 - 1, now)
 assert(update() == 3 and bars:value(profit) and not bars:value(threshold), "Omit imprecise break-even and stack totals")
 ns.SaveBatch(2841, 248, now)
@@ -449,3 +461,10 @@ for getter, args in pairs({
     update()
     assert(bars:value(profit) == "+<140>" .. unit, getter .. " lost the vest's item link")
 end
+
+source, C_Item = nil, nil
+bars.data.hyperlink = bear
+assert(update() == 5)
+expectTotal(5, "+<280>", 2)
+contents[0][2].hyperlink = nil
+assert(update() == 4, "Without a slot link or item metadata the two matching vests are only a partial total")
