@@ -4,7 +4,7 @@ LastCraftCost reads prices and sale forms. It never starts a search, edits a pri
 
 ## Architecture
 
-The 13 modules in `Core/` and `UI/` form four logical layers.
+The 14 modules in `Core/` and `UI/` form four logical layers.
 
 1. **Data access.** [Guard.lua](../../LastCraftCost/Core/Guard.lua) validates readable values, item links and variants. [Store.lua](../../LastCraftCost/Core/Store.lua) keeps the latest craft per market and item. [Prices.lua](../../LastCraftCost/Core/Prices.lua) selects the market and queries the pricing addons.
 2. **Estimates.** [Crafts.lua](../../LastCraftCost/Core/Crafts.lua) records the material cost per item after a successful craft. [Quote.lua](../../LastCraftCost/Core/Quote.lua) calculates the break-even price and applies the 5% fee once to the entire sale.
