@@ -62,7 +62,9 @@ The price source requests `DBMinBuyout` for the current market and `vendorBuy` f
 
 [TradeSkillMasterBags.lua](../../LastCraftCost/UI/TradeSkillMasterBags.lua) matches colored names to unbound bag items through `TSM_API.ToItemString` and `GetItemName`. It sums sellable copies with the same confirmed key. A failed conversion keeps variants separate. Only locations accepted by `C_AuctionHouse.IsSellItemValid` contribute to the count or marker. When the same name matches several sellable keys of one item, the manual form uses the smallest available count. The queue and editor can use the displayed quantity as long as the item ID is clear.
 
-For grouped gear, `GetGroupPathByItem` and `GetGroupItems` identify the posting name. An explicitly listed variant keeps its own name. Items grouped by level or base item use the base name. The `AuctioningBagScrollTable` marker requires a matching icon and one sellable key. All sellable variants of that key must have a quote with the same sign. Hiding a row clears its marker. Bag updates and group membership changes invalidate cached matches.
+For grouped gear, `GetGroupPathByItem` and `GetGroupItems` identify the posting name. An explicitly listed variant keeps its own name. Items grouped by level or base item use the base name.
+
+Only `AuctioningBagScrollTable` rows use icons to distinguish items with the same name. All matching names must have known icons and the row icon must identify one item ID. The marker requires one sellable key. All sellable variants of that key must have a quote with the same sign. Hiding a row clears its marker. Bag updates and group membership changes invalidate cached matches.
 
 [Checks](CHECKS.md) | [Roadmap](tasks.md) | [Cost per item](../Concept.md)
 

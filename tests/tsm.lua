@@ -34,8 +34,8 @@ C_AuctionHouse = { IsSellItemValid = function(location, showError)
     checks = checks + 1
     return not slots[location.slot].rejected
 end }
-local icons = { [4000] = 1334 }
-C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, icons[id] or 1333 end }
+local icons = { [2841] = 1333, [4000] = 1334, [8211] = 1333 }
+C_Item = { GetItemInfoInstant = function(id) return id, nil, nil, nil, icons[id] end }
 TSM_API = {
     IsUIVisible = function(key) assert(key == "AUCTION") return true end,
     GetItemName = function(item) return names[item] end,
@@ -297,7 +297,17 @@ do
     assert(mark(bag) == "-" and #bag.textures == 1)
     slots[2] = stack("item:4000", 1)
     adapter.refresh()
-    assert(not mark(bag), "Different icons leave two IDs named Bronze Bar ambiguous")
+    assert(mark(bag) == "-", "The icon identifies Bronze Bar 2841 among namesakes")
+    name.text = "|T1334:0|t " .. bronze
+    adapter.tick()
+    assert(not mark(bag), "The other Bronze Bar has no saved cost")
+    name.text = "|T1333:0|t " .. bronze
+    icons[4000] = nil
+    adapter.refresh()
+    assert(not mark(bag), "An unknown icon cannot rule out a namesake")
+    icons[4000] = 1334
+    adapter.tick()
+    assert(mark(bag) == "-", "A late icon resolves the bag row")
     icons[4000] = 1333
     adapter.refresh()
     assert(not mark(bag), "Equal icons leave the name ambiguous")

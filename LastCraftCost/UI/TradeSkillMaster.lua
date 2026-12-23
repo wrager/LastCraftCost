@@ -47,8 +47,10 @@ end
 local function markRow(row)
     if not row.highlightSelected then return end
     local text = caption(row, "^|T%d+:0|t ")
-    local id, item = bags.resolve(inventory, ns.DisplayItemName(text))
-    if not item or select(5, C_Item.GetItemInfoInstant(id)) ~= tonumber(text:match("^|T(%d+)")) then return end
+    if not text then return end
+    local icon = tonumber(text:match("^|T(%d+)"))
+    local _, item = bags.resolve(inventory, ns.DisplayItemName(text), false, icon)
+    if not item then return end
     if item.tick ~= current then item.tick, item.quote = current, bags.quote(item) end
     if not item.quote then return end
     if marked[row] == nil then row:HookScript("OnHide", clearRow) end

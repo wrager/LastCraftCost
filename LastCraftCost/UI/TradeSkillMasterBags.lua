@@ -51,13 +51,19 @@ local function sellableQuantity(item)
     return item.count
 end
 
-function bags.resolve(inventory, name, manual)
+function bags.resolve(inventory, name, manual, icon)
     if not name then return end
     local id, match
     for _, item in pairs(inventory) do
         local key = manual and item.key or item.posting
         item[key] = item[key] or ns.Readable(TSM_API.GetItemName(key))
-        if item[key] == name then
+        local matches = item[key] == name
+        if matches and icon then
+            local texture = ns.Readable(select(5, C_Item.GetItemInfoInstant(item.id)))
+            if type(texture) ~= "number" then return end
+            matches = texture == icon
+        end
+        if matches then
             if id and id ~= item.id then return end
             id = item.id
             if sellableQuantity(item) > 0 then
