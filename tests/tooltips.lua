@@ -337,6 +337,9 @@ end
 source = { getterName = "GetInboxItem", getterArgs = { 7 } }
 assert(update() == 6)
 expectTotal(5, "+<150>", 3)
+source.getterArgs[2] = hidden
+assert(update() == 5, "An unreadable attachment index must not select the first attachment")
+expectTotal(5, "+<754>", 15)
 source = { getterName = "GetSendMailItem", getterArgs = { 2 } }
 assert(update() == 6)
 expectTotal(5, "+<201>", 4)

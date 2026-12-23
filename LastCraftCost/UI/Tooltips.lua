@@ -72,6 +72,7 @@ local function hoveredStack(tip, itemID)
     elseif getter == "GetHyperlink" then
         return nil, ns.MatchingLink(itemID, first)
     elseif getter == "GetInboxItem" and ns.ItemID(first) then
+        if not ns.IsReadable(args[2]) then return end
         local _, id, _, count = GetInboxItem(first, second or 1)
         if ns.ItemID(id) == itemID then
             return ns.ItemID(count), GetInboxItemLink and ns.Readable(GetInboxItemLink(first, second or 1))
