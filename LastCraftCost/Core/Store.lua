@@ -19,7 +19,7 @@ end
 
 function ns.OpenMarket(market)
     ns.InitStore()
-    if type(market) ~= "string" or market == "" then
+    if type(market) ~= "string" or market == "" or market == "version" then
         ns.batches = nil
         return
     end
@@ -53,9 +53,10 @@ function ns.SaveBatch(itemID, cost, timestamp, crafter, crafterClass)
         ns.batches[itemID] = nil
         return
     end
+    timestamp = ns.Readable(timestamp)
     ns.batches[itemID] = {
         cost = cost,
-        date = type(timestamp) == "number" and timestamp or nil,
+        date = type(timestamp) == "number" and timestamp > 0 and timestamp < math.huge and timestamp or nil,
         crafter = name(crafter),
         crafterClass = name(crafterClass),
     }

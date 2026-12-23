@@ -60,3 +60,9 @@ LastCraftCostDB.version = 2
 ns.OpenMarket("other")
 assert(LastCraftCostDB.version == 2 and LastCraftCostDB.metadata == "kept")
 assert(ns.GetBatch(item).cost == 10 and market[item] == batch)
+for _, timestamp in ipairs({ 0 / 0, math.huge, -1, 0, 4 }) do
+    ns.SaveBatch(item, 100, timestamp)
+    assert(ns.GetBatch(item).cost == 100 and ns.GetBatch(item).date == nil, "Invalid timestamp " .. tostring(timestamp))
+end
+ns.OpenMarket("version")
+assert(LastCraftCostDB.version == 2 and ns.batches == nil, "A market must not replace the schema version")
