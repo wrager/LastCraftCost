@@ -20,7 +20,7 @@ LastCraftCost remembers your reagent choices when you start a batch. It checks p
 
 1. LastCraftCost adds up the prices of the reagents in the recipe, including materials you already own. It uses the market or vendor price even for reagents you crafted yourself.
 2. It divides the total by the midpoint of the recipe's output range and rounds up to whole copper. Bonus output does not affect the cost.
-3. The new unit cost replaces the previous estimate. If the output quantity, a required ingredient or a reagent price is unknown, LastCraftCost deletes the previous estimate for that item. A later scan cannot restore it. Craft the item again when prices are available.
+3. The new unit cost replaces the previous estimate. If the output quantity, a required ingredient or a reagent price is unknown, LastCraftCost deletes the previous estimate for that item. It also clears the estimate if the game supplies a list of selected reagents but blocks access to it. A later scan cannot restore the cost. Craft the item again when the materials and their prices are available.
 
 ## Profit and break-even
 

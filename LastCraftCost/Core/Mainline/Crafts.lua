@@ -19,9 +19,9 @@ local function recipe(id, count, selected, level, hooked, guid)
     if minimum and maximum and minimum <= maximum then units = (minimum + maximum) / 2 end
     -- TradeSkillMaster releases the reagent entries and clears the list as soon as CraftRecipe returns.
     local choices = {}
-    selected = ns.ReadableTable(selected)
-    if selected then
-        for _, choice in ipairs(selected) do
+    local selection = ns.ReadableTable(selected)
+    if selection then
+        for _, choice in ipairs(selection) do
             choice = ns.ReadableTable(choice)
             if choice then
                 local reagent = ns.ReadableTable(choice.reagent)
@@ -33,6 +33,8 @@ local function recipe(id, count, selected, level, hooked, guid)
                 end
             end
         end
+    elseif not ns.IsReadable(selected) or type(selected) == "table" then
+        choices = nil
     end
     return {
         id = id, output = output, units = units, remaining = count,
@@ -48,6 +50,7 @@ local function reagentCost(itemID, count)
 end
 
 local function materials(craft)
+    if not craft.selected then return end
     local slots = ns.ReadableTable(craft.slots)
     if not slots or not ns.ReadableTable(slots[1]) then return end
     local sum = 0
