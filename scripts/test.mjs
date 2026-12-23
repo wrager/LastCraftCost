@@ -160,7 +160,7 @@ async function run(suite, locale) {
       for (const file of modules.slice(0, isolated ? 6 : -1)) {
         await chunk(file, read(join(addon, file)), true);
       }
-      if (["tsm", "tsm-installed", "installed", "blizzard", "selling", "cancelling"].includes(suite)) {
+      if (["tsm", "tsm-installed", "blizzard", "selling", "cancelling"].includes(suite)) {
         await lua.doString(`
           function CreateFrame(kind)
             assert(kind == "Frame")
@@ -171,7 +171,7 @@ async function run(suite, locale) {
           end
         `);
         await chunk(modules.at(-1), read(join(addon, modules.at(-1))), true);
-      } else if (suite === "events" || suite === "settings") {
+      } else if (suite === "events" || suite === "settings" || suite === "installed") {
         lua.ctx.eventSource = read(join(addon, "UI/Events.lua"));
         await lua.doString('loadEvents = compileAddon(eventSource, "@UI/Events.lua")');
       }

@@ -153,6 +153,10 @@ end
 function ns.WatchSelling()
     local register = Auctionator.API.v1.RegisterForDBUpdate
     if register then register(addonName, ns.ScheduleRefresh) end
+    if Auctionator.Constants and Auctionator.Constants.IsForever then
+        -- Auctionator 360 builds its localized gear suffix index when this sample loads.
+        Item:CreateFromItemID(10259):ContinueOnItemLoad(ns.ScheduleRefresh)
+    end
     hook(AuctionatorSellingTabMixin, "OnLoad", guarded("refresh"))
     hook(AuctionatorCancellingFrameMixin, "OnLoad", guarded("attachCancelling"))
     ns.RefreshSelling()

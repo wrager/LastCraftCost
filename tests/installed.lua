@@ -110,11 +110,15 @@ C_Item = {
         return "Sample " .. utilities.SuffixLabels[utilities.SuffixBonusIDs[bonus]]
     end,
 }
-local loaded, loadSuffixes = false
+local loaded, sample = false, { callbacks = {} }
 Item = {}
 function Item:CreateFromItemID(id)
+    assert(id == 10259)
     names[id] = "Sample"
-    return { ContinueOnItemLoad = function(_, callback) loadSuffixes = callback end }
+    return sample
+end
+function sample:ContinueOnItemLoad(callback)
+    if self.loaded then callback() else table.insert(self.callbacks, callback) end
 end
 function Item:CreateFromItemLink() return self end
 function Item:IsItemEmpty() return false end
@@ -124,15 +128,20 @@ end
 loadInstalled("Auctionator/Data_Forever/Suffixes.lua")
 db:SetPrice("8211", 900)
 db:SetPrice("gr:8211:7", 1200)
-ns.SaveBatch(8211, 1000)
-assert(ns.GetQuote(8211, bear).profit == -145)
-loaded = true
-assert(ns.GetQuote(8211, bear).profit == -145, "The vest loaded before Auctionator's suffixes")
-loadSuffixes()
-assert(ns.GetQuote(8211, bear).profit == 140)
-assert(ns.GetQuote(8211, eagle).profit == -145)
 
-local onItem
+local onItem, onEvent, pending
+function CreateFrame()
+    return {
+        SetScript = function(_, name, fn) assert(name == "OnEvent") onEvent = fn end,
+        RegisterEvent = function(_, name) assert(type(name) == "string") end,
+    }
+end
+C_Timer = { After = function(delay, fn) assert(delay == 0 and not pending) pending = fn end }
+local function tick()
+    local refresh = pending
+    pending = nil
+    if refresh then refresh() end
+end
 TooltipDataProcessor = { AddTooltipPostCall = function(_, callback) onItem = callback end }
 function IsShiftKeyDown() return true end
 function GetMoneyString(amount) return tostring(amount) end
@@ -146,17 +155,41 @@ C_Container = {
 }
 local tip = { values = {} }
 function tip:IsForbidden() return false end
+function tip:IsShown() return self.shown end
 function tip:HookScript(event) assert(event == "OnTooltipCleared") end
 function tip:NumLines() return #self.values end
-function tip:AddDoubleLine(_, value) table.insert(self.values, value) end
-function tip:GetLeftLine(index) return self.values[index] end
+function tip:AddDoubleLine(_, value)
+    local right = createRegion()
+    right:SetText(value)
+    table.insert(self.values, right)
+end
+function tip:GetLeftLine() return createRegion() end
 function tip:GetRightLine(index) return self.values[index] end
 function tip:Show() self.shown = true end
-ns.AttachTooltips()
+local function login()
+    loadEvents(addonName, ns)
+    onEvent(nil, "PLAYER_LOGIN")
+    onEvent(nil, "PLAYER_ENTERING_WORLD")
+    tick()
+    assert(not ns.IsAdapterDegraded())
+end
+login()
+ns.SaveBatch(8211, 1000)
+assert(ns.GetQuote(8211, bear).profit == -145)
+loaded = true
+assert(ns.GetQuote(8211, bear).profit == -145, "The vest loaded before Auctionator's suffixes")
 onItem(tip, { id = 8211, hyperlink = bear })
-assert(tip.values[3] == "+140 " .. ns.Text.unit, "Shift disagrees with the Auctionator marker")
+assert(tip.values[3].text == "-145 " .. ns.Text.unit)
+sample.loaded = true
+onEvent(nil, "ITEM_DATA_LOAD_RESULT", 10259, true)
+for _, callback in ipairs(sample.callbacks) do callback() end
+tick()
+assert(ns.GetQuote(8211, bear).profit == 140)
+assert(ns.GetQuote(8211, eagle).profit == -145)
+assert(tip.values[3].text == "+140 " .. ns.Text.unit, "Stale profit after suffixes loaded: " .. tip.values[3].text)
 assert(#tip.values == 3, "Shift counted a vest with a different suffix")
+login()
 local uncolored = setmetatable({ values = {} }, { __index = tip })
 onItem(uncolored, { hyperlink = "|H" .. bear .. "|h[" .. names[bear] .. "]|h" })
-assert(uncolored.values[3] == tip.values[3], "Shift lost the variant price for an uncolored link")
+assert(uncolored.values[3].text == "+140 " .. ns.Text.unit, "Shift lost the variant price for an uncolored link")
 assert(#uncolored.values == 3)
