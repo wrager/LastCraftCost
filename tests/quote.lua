@@ -46,6 +46,10 @@ assert(ns.DisplayItemName("|cff00ff00Bronze Bar|r") == "Bronze Bar")
 assert(ns.DisplayItemName("|cnIQ2:Bronze Bar |A:Quality:12:12|a|r") == "Bronze Bar")
 assert(ns.DisplayItemName("|cnIQ2:Bronze Bar |T:Quality:12:12|t|r") == "Bronze Bar")
 assert(ns.DisplayItemName("|cnIQ2:Bronze Bar|r |cff888888x2|r") == "Bronze Bar", "Use the first colored name")
+for _, prefix in ipairs({ "||c ", "|cff888888|r ", "|cff888888|T1333:0|t|r ", "||cff888888Fake||r " }) do
+    assert(ns.DisplayItemName(prefix .. "|cnIQ2:Bronze Bar|r") == "Bronze Bar", prefix)
+end
+assert(ns.DisplayItemName("|cff00ff00Salt || Rock|r") == "Salt || Rock")
 assert(not ns.DisplayItemName("|cnIQ1:|r") and not ns.DisplayItemName("Bronze Bar") and not ns.DisplayItemName(secret))
 for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge, secret }) do
     assert(ns.GetQuote(bad) == nil)

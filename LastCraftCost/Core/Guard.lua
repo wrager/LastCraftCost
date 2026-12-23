@@ -51,12 +51,14 @@ end
 function ns.DisplayItemName(text)
     text = ns.Readable(text)
     if type(text) ~= "string" then return end
-    local first = text:match("|c(.-)|r")
-    if not first then return end
-    local name = first:match("^%x%x%x%x%x%x%x%x(.*)") or first:match("^n[^:]+:(.*)")
-    if name then
-        name = name:gsub("%s*|[AT][^|]+|[at]%s*$", "")
-        if name ~= "" then return name end
+    -- A doubled pipe is literal even when followed by a color or reset code.
+    text = text:gsub("||", "\1")
+    for segment in text:gmatch("|c(.-)|r") do
+        local name = segment:match("^%x%x%x%x%x%x%x%x(.*)") or segment:match("^n[^:|]+:(.*)")
+        if name then
+            name = name:gsub("%s*|[AT][^|]+|[at]%s*$", "")
+            if name ~= "" then return (name:gsub("\1", "||")) end
+        end
     end
 end
 
