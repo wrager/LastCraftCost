@@ -60,7 +60,7 @@ local function bagTotal(itemID, link)
     return total
 end
 
-local function hoveredStack(tip, itemID)
+local function hoveredLink(tip, itemID)
     local info = tip.GetProcessingTooltipInfo and ns.ReadableTable(tip:GetProcessingTooltipInfo())
     if not info and tip.GetPrimaryTooltipInfo then info = ns.ReadableTable(tip:GetPrimaryTooltipInfo()) end
     local args = info and ns.ReadableTable(info.getterArgs)
@@ -68,23 +68,30 @@ local function hoveredStack(tip, itemID)
     local getter = ns.Readable(info.getterName)
     local first, second = ns.Readable(args[1]), ns.Readable(args[2])
     if getter == "GetBagItem" and type(first) == "number" and ns.ItemID(second) then
-        return bagStack(first, second, itemID)
+        local _, link = bagStack(first, second, itemID)
+        return ns.MatchingLink(itemID, link)
     elseif getter == "GetHyperlink" then
-        return nil, ns.MatchingLink(itemID, first)
-    elseif getter == "GetInboxItem" and GetInboxItem and ns.ItemID(first) then
+        return ns.MatchingLink(itemID, first)
+    elseif getter == "GetInboxItem" and GetInboxItemLink and ns.ItemID(first) then
         if not ns.IsReadable(args[2]) then return end
         local index = second == nil and 1 or ns.ItemID(second)
-        if not index then return end
-        local _, id, _, count = GetInboxItem(first, index)
-        if ns.ItemID(id) == itemID then
-            return ns.ItemID(count), GetInboxItemLink and ns.Readable(GetInboxItemLink(first, index))
-        end
-    elseif getter == "GetSendMailItem" and GetSendMailItem and ns.ItemID(first) then
-        local _, id, _, count = GetSendMailItem(first)
-        if ns.ItemID(id) == itemID then
-            return ns.ItemID(count), GetSendMailItemLink and ns.Readable(GetSendMailItemLink(first))
-        end
+        if index then return ns.MatchingLink(itemID, GetInboxItemLink(first, index)) end
+    elseif getter == "GetSendMailItem" and GetSendMailItemLink and ns.ItemID(first) then
+        return ns.MatchingLink(itemID, GetSendMailItemLink(first))
     end
+end
+
+local function restoreFont(row)
+    if row.leftFont then row.left:SetFontObject(row.leftFont) end
+    if row.rightFont then row.right:SetFontObject(row.rightFont) end
+    row.leftFont, row.rightFont = nil, nil
+end
+
+local function smallFont(row)
+    if not GameFontNormalSmall or not row.left.GetFontObject or not row.right.GetFontObject then return end
+    row.leftFont, row.rightFont = row.left:GetFontObject(), row.right:GetFontObject()
+    if row.leftFont then row.left:SetFontObject(GameFontNormalSmall) end
+    if row.rightFont then row.right:SetFontObject(GameFontNormalSmall) end
 end
 
 local function writeRow(tip, rows, index, label, value, r, g, b)
@@ -95,8 +102,10 @@ local function writeRow(tip, rows, index, label, value, r, g, b)
     if not row then
         tip:AddDoubleLine(label, value, 1, green, blue, r, g, b)
         local line = tip:NumLines()
-        rows[index] = { left = tip:GetLeftLine(line), right = tip:GetRightLine(line) }
+        row = { left = tip:GetLeftLine(line), right = tip:GetRightLine(line) }
+        rows[index] = row
     else
+        restoreFont(row)
         row.left:SetText(label)
         row.left:SetTextColor(1, green, blue)
         row.right:SetText(value)
@@ -104,23 +113,36 @@ local function writeRow(tip, rows, index, label, value, r, g, b)
         row.left:Show()
         row.right:Show()
     end
+    return row
 end
 
 local function money(amount)
     return GetMoneyString(amount, true)
 end
 
-local function writeProfit(tip, rows, count, quote, quantity)
-    local label, suffix = ns.Text.profit, ns.Text.unit
-    local profit, mark = quote.profit, quote.mark
-    if quantity then
-        label, suffix = " ", string.format(ns.Text.quantity, quantity)
-        profit, mark = ns.SaleResult(quote.price, quote.cost, quantity)
-        if not profit then return count end
+local function amounts(unit, total, quantity)
+    local value = ns.WithUnit(unit)
+    if total then value = value .. "    " .. ns.WithUnit(total, quantity) end
+    return value
+end
+
+local function signed(amount, mark)
+    if amount == 0 then return money(0) end
+    return ns.FormatProfit(amount, mark, money)
+end
+
+local function separator(tip, rows, index)
+    local row = writeRow(tip, rows, index, " ", " ")
+    if not tip.CreateTexture then return end
+    if not rows.divider then
+        rows.divider = tip:CreateTexture(nil, "ARTWORK")
+        rows.divider:SetHeight(1)
+        rows.divider:SetColorTexture(0.65, 0.65, 0.65, 0.65)
     end
-    local value = ns.FormatProfit(profit, mark, money, suffix)
-    writeRow(tip, rows, count + 1, label, value, ns.MarkColor(mark))
-    return count + 1
+    rows.divider:ClearAllPoints()
+    rows.divider:SetPoint("LEFT", row.left, "LEFT")
+    rows.divider:SetPoint("RIGHT", row.right, "RIGHT")
+    rows.divider:Show()
 end
 
 local function showCraft(tip, rows)
@@ -130,43 +152,56 @@ local function showCraft(tip, rows)
         tip:AddLine(" ")
         rows.spacer = tip:GetLeftLine(tip:NumLines())
     end
-    local label = ns.CraftAge(craft.date)
-    writeRow(tip, rows, 1, label or ns.Text.lastCraft, money(cost) .. " " .. ns.Text.unit)
-    if not IsShiftKeyDown() then return 1 end
+    local enabled = not LastCraftCostSettings or LastCraftCostSettings.shiftDetails ~= false
+    if not enabled or not IsShiftKeyDown() then
+        writeRow(tip, rows, 1, ns.CraftAge(craft.date) or ns.Text.lastCraft, ns.WithUnit(money(cost)))
+        if not enabled then return 1 end
+        local hint = writeRow(tip, rows, 2, " ", ns.Text.shiftHint)
+        smallFont(hint)
+        hint.right:SetTextColor(0.65, 0.65, 0.65)
+        return 2
+    end
 
+    local link = rows.itemLink or hoveredLink(tip, rows.itemID)
+    local total = bagTotal(rows.itemID, link)
+    local quote = ns.GetQuote(rows.itemID, link)
+    local materials = total and total > 1 and ns.ValidPrice(cost * total)
+    local profit, mark, fee
+    if materials and quote then
+        profit, mark, fee = ns.SaleResult(quote.price, cost, total)
+        if not profit then materials = nil end
+    end
+    writeRow(tip, rows, 1, ns.Text.lastCraft, amounts(money(cost), materials and money(materials), total))
     local count = 1
-    if label then
+    local dateText = ns.CraftDate(craft.date)
+    if dateText then
         count = count + 1
         local r, g, b
         if craft.crafterClass and GetClassColor then r, g, b = GetClassColor(craft.crafterClass) end
-        writeRow(tip, rows, count, ns.CraftDate(craft.date), craft.crafter or "", r, g, b)
-        rows[count].left:SetTextColor(0.65, 0.65, 0.65)
+        local detail = writeRow(tip, rows, count, dateText, craft.crafter or "", r, g, b)
+        smallFont(detail)
+        detail.left:SetTextColor(0.65, 0.65, 0.65)
+        if detail.rightFont then detail.right:SetTextColor(r or 1, g or 1, b or 1) end
     end
-    local _, threshold = ns.CostAndThreshold(rows.itemID)
-    if threshold then
-        count = count + 1
-        writeRow(tip, rows, count, ns.Text.breakEven, money(threshold) .. " " .. ns.Text.unit)
-    end
-    local stack, stackLink = hoveredStack(tip, rows.itemID)
-    local link = rows.itemLink or stackLink
-    local quote = ns.GetQuote(rows.itemID, link)
     if not quote then return count end
-    count = writeProfit(tip, rows, count, quote)
-    if stack and stack > 1 and stackLink and stackLink ~= link then
-        local variant = ns.VariantKey(rows.itemID, stackLink)
-        if not variant or variant ~= ns.VariantKey(rows.itemID, link) then stack = nil end
+
+    local unit = ns.FormatPercent(quote.profit, cost) .. ", " .. signed(quote.profit, quote.mark)
+    local result = amounts(unit, profit and signed(profit, mark), total)
+    if mark and mark ~= quote.mark then
+        local r, g, b = ns.MarkColor(mark)
+        local color = string.format("|cff%02x%02x%02x", r * 255, g * 255, b * 255)
+        result = amounts(unit, color .. signed(profit, mark), total) .. "|r"
     end
-    if stack and stack > 1 then
-        count = writeProfit(tip, rows, count, quote, stack)
-    end
-    local total = bagTotal(rows.itemID, link)
-    if total and total > 1 and total ~= stack then
-        count = writeProfit(tip, rows, count, quote, total)
-    end
-    return count
+    writeRow(tip, rows, count + 1, ns.Text.profit, result, ns.MarkColor(quote.mark))
+    writeRow(tip, rows, count + 2, ns.Text.fee, amounts(money(quote.fee), fee and money(fee), total))
+    separator(tip, rows, count + 3)
+    local price = amounts(money(quote.price), profit and money(quote.price * total), total)
+    writeRow(tip, rows, count + 4, ns.Text.auctionPrice, price)
+    return count + 4
 end
 
 local function render(tip, rows)
+    if rows.divider then rows.divider:Hide() end
     local count = showCraft(tip, rows)
     if rows.spacer then
         rows.spacer:SetText(count > 0 and " " or "")
@@ -175,6 +210,7 @@ local function render(tip, rows)
     -- Rebuilding the tooltip can remove manually added auction or mail details.
     for index = count + 1, #rows do
         local row = rows[index]
+        restoreFont(row)
         row.left:SetText("")
         row.right:SetText("")
         row.left:Hide()
@@ -184,7 +220,12 @@ local function render(tip, rows)
 end
 
 local function clearRows(tip)
-    windows[tip] = {}
+    local rows = windows[tip]
+    if rows then
+        for _, row in ipairs(rows) do restoreFont(row) end
+        if rows.divider then rows.divider:Hide() end
+    end
+    windows[tip] = { divider = rows and rows.divider }
 end
 
 local function onItem(tip, data)

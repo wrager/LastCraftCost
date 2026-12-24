@@ -2,7 +2,8 @@ local addonName, ns = ...
 local loadLocale = compileAddon(localeSource, "@Core/Locale.lua")
 local translations = {}
 local required = {
-    "lastCraft", "age", "unit", "saleProfit", "quantity", "breakEven", "profit",
+    "lastCraft", "age", "unit", "saleProfit", "quantity", "profit", "fee", "auctionPrice",
+    "shiftDetails", "shiftHint",
     "pricePriority", "pricePriorityHint", "saleCost", "tsmUI", "tsmUIHint", "statusInactive", "statusDegraded",
 }
 local now = 1800000000
@@ -28,17 +29,36 @@ for code in localeCodes:gmatch("%S+") do
     end
     local chinese = code == "zhCN" or code == "zhTW"
     local separator = chinese and string.char(239, 188, 154) or code == "frFR" and " :" or ":"
-    assert(text.saleCost == text.lastCraft .. separator and text.saleProfit:sub(-#separator) == separator, code)
+    assert(text.saleCost:sub(-#separator) == separator and text.saleProfit == text.profit .. separator, code)
+    if code ~= "ruRU" then assert(text.saleCost == text.lastCraft .. separator, code) end
+    assert(text.shiftDetails:find("Shift", 1, true) and text.shiftHint:find("Shift", 1, true), code)
     if code == "koKR" then assert(text.unit:sub(1, 2) == "/ ") end
     assert(text.age:find("%d", 1, true) and text.quantity:find("%d", 1, true), code)
     assert(string.format(text.quantity, 14):find("14"), code)
+    local space = code == "ruRU" and "" or " "
+    assert(ns.WithUnit("248") == "248" .. space .. text.unit, code)
+    assert(ns.WithUnit("248", 1) == ns.WithUnit("248"), code)
+    assert(ns.WithUnit("6944", 28) == "6944" .. space .. string.format(text.quantity, 28), code)
+    if code == "ruRU" then
+        assert(ns.WithUnit("248"):find("^248/%S") and ns.WithUnit("6944", 28):find("^6944/28 "), code)
+        assert(text.age:match("^%%d %S+$"), code)
+    end
+    local comma = code == "ruRU" or code == "deDE" or code == "esES" or code == "frFR"
+        or code == "itIT" or code == "ptBR" or code == "ptPT"
+    local decimal = comma and "," or "."
+    assert(ns.FormatPercent(50, 248) == "+20" .. decimal .. "2%", code)
+    assert(ns.FormatPercent(1408, 6944) == "+20" .. decimal .. "3%", code)
+    assert(ns.FormatPercent(-20, 248) == "-8" .. decimal .. "1%", code)
+    assert(ns.FormatPercent(0, 248) == "0%", code)
+    assert(ns.FormatPercent(1, 10000) == "+<0" .. decimal .. "1%", code)
+    assert(ns.FormatPercent(-1, 10000) == "-<0" .. decimal .. "1%", code)
     if text.single ~= nil then
         assert(type(text.single) == "string" and text.single:find("%S") and not text.single:find("%", 1, true), code)
     else
         assert(string.format(text.quantity, 1):find("1"), code)
     end
     for age, days in pairs({ [-1] = 0, [0] = 0, [86399] = 0, [86400] = 1, [259200] = 3 }) do
-        local prefix = text.saleCost .. (chinese and "" or " ")
+        local prefix = (code == "ruRU" and text.lastCraft or text.saleCost) .. (chinese and "" or " ")
         assert(ns.CraftAge(now - age) == prefix .. string.format(text.age, days), code)
     end
     local day

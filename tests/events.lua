@@ -68,12 +68,17 @@ local source = { API = { v1 = {
 local registered
 Settings = {
     RegisterVerticalLayoutCategory = function(name) return name end,
-    RegisterAddOnSetting = function() return { SetValueChangedCallback = function(_, fn) assert(fn) end } end,
+    RegisterAddOnSetting = function(_, _, key)
+        return { key = key, SetValueChangedCallback = function(_, fn) assert(fn) end }
+    end,
     CreateDropdownInitializer = function(_, _, hint) return hint end,
     RegisterInitializer = function(_, control)
         if type(control) == "function" then assert(control():find(ns.Text.statusInactive, 1, true)) end
     end,
-    CreateCheckboxInitializer = function(_, _, hint) assert(hint == ns.Text.tsmUIHint) return {} end,
+    CreateCheckboxInitializer = function(control, _, hint)
+        assert(control.key == "tsmUI" and hint == ns.Text.tsmUIHint or control.key == "shiftDetails" and hint == nil)
+        return {}
+    end,
     RegisterAddOnCategory = function(name)
         registered = name
         error("Settings unavailable")
@@ -85,7 +90,7 @@ loadEvents(addonName, ns)
 assert(not events.UI_ERROR_MESSAGE, "Generic errors must not cancel a craft request")
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
-assert(registered == addonName and LastCraftCostSettings.tsmUI)
+assert(registered == addonName and LastCraftCostSettings.tsmUI and LastCraftCostSettings.shiftDetails)
 fire("PLAYER_ENTERING_WORLD")
 local availabilityChecks, available = 0, ns.TSMAdapter.isAvailable
 function ns.TSMAdapter.isAvailable()

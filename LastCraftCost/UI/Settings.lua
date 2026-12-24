@@ -21,6 +21,7 @@ function ns.InitSettings()
         LastCraftCostSettings.priority = "Auctionator"
     end
     if type(LastCraftCostSettings.tsmUI) ~= "boolean" then LastCraftCostSettings.tsmUI = true end
+    if type(LastCraftCostSettings.shiftDetails) ~= "boolean" then LastCraftCostSettings.shiftDetails = true end
 end
 
 function ns.RegisterSettings()
@@ -34,6 +35,10 @@ function ns.RegisterSettings()
         LastCraftCostSettings, "boolean", ns.Text.tsmUI, true)
     overlay:SetValueChangedCallback(ns.OnTSMUISettingChanged)
     Settings.RegisterInitializer(category, Settings.CreateCheckboxInitializer(overlay, nil, ns.Text.tsmUIHint))
+    local details = Settings.RegisterAddOnSetting(category, addonName .. "_shiftDetails", "shiftDetails",
+        LastCraftCostSettings, "boolean", ns.Text.shiftDetails, true)
+    details:SetValueChangedCallback(ns.ScheduleRefresh)
+    Settings.RegisterInitializer(category, Settings.CreateCheckboxInitializer(details))
     Settings.RegisterAddOnCategory(category)
     registered = true
 end

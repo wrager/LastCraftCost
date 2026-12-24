@@ -4,7 +4,8 @@ local locales = {
     enUS = {
         lastCraft = "Last crafted", age = "%dd ago", unit = "each",
         saleProfit = "Profit:", quantity = "/ %d items", single = "/ 1 item",
-        breakEven = "Auction: break-even", profit = "Auction: profit",
+        profit = "Profit", fee = "Fee", auctionPrice = "Auction price",
+        shiftDetails = "Details on Shift", shiftHint = "Shift - details",
         pricePriority = "Preferred price source",
         pricePriorityHint = "Use the other addon only if this one has no price for the item. Saved craft costs stay the same.",
         saleCost = "Last crafted:",
@@ -15,9 +16,10 @@ local locales = {
         months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" },
     },
     ruRU = {
-        lastCraft = "Последнее изготовление", age = "%d дн. назад", unit = "/ шт.",
-        saleProfit = "Прибыль:", quantity = "/ %d шт.",
-        breakEven = "Аукцион: безубыточность", profit = "Аукцион: прибыль",
+        lastCraft = "Последний крафт", age = "%d дн.", unit = "/шт.",
+        saleProfit = "Прибыль:", quantity = "/%d шт.", decimal = ",",
+        profit = "Прибыль", fee = "Комиссия", auctionPrice = "Цена на аукционе",
+        shiftDetails = "Подробности по Shift", shiftHint = "Shift - подробности",
         pricePriority = "Приоритетный источник цен",
         pricePriorityHint = "Если выбранный аддон не знает цену предмета, LastCraftCost запрашивает её у второго. Сохранённая себестоимость не меняется.",
         saleCost = "Последнее изготовление:",
@@ -30,7 +32,8 @@ local locales = {
     deDE = {
         lastCraft = "Zuletzt hergestellt", age = "vor %d Tg.", unit = "/ Stk.",
         saleProfit = "Gewinn:", quantity = "/ %d Stk.",
-        breakEven = "Auktion: Kostendeckung", profit = "Auktion: Gewinn",
+        profit = "Gewinn", fee = "Gebühr", auctionPrice = "Auktionspreis", decimal = ",",
+        shiftDetails = "Details mit Shift anzeigen", shiftHint = "Shift - Details",
         pricePriority = "Bevorzugte Preisquelle",
         pricePriorityHint = "Das andere Addon wird nur abgefragt, wenn dieses keinen Preis für den Gegenstand hat. Gespeicherte Herstellungskosten bleiben unverändert.",
         saleCost = "Zuletzt hergestellt:",
@@ -43,7 +46,8 @@ local locales = {
     esES = {
         lastCraft = "Última fabricación", age = "hace %d d", unit = "/ ud.",
         saleProfit = "Beneficio:", quantity = "/ %d uds.", single = "/ 1 ud.",
-        breakEven = "Subasta: precio mínimo", profit = "Subasta: beneficio",
+        profit = "Beneficio", fee = "Comisión", auctionPrice = "Precio de subasta", decimal = ",",
+        shiftDetails = "Mostrar detalles con Shift", shiftHint = "Shift - detalles",
         pricePriority = "Fuente de precios preferida",
         pricePriorityHint = "Solo se consulta el otro accesorio si el elegido no tiene precio para el objeto. Los costes de fabricación guardados no cambian.",
         saleCost = "Última fabricación:",
@@ -56,7 +60,8 @@ local locales = {
     frFR = {
         lastCraft = "Dernière fabrication", age = "il y a %d j", unit = "/ unité",
         saleProfit = "Bénéfice :", quantity = "/ %d unités", single = "/ 1 unité",
-        breakEven = "Enchères : seuil de rentabilité", profit = "Enchères : bénéfice",
+        profit = "Bénéfice", fee = "Commission", auctionPrice = "Prix aux enchères", decimal = ",",
+        shiftDetails = "Afficher les détails avec Shift", shiftHint = "Shift - détails",
         pricePriority = "Source de prix préférée",
         pricePriorityHint = "L'autre addon est consulté uniquement si celui-ci ne connaît pas le prix de l'objet. Les coûts de fabrication enregistrés restent inchangés.",
         saleCost = "Dernière fabrication :",
@@ -69,7 +74,8 @@ local locales = {
     itIT = {
         lastCraft = "Ultima creazione", age = "%d g fa", unit = "/ unità",
         saleProfit = "Profitto:", quantity = "/ %d unità",
-        breakEven = "Asta: prezzo di pareggio", profit = "Asta: profitto",
+        profit = "Profitto", fee = "Commissione", auctionPrice = "Prezzo d'asta", decimal = ",",
+        shiftDetails = "Mostra dettagli con Shift", shiftHint = "Shift - dettagli",
         pricePriority = "Fonte dei prezzi preferita",
         pricePriorityHint = "L'altro addon viene consultato solo se quello scelto non ha un prezzo per l'oggetto. I costi di creazione salvati restano invariati.",
         saleCost = "Ultima creazione:",
@@ -82,7 +88,8 @@ local locales = {
     ptBR = {
         lastCraft = "Última fabricação", age = "há %d d", unit = "/ un.",
         saleProfit = "Lucro:", quantity = "/ %d un.",
-        breakEven = "Leilão: preço de equilíbrio", profit = "Leilão: lucro",
+        profit = "Lucro", fee = "Comissão", auctionPrice = "Preço no leilão", decimal = ",",
+        shiftDetails = "Mostrar detalhes com Shift", shiftHint = "Shift - detalhes",
         pricePriority = "Fonte de preços preferida",
         pricePriorityHint = "O outro addon só é consultado se o escolhido não tiver um preço para o item. Os custos de fabricação salvos não mudam.",
         saleCost = "Última fabricação:",
@@ -95,7 +102,8 @@ local locales = {
     koKR = {
         lastCraft = "마지막 제작", age = "%d일 전", unit = "/ 개",
         saleProfit = "이익:", quantity = "/ %d개",
-        breakEven = "경매: 손익분기점", profit = "경매: 이익",
+        profit = "이익", fee = "수수료", auctionPrice = "경매장 가격",
+        shiftDetails = "Shift 키로 세부 정보 표시", shiftHint = "Shift - 세부 정보",
         pricePriority = "우선 사용할 가격 출처",
         pricePriorityHint = "선택한 애드온에 아이템 가격이 없을 때만 다른 애드온을 사용합니다. 저장된 제작 비용은 바뀌지 않습니다.",
         saleCost = "마지막 제작:",
@@ -108,7 +116,8 @@ local locales = {
     zhCN = {
         lastCraft = "上次制作", age = "%d天前", unit = "/件",
         saleProfit = "利润：", quantity = "/ %d件",
-        breakEven = "拍卖行：保本价", profit = "拍卖行：利润",
+        profit = "利润", fee = "手续费", auctionPrice = "拍卖行价格",
+        shiftDetails = "按住 Shift 显示详情", shiftHint = "Shift - 详情",
         pricePriority = "首选价格来源",
         pricePriorityHint = "仅在所选插件没有该物品的价格时使用另一个插件。已保存的制作成本不会改变。",
         saleCost = "上次制作：",
@@ -121,7 +130,8 @@ local locales = {
     zhTW = {
         lastCraft = "上次製作", age = "%d天前", unit = "/件",
         saleProfit = "利潤：", quantity = "/ %d件",
-        breakEven = "拍賣場：損益平衡價", profit = "拍賣場：利潤",
+        profit = "利潤", fee = "手續費", auctionPrice = "拍賣場價格",
+        shiftDetails = "按住 Shift 顯示詳情", shiftHint = "Shift - 詳情",
         pricePriority = "優先使用的價格來源",
         pricePriorityHint = "僅在所選插件沒有該物品的價格時使用另一個插件。已儲存的製作成本不會改變。",
         saleCost = "上次製作：",
@@ -135,7 +145,8 @@ local locales = {
 locales.esMX = {
     lastCraft = locales.esES.lastCraft, age = locales.esES.age, unit = locales.esES.unit,
     saleProfit = "Ganancia:", quantity = locales.esES.quantity, single = locales.esES.single,
-    breakEven = locales.esES.breakEven, profit = "Subasta: ganancia",
+    profit = "Ganancia", fee = locales.esES.fee, auctionPrice = locales.esES.auctionPrice,
+    shiftDetails = locales.esES.shiftDetails, shiftHint = locales.esES.shiftHint,
     pricePriority = locales.esES.pricePriority,
     pricePriorityHint = "Solo se consulta el otro accesorio si el elegido no tiene precio para el objeto. Los costos de fabricación guardados no cambian.",
     saleCost = locales.esES.saleCost,
@@ -148,6 +159,19 @@ locales.esMX = {
 locales.ptPT = locales.ptBR
 
 ns.Text = locales[GetLocale()] or locales.enUS
+
+function ns.WithUnit(moneyText, quantity)
+    local suffix = quantity and quantity > 1 and string.format(ns.Text.quantity, quantity) or ns.Text.unit
+    return moneyText .. (ns.Text == locales.ruRU and "" or " ") .. suffix
+end
+
+function ns.FormatPercent(profit, materials)
+    if profit == 0 then return "0%" end
+    local percent = math.abs(profit) * 100 / materials
+    local value = percent < 0.05 and "<0.1" or string.format("%.1f", percent)
+    local sign = profit > 0 and "+" or "-"
+    return sign .. value:gsub("[.,]", ns.Text.decimal or ".") .. "%"
+end
 
 local function validTimestamp(ts)
     ts = ns.Readable(ts)
@@ -163,7 +187,8 @@ function ns.CraftAge(timestamp)
     if not validTimestamp(timestamp) then return nil end
     local days = math.max(0, math.floor((time() - timestamp) / 86400))
     local separator = ns.Text.saleCost:sub(-1) == ":" and " " or ""
-    return ns.Text.saleCost .. separator .. string.format(ns.Text.age, days)
+    local label = ns.Text == locales.ruRU and ns.Text.lastCraft or ns.Text.saleCost
+    return label .. separator .. string.format(ns.Text.age, days)
 end
 
 function ns.CraftDate(timestamp)

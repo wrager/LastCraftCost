@@ -50,9 +50,9 @@ local function tooltipProfit()
     function tip:GetRightLine(index) return values[index] end
     function tip:Show() self.shown = true end
     onItem(tip, { id = 2841 })
-    assert(tip.shown and values[1] == "248 " .. ns.Text.unit and values[2] == "Smith")
-    assert(values[3] == "262 " .. ns.Text.unit)
-    return values[4]
+    assert(tip.shown and values[1] == ns.WithUnit("248") and values[2] == "Smith")
+    assert(#values == 6 and values[5] == " ")
+    return values[3], values[4], values[6]
 end
 
 loadAddon(addonName, ns)
@@ -66,7 +66,11 @@ fire("PLAYER_ENTERING_WORLD")
 assert(not ns.GetBatch(2841))
 realm, shifted = "Alpha", true
 fire("PLAYER_ENTERING_WORLD")
-assert(tooltipProfit() == "+50 " .. ns.Text.unit)
+local profit, fee, price = tooltipProfit()
+assert(profit == ns.FormatPercent(50, 248) .. ", " .. ns.WithUnit("+50"))
+assert(fee == ns.WithUnit("16") and price == ns.WithUnit("314"))
 LastCraftCostSettings.priority = "TradeSkillMaster"
-assert(tooltipProfit() == "-20 " .. ns.Text.unit)
+profit, fee, price = tooltipProfit()
+assert(profit == ns.FormatPercent(-20, 248) .. ", " .. ns.WithUnit("-20"))
+assert(fee == ns.WithUnit("12") and price == ns.WithUnit("240"))
 assert(ns.GetBatch(2841).cost == 248)

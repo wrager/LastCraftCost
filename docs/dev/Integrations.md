@@ -8,7 +8,7 @@ The [TOC](../../LastCraftCost/LastCraftCost.toc) starts the addon only on WoW Fo
 
 1. **Data access.** [Guard.lua](../../LastCraftCost/Core/Guard.lua) validates readable values and item links. [Variants.lua](../../LastCraftCost/Core/Mainline/Variants.lua) identifies matching copies. [Market.lua](../../LastCraftCost/Core/Forever/Market.lua) selects the market. [Store.lua](../../LastCraftCost/Core/Store.lua) keeps the latest craft per market and item. [Prices.lua](../../LastCraftCost/Core/Prices.lua) queries the pricing addons.
 2. **Estimates.** [Crafts.lua](../../LastCraftCost/Core/Mainline/Crafts.lua) records the material cost per item after a successful craft. [Quote.lua](../../LastCraftCost/Core/Quote.lua) calculates the break-even price and applies the 5% fee once to the entire sale.
-3. **Presentation.** [Locale.lua](../../LastCraftCost/Core/Locale.lua) supplies labels and dates. [Widgets.lua](../../LastCraftCost/UI/Widgets.lua) displays unit cost and total profit on sale forms. Markers use market prices per item. [Tooltips.lua](../../LastCraftCost/UI/Mainline/Tooltips.lua) adds Shift details for the item, hovered bag or mail stack and matching copies in the bags.
+3. **Presentation.** [Locale.lua](../../LastCraftCost/Core/Locale.lua) supplies labels, percentages and dates. [Widgets.lua](../../LastCraftCost/UI/Widgets.lua) displays costs and profits on sale forms. Markers use market prices per item. [Tooltips.lua](../../LastCraftCost/UI/Mainline/Tooltips.lua) shows cost, profit, fee and auction price for one item and matching copies in the bags.
 4. **Integration.** [Events.lua](../../LastCraftCost/UI/Events.lua) connects the three auction adapters, routes craft events and combines refresh requests for the next frame. [Settings.lua](../../LastCraftCost/UI/Settings.lua) registers preferences at login.
 
 ## Saved estimates and prices
@@ -20,6 +20,8 @@ New stores use `LastCraftCostDB.version = 1`. The key `LastCraftCostDB[market][i
 Market keys combine region, realm group and faction. With regional unique names and the game rules API, the ruleset replaces the realm group. Otherwise the first connected realm in alphabetical order or the normalized realm name supplies the group. This preserves the 0.2.0 keys even without Auctionator. Neutral auctions share the same key.
 
 `LastCraftCostSettings.priority` defaults to `Auctionator`. For each reagent LastCraftCost takes the cheaper available auction or vendor price from the preferred source. Finished items use auction prices. The other source fills gaps. Changing priority leaves recorded costs intact.
+
+`LastCraftCostSettings.shiftDetails` defaults to `true`. Only the expanded tooltip queries the auction price and counts bag copies. Disabling the setting hides the hint and prevents expansion. Sale forms and markers remain active.
 
 For links with no color or a color name that Auctionator cannot parse, LastCraftCost passes the full item string to the price source. This preserves the variant. Auctionator can return a base price while item data loads. A successful `ITEM_DATA_LOAD_RESULT` for an item with a saved cost refreshes the visible tooltips and markers together.
 

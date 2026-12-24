@@ -85,9 +85,11 @@ for _, row in ipairs({
     { 314, 1, 50, "+" }, { 314, 14, 704, "+" }, { 314, 28, 1408, "+" },
     { 262, 1, 0, "=" }, { 262, 2, 1, "+" }, { 261, 2, -1, "-" }, { 240, 1, -20, "-" },
 }) do
-    local profit, mark = ns.SaleResult(row[1], 248, row[2])
+    local profit, mark, fee = ns.SaleResult(row[1], 248, row[2])
     assert(profit == row[3] and mark == row[4])
+    assert(fee == (row[1] - 248) * row[2] - profit)
 end
+assert(ns.QuoteAt(id, 314).fee == 16)
 
 assert(ns.VariantKey(2841, "item:2841") == "2841")
 assert(ns.VariantKey(2841, "|cnIQ1:|Hitem:2841::::::::32:1490:::::::::|h[Bronze Bar]|h|r") == "2841")

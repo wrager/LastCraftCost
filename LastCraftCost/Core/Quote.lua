@@ -22,17 +22,17 @@ function ns.SaleResult(price, cost, quantity)
     if not ns.ValidPrice(gross) or not ns.ValidPrice(materials) then return end
     local fee = math.ceil(gross / AH_FEE_DIVISOR)
     local profit = gross - fee - materials
-    return profit, profit > 0 and "+" or profit < 0 and "-" or "="
+    return profit, profit > 0 and "+" or profit < 0 and "-" or "=", fee
 end
 
 function ns.QuoteAt(itemID, buyout)
     local cost, threshold = ns.CostAndThreshold(itemID)
     buyout = ns.WholeCopper(buyout)
     if not cost or not buyout then return end
-    local profit, mark = ns.SaleResult(buyout, cost, 1)
+    local profit, mark, fee = ns.SaleResult(buyout, cost, 1)
     return {
         cost = cost, threshold = threshold, price = buyout, profit = profit,
-        mark = mark,
+        mark = mark, fee = fee,
     }
 end
 

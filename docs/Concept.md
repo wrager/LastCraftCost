@@ -36,9 +36,11 @@ The break-even price is the lowest buyout that covers the cost of one item. Divi
 
 ## Reading item tooltips
 
-The tooltip counts full 24-hour periods since the craft. Hold **Shift** to see the local date and time, the crafter's name in their class color and the break-even price. If the class is unknown, the name appears in white.
+The tooltip shows unit cost and counts full 24-hour periods since the craft. **Details on Shift** is on by default. Turning it off removes the hint and leaves the same cost and age visible even while holding Shift.
 
-For the finished item, LastCraftCost checks the preferred addon's auction price first. If that price is missing, it checks the other addon. With a price available, **Shift** shows profit for one item, the stack under your cursor in bags or mail and matching copies in your bags. Only quantities above one get extra lines. Equal quantities share one line. An item link has no physical stack. The bag total excludes equipped items, bank storage and mail.
+Hold **Shift** to see the local date and time and the crafter's name in their class color. If the class is unknown, the name appears in white. The first row shows the cost per item and the total cost for matching copies in your bags. Totals appear for two or more copies. They exclude equipped items, bank storage and mail.
+
+LastCraftCost checks the preferred addon's auction price first. If that price is missing, it checks the other addon. With a price available, the next rows show profit, fee and auction price. The percentage is profit on one item divided by its material cost. Each bag total assumes a single sale of all matching copies.
 
 Gear variants share the saved cost but may have different market prices. LastCraftCost requests the variant's price when it has an item link. A price source may supply a general price. Matching gear has the same suffix, gems, enchantment, bonuses and relevant level and stat modifiers. If the quantity or variant is unclear, the tooltip omits the bag total.
 
