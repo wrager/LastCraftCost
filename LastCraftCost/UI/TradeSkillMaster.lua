@@ -46,7 +46,7 @@ local function clearRow(row)
 end
 local function markRow(row)
     if not row.highlightSelected then return end
-    local text = caption(row, "^|T%d+:0|t ")
+    local text = caption(row, "^|T%d+:%d+|t ")
     if not text then return end
     local icon = tonumber(text:match("^|T(%d+)"))
     local _, item = bags.resolve(inventory, ns.DisplayItemName(text), false, icon)

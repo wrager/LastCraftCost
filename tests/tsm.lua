@@ -274,6 +274,13 @@ do
     local offers = listing(root, { item = {}, seller = {}, buyout = {} })
     adapter.open()
     assert(mark(bag) == "+" and #offers.textures == 0)
+    name.text = "|T1333:14|t " .. bronze
+    adapter.tick()
+    assert(mark(bag) == "+", "Match the explicit icon height in TradeSkillMaster 4.15.15")
+    name.text = "|T1333:bad|t " .. bronze
+    adapter.tick()
+    assert(not mark(bag))
+    name.text = "|T1333:0|t " .. bronze
     local hidden = {}
     function issecretvalue(value) return value == hidden end
     for _, target in ipairs({ bag, name }) do

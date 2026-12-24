@@ -48,7 +48,7 @@ On Forever, Auctionator 360 builds its list of localized gear suffixes when samp
 
 **Test data.** A bronze bar costs 248c to make. TradeSkillMaster quotes 314c, so two auctions for that bar both show a profit. Auctionator finds a minimum of 240c for the first auction. Only its marker changes to a loss. A scan result without a buyout for the second auction clears its marker.
 
-## TradeSkillMaster 4.15.14
+## TradeSkillMaster 4.15.15
 
 The price source requests `DBMinBuyout` for the current market and `vendorBuy` for reagents through `TSM_API.GetCustomPriceValue`. It skips the alternate market. Vendor prices can remain available without auction data. TradeSkillMaster can round the vendor price per unit when a vendor sells bundles.
 

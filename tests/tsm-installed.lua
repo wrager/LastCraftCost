@@ -277,7 +277,8 @@ function CreateColor() return {} end
 loadInstalled("TradeSkillMaster/LibTSMUI/Source/Util/Widgets.lua", "TradeSkillMaster", addon)
 local Frame = modules["Util.Widgets"].CreateFrame({})
 for _, name in ipairs({ "TSMSetScript", "TSMSetPropagate", "TSMSetShown", "TSMSubscribeBackdropColor",
-    "TSMSetColorTexture", "TSMSubscribeColorTexture", "TSMSetTextureAndSize", "TSMSetFont" }) do
+    "TSMSetColorTexture", "TSMSubscribeColorTexture", "TSMSetTextureAndSize", "TSMSetFont",
+    "TSMSetTextColor", "TSMSetVertexColor" }) do
     Frame[name] = chain
 end
 function Frame:__index(key)
@@ -438,7 +439,8 @@ function elements.New(kind)
         BindElement = bindElement, AddChild = addChild, AddChildIf = addChildIf,
     })
 end
-modules.Rectangle, modules.Range, modules.DelayTimer = {}, {}, { New = newRecorder }
+modules.Rectangle, modules.Range, modules.CheckIndicator = {}, {}, {}
+modules.DelayTimer = { New = newRecorder }
 modules.ObjectPool = { New = function(_, class) return { Get = function() return class() end } end }
 modules.Reactive = { CreateStateSchema = newRecorder }
 modules["UI.TextureAtlas"] = { GetWidth = function() return 14 end }
