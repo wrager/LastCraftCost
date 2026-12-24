@@ -26,6 +26,8 @@ LastCraftCost remembers your reagent choices when you start a batch. It checks p
 
 The sale form uses your buyout per item and the selected quantity. You can try a price even if neither addon has a market price. Clearing the price or quantity hides the profit and leaves the unit cost visible.
 
+Auctionator also shows total cost, unit profit and a separate percentage for the entire sale. The percentage uses total profit divided by total material cost. It can differ slightly from the percentage for a single item because the fee rounds once per sale.
+
 Manual posting in TradeSkillMaster counts sellable copies it identifies as the same item. If those copies have conflicting market signs, the bag marker disappears. You can still see the profit at your own buyout.
 
 LastCraftCost applies the 5% fee once to the entire sale. It rounds the proceeds down to whole copper and subtracts the material cost for all items sold. Deposits and postage are excluded. The fixed fee can make estimates inaccurate at neutral auction houses.

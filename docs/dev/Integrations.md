@@ -45,7 +45,7 @@ On Forever, Auctionator 360 builds its list of localized gear suffixes when samp
 
 - **Materials.** The price source reads `GetAuctionPriceByItemID` and `GetVendorPriceByItemID`. Vendor coverage depends on previous visits.
 - **Selling list.** Eligible buttons with a positive `itemCount` use the item link for pricing. `SetItemInfo` clears reused buttons and `UpdateGroupHeights` refreshes them.
-- **Sale form.** Two columns next to Refresh use the unit buyout from `Price:GetAmount()` and the count from `Quantity:GetNumber()`. An empty or zero buyout or quantity hides only the profit row.
+- **Sale form.** The header beside Refresh shows cost and profit per item and for the selected quantity. The percentage uses total profit and material cost. The inputs are the unit buyout from `Price:GetAmount()` and the count from `Quantity:GetNumber()`. Clearing either hides profit and percentage. Clearing the quantity also hides total cost.
 - **Cancelling.** Each row starts with the preferred source's estimate. The minimum unit buyout from `UndercutStatus` overrides it for the matching `rowData.id`, even when nobody undercuts the player. A missing buyout or a row flagged as cancelled hides the marker. A new scan or closing the auction house clears scan results.
 
 **Test data.** A bronze bar costs 248c to make. TradeSkillMaster quotes 314c, so two auctions for that bar both show a profit. Auctionator finds a minimum of 240c for the first auction. Only its marker changes to a loss. A scan result without a buyout for the second auction clears its marker.

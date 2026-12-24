@@ -25,7 +25,7 @@ function adapter.showPrice()
     if not form then return end
     local info = form.itemInfo
     local id = info and product(info, info.count)
-    ns.ShowSale(titleArea, id, form.Price:GetAmount(), form.Quantity:GetNumber(), true)
+    ns.ShowAuctionatorSale(titleArea, id, form.Price:GetAmount(), form.Quantity:GetNumber())
 end
 
 local function attachForm(frame)
@@ -90,7 +90,7 @@ end
 
 function adapter.close()
     scanPrices = {}
-    if titleArea then pcall(ns.ShowSale, titleArea, nil) end
+    if titleArea then pcall(ns.ShowAuctionatorSale, titleArea, nil) end
     for target in pairs(marked) do
         pcall(ns.ShowMarker, target, nil)
         marked[target] = nil
