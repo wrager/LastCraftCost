@@ -131,20 +131,6 @@ local function signed(amount, mark)
     return ns.FormatProfit(amount, mark, money)
 end
 
-local function separator(tip, rows, index)
-    local row = writeRow(tip, rows, index, " ", " ")
-    if not tip.CreateTexture then return end
-    if not rows.divider then
-        rows.divider = tip:CreateTexture(nil, "ARTWORK")
-        rows.divider:SetHeight(1)
-        rows.divider:SetColorTexture(0.65, 0.65, 0.65, 0.65)
-    end
-    rows.divider:ClearAllPoints()
-    rows.divider:SetPoint("LEFT", row.left, "LEFT")
-    rows.divider:SetPoint("RIGHT", row.right, "RIGHT")
-    rows.divider:Show()
-end
-
 local function showCraft(tip, rows)
     local craft, cost = ns.GetBatch(rows.itemID)
     if not craft then return 0 end
@@ -166,9 +152,9 @@ local function showCraft(tip, rows)
     local total = bagTotal(rows.itemID, link)
     local quote = ns.GetQuote(rows.itemID, link)
     local materials = total and total > 1 and ns.ValidPrice(cost * total)
-    local profit, mark, fee
+    local profit, mark
     if materials and quote then
-        profit, mark, fee = ns.SaleResult(quote.price, cost, total)
+        profit, mark = ns.SaleResult(quote.price, cost, total)
         if not profit then materials = nil end
     end
     writeRow(tip, rows, 1, ns.Text.lastCraft, amounts(money(cost), materials and money(materials), total))
@@ -193,15 +179,10 @@ local function showCraft(tip, rows)
         result = amounts(unit, color .. signed(profit, mark), total) .. "|r"
     end
     writeRow(tip, rows, count + 1, ns.Text.profit, result, ns.MarkColor(quote.mark))
-    writeRow(tip, rows, count + 2, ns.Text.fee, amounts(money(quote.fee), fee and money(fee), total))
-    separator(tip, rows, count + 3)
-    local price = amounts(money(quote.price), profit and money(quote.price * total), total)
-    writeRow(tip, rows, count + 4, ns.Text.auctionPrice, price)
-    return count + 4
+    return count + 1
 end
 
 local function render(tip, rows)
-    if rows.divider then rows.divider:Hide() end
     local count = showCraft(tip, rows)
     if rows.spacer then
         rows.spacer:SetText(count > 0 and " " or "")
@@ -223,9 +204,8 @@ local function clearRows(tip)
     local rows = windows[tip]
     if rows then
         for _, row in ipairs(rows) do restoreFont(row) end
-        if rows.divider then rows.divider:Hide() end
     end
-    windows[tip] = { divider = rows and rows.divider }
+    windows[tip] = {}
 end
 
 local function onItem(tip, data)

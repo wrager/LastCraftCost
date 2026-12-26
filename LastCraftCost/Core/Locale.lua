@@ -4,7 +4,7 @@ local locales = {
     enUS = {
         lastCraft = "Last crafted", age = "%dd ago", unit = "each",
         saleProfit = "Profit:", quantity = "/ %d items", single = "/ 1 item",
-        profit = "Profit", fee = "Fee", auctionPrice = "Auction price",
+        profit = "Profit",
         shiftDetails = "Details on Shift", shiftHint = "Shift - details",
         pricePriority = "Preferred price source",
         pricePriorityHint = "Use the other addon only if this one has no price for the item. Saved craft costs stay the same.",
@@ -18,7 +18,7 @@ local locales = {
     ruRU = {
         lastCraft = "Последний крафт", age = "%d дн.", unit = "/шт.",
         saleProfit = "Прибыль:", quantity = "/%d шт.", decimal = ",",
-        profit = "Прибыль", fee = "Комиссия", auctionPrice = "Цена на аукционе",
+        profit = "Прибыль",
         shiftDetails = "Подробности по Shift", shiftHint = "Shift - подробности",
         pricePriority = "Приоритетный источник цен",
         pricePriorityHint = "Если выбранный аддон не знает цену предмета, LastCraftCost запрашивает её у второго. Сохранённая себестоимость не меняется.",
@@ -32,7 +32,7 @@ local locales = {
     deDE = {
         lastCraft = "Zuletzt hergestellt", age = "vor %d Tg.", unit = "/ Stk.",
         saleProfit = "Gewinn:", quantity = "/ %d Stk.",
-        profit = "Gewinn", fee = "Gebühr", auctionPrice = "Auktionspreis", decimal = ",",
+        profit = "Gewinn", decimal = ",",
         shiftDetails = "Details mit Shift anzeigen", shiftHint = "Shift - Details",
         pricePriority = "Bevorzugte Preisquelle",
         pricePriorityHint = "Das andere Addon wird nur abgefragt, wenn dieses keinen Preis für den Gegenstand hat. Gespeicherte Herstellungskosten bleiben unverändert.",
@@ -46,7 +46,7 @@ local locales = {
     esES = {
         lastCraft = "Última fabricación", age = "hace %d d", unit = "/ ud.",
         saleProfit = "Beneficio:", quantity = "/ %d uds.", single = "/ 1 ud.",
-        profit = "Beneficio", fee = "Comisión", auctionPrice = "Precio de subasta", decimal = ",",
+        profit = "Beneficio", decimal = ",",
         shiftDetails = "Mostrar detalles con Shift", shiftHint = "Shift - detalles",
         pricePriority = "Fuente de precios preferida",
         pricePriorityHint = "Solo se consulta el otro accesorio si el elegido no tiene precio para el objeto. Los costes de fabricación guardados no cambian.",
@@ -60,7 +60,7 @@ local locales = {
     frFR = {
         lastCraft = "Dernière fabrication", age = "il y a %d j", unit = "/ unité",
         saleProfit = "Bénéfice :", quantity = "/ %d unités", single = "/ 1 unité",
-        profit = "Bénéfice", fee = "Commission", auctionPrice = "Prix aux enchères", decimal = ",",
+        profit = "Bénéfice", decimal = ",",
         shiftDetails = "Afficher les détails avec Shift", shiftHint = "Shift - détails",
         pricePriority = "Source de prix préférée",
         pricePriorityHint = "L'autre addon est consulté uniquement si celui-ci ne connaît pas le prix de l'objet. Les coûts de fabrication enregistrés restent inchangés.",
@@ -74,7 +74,7 @@ local locales = {
     itIT = {
         lastCraft = "Ultima creazione", age = "%d g fa", unit = "/ unità",
         saleProfit = "Profitto:", quantity = "/ %d unità",
-        profit = "Profitto", fee = "Commissione", auctionPrice = "Prezzo d'asta", decimal = ",",
+        profit = "Profitto", decimal = ",",
         shiftDetails = "Mostra dettagli con Shift", shiftHint = "Shift - dettagli",
         pricePriority = "Fonte dei prezzi preferita",
         pricePriorityHint = "L'altro addon viene consultato solo se quello scelto non ha un prezzo per l'oggetto. I costi di creazione salvati restano invariati.",
@@ -88,7 +88,7 @@ local locales = {
     ptBR = {
         lastCraft = "Última fabricação", age = "há %d d", unit = "/ un.",
         saleProfit = "Lucro:", quantity = "/ %d un.",
-        profit = "Lucro", fee = "Comissão", auctionPrice = "Preço no leilão", decimal = ",",
+        profit = "Lucro", decimal = ",",
         shiftDetails = "Mostrar detalhes com Shift", shiftHint = "Shift - detalhes",
         pricePriority = "Fonte de preços preferida",
         pricePriorityHint = "O outro addon só é consultado se o escolhido não tiver um preço para o item. Os custos de fabricação salvos não mudam.",
@@ -102,7 +102,7 @@ local locales = {
     koKR = {
         lastCraft = "마지막 제작", age = "%d일 전", unit = "/ 개",
         saleProfit = "이익:", quantity = "/ %d개",
-        profit = "이익", fee = "수수료", auctionPrice = "경매장 가격",
+        profit = "이익",
         shiftDetails = "Shift 키로 세부 정보 표시", shiftHint = "Shift - 세부 정보",
         pricePriority = "우선 사용할 가격 출처",
         pricePriorityHint = "선택한 애드온에 아이템 가격이 없을 때만 다른 애드온을 사용합니다. 저장된 제작 비용은 바뀌지 않습니다.",
@@ -116,7 +116,7 @@ local locales = {
     zhCN = {
         lastCraft = "上次制作", age = "%d天前", unit = "/件",
         saleProfit = "利润：", quantity = "/ %d件",
-        profit = "利润", fee = "手续费", auctionPrice = "拍卖行价格",
+        profit = "利润",
         shiftDetails = "按住 Shift 显示详情", shiftHint = "Shift - 详情",
         pricePriority = "首选价格来源",
         pricePriorityHint = "仅在所选插件没有该物品的价格时使用另一个插件。已保存的制作成本不会改变。",
@@ -130,7 +130,7 @@ local locales = {
     zhTW = {
         lastCraft = "上次製作", age = "%d天前", unit = "/件",
         saleProfit = "利潤：", quantity = "/ %d件",
-        profit = "利潤", fee = "手續費", auctionPrice = "拍賣場價格",
+        profit = "利潤",
         shiftDetails = "按住 Shift 顯示詳情", shiftHint = "Shift - 詳情",
         pricePriority = "優先使用的價格來源",
         pricePriorityHint = "僅在所選插件沒有該物品的價格時使用另一個插件。已儲存的製作成本不會改變。",
@@ -145,7 +145,7 @@ local locales = {
 locales.esMX = {
     lastCraft = locales.esES.lastCraft, age = locales.esES.age, unit = locales.esES.unit,
     saleProfit = "Ganancia:", quantity = locales.esES.quantity, single = locales.esES.single,
-    profit = "Ganancia", fee = locales.esES.fee, auctionPrice = locales.esES.auctionPrice,
+    profit = "Ganancia",
     shiftDetails = locales.esES.shiftDetails, shiftHint = locales.esES.shiftHint,
     pricePriority = locales.esES.pricePriority,
     pricePriorityHint = "Solo se consulta el otro accesorio si el elegido no tiene precio para el objeto. Los costos de fabricación guardados no cambian.",

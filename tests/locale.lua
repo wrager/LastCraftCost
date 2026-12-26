@@ -2,7 +2,7 @@ local addonName, ns = ...
 local loadLocale = compileAddon(localeSource, "@Core/Locale.lua")
 local translations = {}
 local required = {
-    "lastCraft", "age", "unit", "saleProfit", "quantity", "profit", "fee", "auctionPrice",
+    "lastCraft", "age", "unit", "saleProfit", "quantity", "profit",
     "shiftDetails", "shiftHint",
     "pricePriority", "pricePriorityHint", "saleCost", "tsmUI", "tsmUIHint", "statusInactive", "statusDegraded",
 }

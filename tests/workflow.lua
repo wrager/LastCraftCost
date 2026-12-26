@@ -51,8 +51,8 @@ local function tooltipProfit()
     function tip:Show() self.shown = true end
     onItem(tip, { id = 2841 })
     assert(tip.shown and values[1] == ns.WithUnit("248") and values[2] == "Smith")
-    assert(#values == 6 and values[5] == " ")
-    return values[3], values[4], values[6]
+    assert(#values == 3, "The Shift tooltip ends after the profit row")
+    return values[3]
 end
 
 loadAddon(addonName, ns)
@@ -66,11 +66,7 @@ fire("PLAYER_ENTERING_WORLD")
 assert(not ns.GetBatch(2841))
 realm, shifted = "Alpha", true
 fire("PLAYER_ENTERING_WORLD")
-local profit, fee, price = tooltipProfit()
-assert(profit == ns.FormatPercent(50, 248) .. ", " .. ns.WithUnit("+50"))
-assert(fee == ns.WithUnit("16") and price == ns.WithUnit("314"))
+assert(tooltipProfit() == ns.FormatPercent(50, 248) .. ", " .. ns.WithUnit("+50"))
 LastCraftCostSettings.priority = "TradeSkillMaster"
-profit, fee, price = tooltipProfit()
-assert(profit == ns.FormatPercent(-20, 248) .. ", " .. ns.WithUnit("-20"))
-assert(fee == ns.WithUnit("12") and price == ns.WithUnit("240"))
+assert(tooltipProfit() == ns.FormatPercent(-20, 248) .. ", " .. ns.WithUnit("-20"))
 assert(ns.GetBatch(2841).cost == 248)

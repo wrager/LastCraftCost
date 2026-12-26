@@ -36,7 +36,7 @@ These checks are open. Use the same character and market for all four configurat
 
 ## Repeat for the next build
 
-- [ ] Hover over a crafted item with a known price. Check the yellow craft age label, unit cost and small gray Shift hint. Hold Shift. Expect the last craft cost, a small gray date and time with the crafter in class color, profit, fee, a divider and the auction price. Release Shift without moving the mouse. Only cost, age and the hint should remain.
+- [ ] Hover over a crafted item with a known price. Check the yellow craft age label, unit cost and small gray Shift hint. Hold Shift. Expect the last craft cost, a small gray date and time with the crafter in class color, and a final profit row. Release Shift without moving the mouse. Only cost, age and the hint should remain.
 - [ ] Turn off **Details on Shift**. Check that the hint disappears and Shift leaves the cost and age unchanged. Reload the UI, verify the choice and turn it back on.
 - [ ] **Lines added by mail or another addon.** Hover over a crafted mail attachment or bag item without holding Shift. Wait for a mail or Auctionator line to appear below the unit cost. Without moving the mouse, hold Shift. Record whether that line separates the unit cost from the craft date or profit. Release Shift and check that the extra line is still there.
 - [ ] **Recipe with a nested item tooltip.** Hover over a crafted item with a saved cost and note the amount. Then hover over a recipe that also shows that item in its tooltip. Without moving the mouse, press and release Shift. Record which item each estimate belongs to before, during and after Shift. Note any missing, duplicated or swapped estimates.

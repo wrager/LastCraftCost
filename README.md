@@ -16,7 +16,7 @@ Clear **Show in TradeSkillMaster auction window** to hide estimates and markers 
 
 - **Auctionator Selling** shows cost and profit per item and for the selected quantity. The separate percentage shows your return on the material cost of the whole sale at the entered buyout.
 - **Blizzard and TradeSkillMaster sale forms** show cost per item and total profit for the selected quantity at your buyout. Manual posting in TradeSkillMaster counts sellable copies it identifies as the same item.
-- **Item tooltips** show the cost and age of your last craft. Hold **Shift** for the date, time and crafter. The breakdown shows cost, profit, fee and auction price for one item and for all matching copies in your bags.
+- **Item tooltips** show the cost and age of your last craft. Hold **Shift** for the date, time and crafter, plus cost and estimated profit for one item and all matching copies in your bags.
 - **Market markers** appear on sale items in Auctionator and in TradeSkillMaster's bag list. A green up-arrow means profit, a red down-arrow means loss and a gray `=` means break-even. Auctionator's **Cancelling** tab uses undercut scan results for checked auctions. Public listings stay unmarked.
 
 **Example from tests.** If a Bronze Bar costs 2s 48c to make, selling 14 at 3s 14c each earns **7s 4c** after materials and fees.
