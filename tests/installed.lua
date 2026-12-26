@@ -179,14 +179,14 @@ assert(ns.GetQuote(8211, bear).profit == -145)
 loaded = true
 assert(ns.GetQuote(8211, bear).profit == -145, "The vest loaded before Auctionator's suffixes")
 onItem(tip, { id = 8211, hyperlink = bear })
-assert(tip.values[2].text == ns.FormatPercent(-145, 1000) .. ", " .. ns.WithUnit("-145"))
+assert(tip.values[2].text == ns.FormatPercent(-145, 1000) .. ", " .. ns.WithUnit("-145") .. " " .. ns.InlineMarker("-"))
 sample.loaded = true
 onEvent(nil, "ITEM_DATA_LOAD_RESULT", 10259, true)
 for _, callback in ipairs(sample.callbacks) do callback() end
 tick()
 assert(ns.GetQuote(8211, bear).profit == 140)
 assert(ns.GetQuote(8211, eagle).profit == -145)
-local expected = ns.FormatPercent(140, 1000) .. ", " .. ns.WithUnit("+140")
+local expected = ns.FormatPercent(140, 1000) .. ", " .. ns.WithUnit("+140") .. " " .. ns.InlineMarker("+")
 assert(tip.values[2].text == expected, "Stale profit after suffixes loaded: " .. tip.values[2].text)
 assert(#tip.values == 2 and tip.values[1].text == ns.WithUnit("1000"), "Shift counted a vest with a different suffix")
 login()

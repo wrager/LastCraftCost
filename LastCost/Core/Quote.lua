@@ -7,8 +7,14 @@ function ns.MarkColor(mark)
     return 0.76, 0.76, 0.76
 end
 
+function ns.InlineMarker(mark)
+    if mark == "+" then return "|TInterface\\Buttons\\UI-SortArrow:9:10:0:0:16:16:0:9:16:0:64:255:82|t" end
+    if mark == "-" then return "|TInterface\\Buttons\\UI-SortArrow:9:10:0:0:16:16:0:9:0:16:255:59:46|t" end
+    return "|cffc2c2c2=|r"
+end
+
 function ns.FormatProfit(amount, mark, moneyText, suffix)
-    local sign = mark == "=" and "= " or mark
+    local sign = (mark == "=" or amount == 0) and "" or mark
     return sign .. moneyText(math.abs(amount)) .. (suffix and (" " .. suffix) or "")
 end
 

@@ -10,10 +10,10 @@ function date(format, ts)
 end
 
 for _, ts in ipairs({ 1e30, 4102444801, math.huge, 0 / 0, -1, 0, "bad", 1, 2, 3, 4 }) do
-    local age, stamp = ns.CraftAge(ts), ns.CraftDate(ts)
-    assert(age == nil and stamp == nil, "Invalid craft date accepted: " .. tostring(ts))
+    local age, stamp = ns.AgeBadge(ts), ns.CraftDate(ts)
+    assert(age == nil and stamp == nil, "Invalid record date accepted: " .. tostring(ts))
 end
-assert(ns.CraftAge(4102444800) and ns.CraftDate(4102444800))
+assert(ns.AgeBadge(4102444800) == "(" .. string.format(ns.Text.age, 0) .. ")" and ns.CraftDate(4102444800))
 
 local secretName = "Hidden Smith"
 function issecretvalue(value) return value == secretName end
@@ -77,7 +77,7 @@ local batch, cost = ns.GetRecord(item)
 assert(batch == valid and cost == 248 and batch.source == "craft" and batch.date == 1e30 and batch.extra == "kept")
 assert(batch.player == "Old Smith" and batch.class == "WARRIOR")
 assert(not batch.complete and not batch.crafter and not batch.crafterClass)
-assert(not ns.CraftAge(batch.date) and not ns.CraftDate(batch.date))
+assert(not ns.AgeBadge(batch.date) and not ns.CraftDate(batch.date))
 local validate, validations = ns.WholeCopper, 0
 function ns.WholeCopper(value)
     validations = validations + 1

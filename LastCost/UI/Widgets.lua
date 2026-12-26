@@ -16,13 +16,15 @@ local function makeDisplay(anchor, title)
         return text
     end
     local costLabel, costValue, profitLabel, profitValue = label(), label(), label(), label()
-    costLabel:SetText(title and ns.Text.lastCraft or ns.Text.saleCost)
     profitLabel:SetText(title and ns.Text.profit or ns.Text.saleProfit)
     costValue:SetTextColor(1, 1, 1)
+    profitValue:SetTextColor(1, 1, 1)
     local totalCost, totalProfit, percent
     if title then
         totalCost, totalProfit, percent = label(), label(), label()
         totalCost:SetTextColor(1, 1, 1)
+        totalProfit:SetTextColor(1, 1, 1)
+        percent:SetTextColor(1, 1, 1)
         percent:SetPoint("RIGHT", anchor, "RIGHT", titleRight, 0)
     else
         costLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -2)
@@ -60,13 +62,12 @@ end
 
 local function showProfit(label, amount, mark, quantity)
     label:SetText(ns.WithUnit(ns.FormatProfit(amount, mark, money), quantity))
-    label:SetTextColor(ns.MarkColor(mark))
 end
 
 function ns.ShowAuctionatorSale(anchor, itemID, buyout, quantity)
     local display = displays[anchor] or makeDisplay(anchor, true)
     local costLabel, unitCost, profitLabel, unitProfit, totalCost, totalProfit, percent = unpack(display)
-    local cost = ns.CostAndThreshold(itemID)
+    local record, cost = ns.GetRecord(itemID)
     if not cost then
         for _, label in ipairs(display) do label:Hide() end
         fitName(anchor, display)
@@ -79,6 +80,7 @@ function ns.ShowAuctionatorSale(anchor, itemID, buyout, quantity)
     local amount, mark
     if materials and buyout then amount, mark = ns.SaleResult(buyout, cost, quantity) end
     local complete = amount ~= nil
+    costLabel:SetText(ns.SourceLabel(record.source))
     costLabel:Show()
     unitCost:Show()
     unitCost:SetText(ns.WithUnit(money(cost), 1))
@@ -95,8 +97,7 @@ function ns.ShowAuctionatorSale(anchor, itemID, buyout, quantity)
             showProfit(totalProfit, amount, mark, quantity)
         end
         showProfit(unitProfit, profit, unitMark, 1)
-        percent:SetText(ns.FormatPercent(amount, materials))
-        percent:SetTextColor(ns.MarkColor(mark))
+        percent:SetText(ns.FormatPercent(amount, materials) .. " " .. ns.InlineMarker(mark))
         right = right - math.ceil(percent:GetStringWidth()) - 12
     end
     if multiple then
@@ -110,7 +111,7 @@ end
 
 function ns.ShowSale(anchor, itemID, buyout, quantity)
     local costLabel, costValue, profitLabel, profitValue = unpack(displays[anchor] or makeDisplay(anchor))
-    local cost = ns.CostAndThreshold(itemID)
+    local record, cost = ns.GetRecord(itemID)
     quantity = ns.ItemID(quantity)
     buyout = ns.WholeCopper(buyout)
     local amount, mark
@@ -121,11 +122,11 @@ function ns.ShowSale(anchor, itemID, buyout, quantity)
     profitLabel:SetShown(complete)
     profitValue:SetShown(complete)
     if not cost then return end
+    costLabel:SetText(ns.SaleSourceLabel(record.source))
     costValue:SetText(money(cost))
     if complete then
         local count = quantity == 1 and ns.Text.single or string.format(ns.Text.quantity, quantity)
-        profitValue:SetText(ns.FormatProfit(amount, mark, money, count))
-        profitValue:SetTextColor(ns.MarkColor(mark))
+        profitValue:SetText(ns.FormatProfit(amount, mark, money, count) .. " " .. ns.InlineMarker(mark))
     end
 
     if anchor.autoWidth then

@@ -126,21 +126,40 @@ local function amounts(unit, total, quantity)
     return value
 end
 
-local function signed(amount, mark)
-    if amount == 0 then return money(0) end
-    return ns.FormatProfit(amount, mark, money)
+local function classColor(class)
+    if not class or not GetClassColor then return end
+    local r, g, b = GetClassColor(class)
+    if type(r) == "number" and type(g) == "number" and type(b) == "number" then return r, g, b end
 end
 
-local function showCraft(tip, rows)
-    local craft, cost = ns.GetRecord(rows.itemID)
-    if not craft then return 0 end
+local function compactCost(record, cost)
+    local parts = {}
+    local short = ns.ShortName(record.player)
+    if short then
+        local r, g, b = classColor(record.class)
+        if r then
+            short = string.format("|cff%02x%02x%02x%s|r",
+                math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5), short)
+        end
+        parts[#parts + 1] = short
+    end
+    local age = ns.AgeBadge(record.date)
+    if age then parts[#parts + 1] = age end
+    parts[#parts + 1] = ns.WithUnit(money(cost))
+    return table.concat(parts, " ")
+end
+
+local function showRecord(tip, rows)
+    local record, cost = ns.GetRecord(rows.itemID)
+    if not record then return 0 end
     if #rows == 0 and tip:NumLines() > 0 and tip.AddLine then
         tip:AddLine(" ")
         rows.spacer = tip:GetLeftLine(tip:NumLines())
     end
+    local source = ns.SourceLabel(record.source)
     local enabled = not LastCostSettings or LastCostSettings.shiftDetails ~= false
     if not enabled or not IsShiftKeyDown() then
-        writeRow(tip, rows, 1, ns.CraftAge(craft.date) or ns.Text.lastCraft, ns.WithUnit(money(cost)))
+        writeRow(tip, rows, 1, source, compactCost(record, cost))
         if not enabled then return 1 end
         local hint = writeRow(tip, rows, 2, " ", ns.Text.shiftHint)
         smallFont(hint)
@@ -150,40 +169,31 @@ local function showCraft(tip, rows)
 
     local link = rows.itemLink or hoveredLink(tip, rows.itemID)
     local total = bagTotal(rows.itemID, link)
-    local quote = ns.GetQuote(rows.itemID, link)
     local materials = total and total > 1 and ns.ValidPrice(cost * total)
-    local profit, mark
-    if materials and quote then
-        profit, mark = ns.SaleResult(quote.price, cost, total)
-        if not profit then materials = nil end
-    end
-    writeRow(tip, rows, 1, ns.Text.lastCraft, amounts(money(cost), materials and money(materials), total))
+    writeRow(tip, rows, 1, source, amounts(money(cost), materials and money(materials), total))
     local count = 1
-    local dateText = ns.CraftDate(craft.date)
-    if dateText then
+    local dateText = ns.CraftDate(record.date)
+    if record.player or dateText then
         count = count + 1
-        local r, g, b
-        if craft.class and GetClassColor then r, g, b = GetClassColor(craft.class) end
-        local detail = writeRow(tip, rows, count, dateText, craft.player or "", r, g, b)
+        local detail = writeRow(tip, rows, count, record.player or " ", dateText or "")
         smallFont(detail)
-        detail.left:SetTextColor(0.65, 0.65, 0.65)
-        if detail.rightFont then detail.right:SetTextColor(r or 1, g or 1, b or 1) end
+        local r, g, b = classColor(record.player and record.class)
+        detail.left:SetTextColor(r or 1, g or 1, b or 1)
+        detail.right:SetTextColor(0.65, 0.65, 0.65)
     end
+    local quote = ns.GetQuote(rows.itemID, link)
     if not quote then return count end
 
-    local unit = ns.FormatPercent(quote.profit, cost) .. ", " .. signed(quote.profit, quote.mark)
-    local result = amounts(unit, profit and signed(profit, mark), total)
-    if mark and mark ~= quote.mark then
-        local r, g, b = ns.MarkColor(mark)
-        local color = string.format("|cff%02x%02x%02x", r * 255, g * 255, b * 255)
-        result = amounts(unit, color .. signed(profit, mark), total) .. "|r"
-    end
-    writeRow(tip, rows, count + 1, ns.Text.profit, result, ns.MarkColor(quote.mark))
+    local profit, mark
+    if materials then profit, mark = ns.SaleResult(quote.price, cost, total) end
+    local unit = ns.FormatPercent(quote.profit, cost) .. ", " .. ns.FormatProfit(quote.profit, quote.mark, money)
+    local result = amounts(unit, profit and ns.FormatProfit(profit, mark, money), total)
+    writeRow(tip, rows, count + 1, ns.Text.profit, result .. " " .. ns.InlineMarker(profit and mark or quote.mark))
     return count + 1
 end
 
 local function render(tip, rows)
-    local count = showCraft(tip, rows)
+    local count = showRecord(tip, rows)
     if rows.spacer then
         rows.spacer:SetText(count > 0 and " " or "")
         if count > 0 then rows.spacer:Show() else rows.spacer:Hide() end

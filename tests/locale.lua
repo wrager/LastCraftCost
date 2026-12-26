@@ -2,9 +2,14 @@ local addonName, ns = ...
 local loadLocale = compileAddon(localeSource, "@Core/Locale.lua")
 local translations = {}
 local required = {
-    "lastCraft", "age", "unit", "saleProfit", "quantity", "profit",
+    "sourceCraft", "sourceVendor", "sourceAuction", "age", "unit", "saleProfit", "quantity", "profit",
     "shiftDetails", "shiftHint",
-    "pricePriority", "pricePriorityHint", "saleCost", "tsmUI", "tsmUIHint", "statusInactive", "statusDegraded",
+    "pricePriority", "pricePriorityHint", "tsmUI", "tsmUIHint", "statusInactive", "statusDegraded",
+}
+local sources = {
+    craft = { "sourceCraft", "LastCost: Crafted" },
+    vendor = { "sourceVendor", "LastCost: Vendor buy" },
+    auction = { "sourceAuction", "LastCost: Auction buy" },
 }
 local now = 1800000000
 function time() return now end
@@ -21,16 +26,32 @@ for code in localeCodes:gmatch("%S+") do
     loadLocale(addonName, ns)
     local text = ns.Text
     local english = code == "enUS" or code == "enGB" or code == "unknown"
-    assert((text.lastCraft == "Last crafted") == english, code)
-    if english then assert(text.statusDegraded:find("estimates", 1, true), code .. ".statusDegraded") end
     translations[code] = text
     for _, key in ipairs(required) do
         assert(type(text[key]) == "string" and text[key]:find("%S"), code .. "." .. key)
     end
     local chinese = code == "zhCN" or code == "zhTW"
     local separator = chinese and string.char(239, 188, 154) or code == "frFR" and " :" or ":"
-    assert(text.saleCost:sub(-#separator) == separator and text.saleProfit == text.profit .. separator, code)
-    if code ~= "ruRU" then assert(text.saleCost == text.lastCraft .. separator, code) end
+    local seen = {}
+    for source, field in pairs(sources) do
+        local label = text[field[1]]
+        assert(label:match("^LastCost") and label:sub(-#separator) ~= separator and not seen[label], code)
+        assert((label == field[2]) == english, code .. "." .. source)
+        assert(ns.SourceLabel(source) == label and ns.SaleSourceLabel(source) == label .. separator, code)
+        seen[label] = true
+    end
+    assert(ns.SourceLabel(nil) == text.sourceCraft and ns.SourceLabel("unknown") == text.sourceCraft, code)
+    assert(ns.SaleSourceLabel(nil) == text.sourceCraft .. separator, code)
+    assert(text.saleProfit == text.profit .. separator, code)
+    for _, key in ipairs({ "pricePriorityHint", "statusInactive" }) do
+        assert(text[key]:find("Auctionator", 1, true) and text[key]:find("TradeSkillMaster", 1, true), code .. "." .. key)
+        if english then
+            for _, term in ipairs({ "vendor and auction purchases", "saved costs", "craft cost", "market quotes" }) do
+                assert(text[key]:lower():find(term, 1, true), key .. ": " .. term)
+            end
+        end
+    end
+    if english then assert(text.statusDegraded:find("estimates", 1, true), code .. ".statusDegraded") end
     assert(text.shiftDetails:find("Shift", 1, true) and text.shiftHint:find("Shift", 1, true), code)
     if code == "koKR" then assert(text.unit:sub(1, 2) == "/ ") end
     assert(text.age:find("%d", 1, true) and text.quantity:find("%d", 1, true), code)
@@ -57,10 +78,11 @@ for code in localeCodes:gmatch("%S+") do
     else
         assert(string.format(text.quantity, 1):find("1"), code)
     end
-    for age, days in pairs({ [-1] = 0, [0] = 0, [86399] = 0, [86400] = 1, [259200] = 3 }) do
-        local prefix = (code == "ruRU" and text.lastCraft or text.saleCost) .. (chinese and "" or " ")
-        assert(ns.CraftAge(now - age) == prefix .. string.format(text.age, days), code)
+    for age, days in pairs({ [-1] = 0, [0] = 0, [86399] = 0, [86400] = 1, [172800] = 2 }) do
+        assert(ns.AgeBadge(now - age) == "(" .. string.format(text.age, days) .. ")", code)
     end
+    if english then assert(ns.AgeBadge(now - 172800) == "(2d ago)") end
+    assert(ns.AgeBadge(nil) == nil, code)
     local day
     if text.monthDay then
         day = string.format(text.monthDay, 12, 20)

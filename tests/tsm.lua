@@ -129,14 +129,29 @@ do
     assert(not panel)
     combat = false
     adapter.tick()
-    local _, cost, _, profit = unpack(panel.labels)
-    assert(not panel.hidden and cost.text == "<248>" and profit.text:match("^%+<704>"))
+    local costLabel, cost, profitLabel, profit = unpack(panel.labels)
+    local function checkSale(source, amount, quantity, mark)
+        local suffix = quantity == 1 and ns.Text.single or string.format(ns.Text.quantity, quantity)
+        assert(not panel.hidden and cost.text == "<248>" and costLabel.text == ns.SaleSourceLabel(source))
+        assert(profitLabel.text == ns.Text.saleProfit and profit.text == amount .. " " .. suffix .. " " .. ns.InlineMarker(mark))
+        assert(table.concat(cost.color, ",") == "1,1,1" and table.concat(profit.color, ",") == "1,1,1")
+    end
+    checkSale("craft", "+<704>", 14, "+")
     local editor = frame(root)
     local title = label(frame(editor), bronze)
-    field(editor, AUCTION_STACK_SIZE, "2", true)
+    local count = field(editor, AUCTION_STACK_SIZE, "2", true)
     local input = field(frame(editor), AUCTION_HOUSE_BUYOUT_LABEL, "2s 62c", true)
+    ns.SaveRecord(2841, 248, "vendor")
     adapter.tick()
-    assert(profit.text:match("^%+<1>") and input.text == "2s 62c" and buyout.text == "3s 14c")
+    checkSale("vendor", "+<1>", 2, "+")
+    assert(input.text == "2s 62c" and buyout.text == "3s 14c")
+    ns.SaveRecord(2841, 248, "auction")
+    input.text = "2s 61c"
+    adapter.tick()
+    checkSale("auction", "-<1>", 2, "-")
+    input.text, count.text = "2s 62c", "1"
+    adapter.tick()
+    checkSale("auction", "<0>", 1, "=")
     for _, value in ipairs({ "", "0s 0c", "invalid", "10000s 1c" }) do
         input.text = value
         adapter.tick()
@@ -147,7 +162,7 @@ do
     assert(panel.hidden)
     editor:Hide()
     adapter.tick()
-    assert(not panel.hidden and profit.text:match("^%+<704>"))
+    checkSale("auction", "+<704>", 14, "+")
     queue:Hide()
     local cancel = frame(frame(root))
     label(cancel, bronze)
@@ -175,9 +190,12 @@ do
     slots[2] = nil
     adapter.refresh()
     assert(not panel.hidden and profit.text:match("^%+<704>"))
-    costLabel:SetText(string.rep("Long label", 12))
+    local sourceAuction = ns.Text.sourceAuction
+    ns.Text.sourceAuction = string.rep("Long label", 12)
     adapter.tick()
+    assert(costLabel.text == ns.SaleSourceLabel("auction"))
     assert(panel.w >= costLabel:GetStringWidth() + cost:GetStringWidth() + 24)
+    ns.Text.sourceAuction = sourceAuction
     for _, value in ipairs({ "", "0", "1.5", "-1", "15" }) do
         count.text = value
         adapter.tick()

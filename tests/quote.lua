@@ -70,9 +70,15 @@ assert(q.mark == "+" and q.profit == 1 and reads == 1)
 ns.SaveRecord(id, nil)
 assert(not quote())
 
-assert(ns.FormatProfit(704, "+", tostring, "total") == "+704 total")
-assert(ns.FormatProfit(-20, "-", tostring) == "-20")
-assert(ns.FormatProfit(0, "=", tostring) == "= 0")
+local function copper(amount) return amount .. "c" end
+assert(ns.FormatProfit(50, "+", copper, "each") == "+50c each")
+assert(ns.FormatProfit(-20, "-", copper) == "-20c")
+assert(ns.FormatProfit(0, "=", copper) == "0c")
+assert(ns.FormatProfit(0, "+", copper) == "0c")
+assert(ns.FormatProfit(50, "=", copper) == "50c")
+assert(ns.InlineMarker("+") == "|TInterface\\Buttons\\UI-SortArrow:9:10:0:0:16:16:0:9:16:0:64:255:82|t")
+assert(ns.InlineMarker("-") == "|TInterface\\Buttons\\UI-SortArrow:9:10:0:0:16:16:0:9:0:16:255:59:46|t")
+assert(ns.InlineMarker("=") == "|cffc2c2c2=|r")
 
 local largeProfit, largeMark = ns.SaleResult(99999999940, 94999999943, 4999)
 assert(largeProfit == 0 and largeMark == "=", "Large sale at break-even returned " .. largeProfit)

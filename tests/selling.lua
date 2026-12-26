@@ -18,6 +18,10 @@ function title:GetWidth() return 600 end
 function title.Text:SetWidth(width) self.width = width end
 function title.Text:CanWordWrap() return self.wrapped ~= false end
 function title.Text:GetUnboundedStringWidth() return self:GetStringWidth() end
+function percent:GetStringWidth()
+    local text = (self.text or ""):gsub("|T.-|t", "  "):gsub("|cff%x%x%x%x%x%x(.-)|r", "%1")
+    return #text * 5
+end
 for _, label in ipairs(title.labels) do
     assert(label.font == "GameFontNormalSmall" and label.wrapped == false)
 end
@@ -39,6 +43,12 @@ local function checkColumns()
     if title.Text.width and title.Text.width > 0 then
         assert(title.Text.width + 9 < title:GetWidth() + right and not title.Text.wrapped)
     end
+end
+local function checkPercent(amount, materials, mark)
+    assert(percent.text == ns.FormatPercent(amount, materials) .. " " .. ns.InlineMarker(mark), percent.text)
+    assert(table.concat(percent.color, ",") == "1,1,1")
+    assert(table.concat(profit.color, ",") == "1,1,1")
+    if not totalProfit.hidden then assert(table.concat(totalProfit.color, ",") == "1,1,1") end
 end
 local list = assert(first.textures[1], "Missing triangle texture for the indicator")
 for _, owners in ipairs({ 1, 2, 0 }) do
@@ -71,7 +81,7 @@ local copper = {
     itemLink = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r",
     itemCount = 2, locations = { slot, {} },
 }
-ns.SaveRecord(2847, 1450)
+ns.SaveRecord(2847, 1450, "vendor")
 prices[copper.itemLink] = 2000
 first:SetItemInfo(copper)
 form.itemInfo = { itemID = copper.itemID, itemLink = copper.itemLink, location = slot, count = 2 }
@@ -82,7 +92,8 @@ assert(greenUp() and profit.text == "+<450>" .. one)
 assert(not cost.hidden and cost.text == "<1450>" .. one and not costLabel.hidden)
 assert(not profitLabel.hidden and profitLabel.text == ns.Text.profit)
 assert(totalCost.hidden and totalProfit.hidden and not percent.hidden)
-assert(percent.text == ns.FormatPercent(450, 1450))
+assert(costLabel.text == ns.Text.sourceVendor)
+checkPercent(450, 1450, "+")
 checkColumns()
 ns.ShowAuctionatorSale(title, 2847, 2^53 - 1, 2)
 assert(profit.hidden and profitLabel.hidden and not cost.hidden, "Hide unsafe totals but keep the unit cost")
@@ -179,7 +190,8 @@ assert(profit.color[1] == 1 and form.Price:GetAmount() == 100000)
 ns.SaveRecord(2847, 95000)
 prices[copper.itemLink] = 100000
 ns.RefreshSelling()
-assert(profit.text == "= <0>" .. one)
+assert(profit.text == "<0>" .. one)
+checkPercent(0, 95000, "=")
 assert(list.hidden and not equal.hidden and equal.text == "=")
 assert(equal.color[1] == equal.color[2] and equal.color[2] == equal.color[3])
 first:SetItemInfo(sword)
@@ -190,7 +202,7 @@ assert(#first.textures == 1 and #first.labels == 1)
 local currency = C_CurrencyInfo
 C_CurrencyInfo = nil
 form.Price:input("CopperBox", 100001)
-assert(profit.text == "= <fallback:0>" .. one)
+assert(profit.text == "<fallback:0>" .. one)
 ns.SaveRecord(2847, 10000000)
 form:Update()
 assert(cost.text == "<fallback:10000000>" .. one)
@@ -201,11 +213,15 @@ ns.RefreshSelling()
 assert(second.labels[1].hidden and second.textures[1].hidden)
 ns.RefreshSelling({ SaleItemFrame = { Price = {} }, BagListing = { View = {} } })
 
-ns.SaveRecord(2841, 248, "craft", 1800000000)
+ns.SaveRecord(2841, 248, "auction", 1800000000)
 form.itemInfo = { itemID = 2841, itemLink = "item:2841", count = 95 }
 form:UpdateSalesPrice(314, 10)
 assert(cost.text == "<248>" .. one and profit.text == "+<50>" .. one)
-assert(costLabel.text == ns.Text.lastCraft and percent.text == ns.FormatPercent(50, 248))
+assert(costLabel.text == ns.Text.sourceAuction)
+checkPercent(50, 248, "+")
+ns.SaveRecord(2841, 248, "craft", 1800000000)
+ns.RefreshSelling()
+assert(costLabel.text == ns.Text.sourceCraft)
 title.Text:SetText(string.rep("W", 110))
 form.Quantity:input(95)
 assert(totalProfit.text == ns.WithUnit("+<4778>", 95))
@@ -216,16 +232,17 @@ form.Quantity:input(14)
 assert(title.Text.width == 0 and title.Text.wrapped, "Restore Auctionator's natural name width")
 assert(totalProfit.text == ns.WithUnit("+<704>", 14) and not totalProfit.hidden)
 assert(totalCost.text == ns.WithUnit("<3472>", 14) and not totalCost.hidden)
-assert(percent.text == ns.FormatPercent(704, 3472))
+checkPercent(704, 3472, "+")
 form.Quantity:SetNumber(28)
 assert(totalProfit.text == ns.WithUnit("+<1408>", 28) and profit.text == "+<50>" .. one)
-assert(totalCost.text == ns.WithUnit("<6944>", 28) and percent.text == ns.FormatPercent(1408, 6944))
-assert(percent.text ~= ns.FormatPercent(50, 248), "Calculate the percentage from the whole sale")
+assert(totalCost.text == ns.WithUnit("<6944>", 28))
+checkPercent(1408, 6944, "+")
 form.Price:input("CopperBox", 262)
-assert(profit.text == "= <0>" .. one and profit.color[1] == profit.color[2])
-assert(totalProfit.text == ns.WithUnit("+<25>", 28) and totalProfit.color[2] == 1 and percent.color[2] == 1)
+assert(profit.text == "<0>" .. one and totalProfit.text == ns.WithUnit("+<25>", 28))
+checkPercent(25, 6944, "+")
 form.Price:input("CopperBox", 261)
-assert(totalProfit.text == ns.WithUnit("-<2>", 28) and totalProfit.color[1] == 1 and percent.color[1] == 1)
+assert(totalProfit.text == ns.WithUnit("-<2>", 28))
+checkPercent(-2, 6944, "-")
 assert(cost.text == "<248>" .. one and form.Price:GetAmount() == 261 and form.BidPrice:GetAmount() == 10)
 assert(form.Quantity:GetNumber() == 28)
 form.Quantity:input(0)

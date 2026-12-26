@@ -40,19 +40,20 @@ NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0
 C_Container = { GetContainerNumSlots = function() return 0 end }
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) onItem = fn end }
 local function tooltipProfit()
-    local values = {}
+    local rows = {}
     local tip = {}
     function tip:IsForbidden() return false end
     function tip:HookScript(event) assert(event == "OnTooltipCleared") end
-    function tip:NumLines() return #values end
-    function tip:AddDoubleLine(_, value) table.insert(values, value) end
-    function tip:GetLeftLine() return { SetTextColor = function(_, r) assert(r) end } end
-    function tip:GetRightLine(index) return values[index] end
+    function tip:NumLines() return #rows end
+    function tip:AddDoubleLine(label, value) table.insert(rows, { label, value }) end
+    function tip:GetLeftLine() return { SetTextColor = function() end } end
+    function tip:GetRightLine() return { SetTextColor = function() end } end
     function tip:Show() self.shown = true end
     onItem(tip, { id = 2841 })
-    assert(tip.shown and values[1] == ns.WithUnit("248") and values[2] == "Smith")
-    assert(#values == 3, "The Shift tooltip ends after the profit row")
-    return values[3]
+    assert(tip.shown and rows[1][1] == ns.Text.sourceCraft and rows[1][2] == ns.WithUnit("248"))
+    assert(rows[2][1] == "Smith" and rows[2][2] == ns.CraftDate(time()))
+    assert(#rows == 3 and rows[3][1] == ns.Text.profit, "The Shift tooltip ends after the profit row")
+    return rows[3][2]
 end
 
 loadAddon(addonName, ns)
@@ -66,7 +67,7 @@ fire("PLAYER_ENTERING_WORLD")
 assert(not ns.GetRecord(2841))
 realm, shifted = "Alpha", true
 fire("PLAYER_ENTERING_WORLD")
-assert(tooltipProfit() == ns.FormatPercent(50, 248) .. ", " .. ns.WithUnit("+50"))
+assert(tooltipProfit() == ns.FormatPercent(50, 248) .. ", " .. ns.WithUnit("+50") .. " " .. ns.InlineMarker("+"))
 LastCostSettings.priority = "TradeSkillMaster"
-assert(tooltipProfit() == ns.FormatPercent(-20, 248) .. ", " .. ns.WithUnit("-20"))
+assert(tooltipProfit() == ns.FormatPercent(-20, 248) .. ", " .. ns.WithUnit("-20") .. " " .. ns.InlineMarker("-"))
 assert(ns.GetRecord(2841).cost == 248)

@@ -8,7 +8,7 @@ const locale = "LastCost/Core/Locale.lua";
 const toc = "LastCost/LastCost.toc";
 const read = path => readFileSync(path, "utf8");
 const catalog = read(locale);
-const unit = catalog.match(/ruRU = \{\s+.*unit = "([^"]+)"/)[1];
+const unit = catalog.match(/ruRU = \{[^}]*?\bunit = "([^"]+)"/)[1];
 
 function check(path, text) {
   const files = new Map([[locale, Buffer.from(catalog)], [toc, readFileSync(toc)]]);
@@ -50,7 +50,7 @@ test("translations allow only the matching script and localization fields", () =
   for (const replacement of [line + " -- " + sample, line + ' Bad_key = "' + sample + '",', "-- " + line]) {
     assert.throws(() => check(locale, catalog.replace(line, replacement)), /ASCII/);
   }
-  assert.throws(() => check(locale, catalog.replace("Last crafted", sample)), /ASCII/);
+  assert.throws(() => check(locale, catalog.replace("LastCost: Crafted", sample)), /ASCII/);
   assert.throws(() => check(locale, "--[[\n" + catalog + "\n]]"), /ASCII/);
   assert.throws(() => check(toc, "## Author: " + sample), /ASCII/);
   assert.throws(() => check(toc, "## Notes-frFR: " + sample), /ASCII/);

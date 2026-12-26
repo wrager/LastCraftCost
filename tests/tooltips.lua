@@ -28,6 +28,7 @@ function IsShiftKeyDown() return shifted end
 function GetClassColor(class)
     assert(class)
     if class == "MAGE" then return 0.25, 0.78, 0.92 end
+    if class == "UNKNOWN" then return 0.25, nil, 0.92 end
 end
 C_Container = { GetContainerNumSlots = function() return 0 end }
 Enum.BagIndex = { Backpack = 0 }
@@ -35,7 +36,7 @@ NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
 local hidden = {}
 issecretvalue = function(value) return value == hidden end
 ns.OpenMarket("Test")
-ns.SaveRecord(101, 100000, "craft", now, "Test Smith", "MAGE")
+ns.SaveRecord(101, 100000, "craft", now, "Test Smith-Alpha", "MAGE")
 ns.SaveRecord(102, 20, "craft", now - 3 * 86400)
 local prices, reads = { [101] = 110000, [102] = 21 }, 0
 Auctionator = { API = { v1 = {
@@ -59,17 +60,31 @@ local function font(text)
     return field
 end
 
-local function checkLabelColors(tip)
-    local first = tip:GetLeftLine(1).color
-    assert(first[1] == 1 and first[2] == 0.82 and first[3] == 0)
-    for i = 2, tip:visible() do
-        local color = tip:GetLeftLine(i).color
-        if i == 2 and tip:GetLeftLine(i).font == GameFontNormalSmall then
-            assert(color[1] > 0 and color[1] < 1 and color[1] == color[2] and color[2] == color[3])
-        else
-            assert(color[1] == 1 and color[2] == 1 and color[3] == 1, tip:GetLeftLine(i).text)
-        end
-    end
+local function checkColor(field, r, g, b)
+    local color = assert(field.color, field.text)
+    assert(color[1] == r and color[2] == g and color[3] == b, field.text)
+end
+
+local function checkHeader(tip, row, source, value)
+    local left, right = tip:GetLeftLine(row), tip:GetRightLine(row)
+    assert(left.text == ns.SourceLabel(source) and right.text == value, right.text)
+    checkColor(left, 1, 0.82, 0)
+    checkColor(right, 1, 1, 1)
+end
+
+local function checkDetail(tip, row, name, timestamp, r, g, b)
+    local left, right = tip:GetLeftLine(row), tip:GetRightLine(row)
+    assert(left.text == name and right.text == timestamp)
+    assert(left.font == GameFontNormalSmall and right.font == GameFontNormalSmall)
+    checkColor(left, r or 1, g or 1, b or 1)
+    checkColor(right, 0.65, 0.65, 0.65)
+end
+
+local function checkProfit(tip, row, text)
+    local left, right = tip:GetLeftLine(row), tip:GetRightLine(row)
+    assert(left.text == ns.Text.profit and right.text == text, right.text)
+    checkColor(left, 1, 1, 1)
+    checkColor(right, 1, 1, 1)
 end
 
 local function tooltip(data)
@@ -122,7 +137,7 @@ local function tooltip(data)
 end
 
 ns.InitSettings()
-local last, profit = ns.Text.lastCraft, ns.Text.profit
+local last, profit = ns.Text.sourceCraft, ns.Text.profit
 local function amount(value, n)
     return ns.WithUnit("<" .. value .. ">", n)
 end
@@ -130,9 +145,15 @@ local function estimate(value, cost)
     local sign = value > 0 and "+" or value < 0 and "-" or ""
     return ns.FormatPercent(value, cost) .. ", " .. sign .. amount(math.abs(value))
 end
+local function marked(text, mark)
+    return text .. " " .. ns.InlineMarker(mark)
+end
+local function unitEstimate(value, cost)
+    return marked(estimate(value, cost), value > 0 and "+" or value < 0 and "-" or "=")
+end
 local made = ns.CraftDate(now)
-local function label(days)
-    return ns.CraftAge(now - days * 86400)
+local function badge(days)
+    return "(" .. string.format(ns.Text.age, days) .. ")"
 end
 
 local bag = tooltip({ id = 101 })
@@ -141,70 +162,83 @@ onItem(bag, bag.data)
 bag:AddDoubleLine("Seller", "Banker")
 onItem(bag, bag.data)
 assert(bag:GetLeftLine(2).text == " ", "Expected one blank line before the cost")
-assert(bag:NumLines() == 5 and bag:value(label(0)) == amount(100000))
+local colored = "|cff40c7ebTest|r "
+assert(bag:NumLines() == 5)
+checkHeader(bag, 3, "craft", colored .. badge(0) .. " " .. amount(100000))
 assert(not bag:value(profit) and reads == 0)
 local hint = bag:GetRightLine(4)
-assert(hint.text == ns.Text.shiftHint and hint.font == GameFontNormalSmall)
-assert(hint.color[1] < 1 and hint.color[1] == hint.color[2] and hint.color[1] == hint.color[3])
+assert(bag:GetLeftLine(4).text == " " and hint.text == ns.Text.shiftHint and hint.font == GameFontNormalSmall)
+checkColor(hint, 0.65, 0.65, 0.65)
 now = now + 86399
 ns.RefreshTooltips()
-assert(bag:value(label(0)))
+checkHeader(bag, 3, "craft", colored .. badge(0) .. " " .. amount(100000))
 now = now + 1
 ns.RefreshTooltips()
-assert(bag:value(label(1)) and not bag:value(label(0)))
+checkHeader(bag, 3, "craft", colored .. badge(1) .. " " .. amount(100000))
 
 local link = tooltip({ hyperlink = "|Hitem:102:0|h[Item]|h" })
 link:AddDoubleLine("Unrelated line", "19c")
 link:AddDoubleLine("Mail", "Attachment")
 onItem(link, link.data)
 assert(link:GetLeftLine(3).text == " ")
-assert(link:NumLines() == 5 and link:value(label(4)) == amount(20))
+assert(link:NumLines() == 5)
+checkHeader(link, 4, "craft", badge(4) .. " " .. amount(20))
+
+local purchased = tooltip({ id = 104 })
+onItem(purchased, purchased.data)
+for _, record in ipairs({
+    { source = "vendor", player = "Test-Alpha", class = "MAGE", text = colored },
+    { source = "auction", player = "Test Smith", class = "UNKNOWN", date = now, text = "Test " .. badge(0) .. " " },
+    { source = "vendor", player = "Test", date = 1e25, text = "Test " },
+    { source = "auction", text = "" },
+}) do
+    ns.SaveRecord(104, 50, record.source, record.date, record.player, record.class)
+    ns.RefreshTooltips()
+    checkHeader(purchased, 1, record.source, record.text .. amount(50))
+end
+ns.SaveRecord(104, 50, "vendor", nil, "Test-Alpha", "MAGE")
 
 shifted = true
 local comparison = tooltip({ id = 102 })
 onItem(comparison, comparison.data)
-checkLabelColors(comparison)
 assert(comparison:NumLines() == 3, "The expanded tooltip should end with profit")
-assert(comparison:GetLeftLine(1).text == last and comparison:value(last) == amount(20))
-assert(comparison:GetLeftLine(2).text == made and comparison:value(made) == "")
-assert(comparison:GetLeftLine(3).text == profit and comparison:value(profit) == estimate(-1, 20))
-assert(comparison:GetRightLine(3).color[1] == 1)
+checkHeader(comparison, 1, "craft", amount(20))
+checkDetail(comparison, 2, " ", made)
+checkProfit(comparison, 3, unitEstimate(-1, 20))
 ns.RefreshTooltips()
-assert(bag:value(made) == "Test Smith" and bag:GetLeftLine(4).text == made)
-assert(bag:GetLeftLine(4).font == GameFontNormalSmall and hint.font == GameFontNormalSmall)
-local nameColor = hint.color
-assert(nameColor[1] == 0.25 and nameColor[2] == 0.78 and nameColor[3] == 0.92)
-assert(bag:visible() == 6 and bag:value(last) == amount(100000))
-assert(bag:value(profit) == estimate(4500, 100000) and bag:GetRightLine(6).color[2] == 1)
-assert(link:value(profit) == estimate(-1, 20) and reads > 0)
+checkDetail(bag, 4, "Test Smith-Alpha", made, 0.25, 0.78, 0.92)
+assert(bag:visible() == 6)
+checkHeader(bag, 3, "craft", amount(100000))
+checkProfit(bag, 6, unitEstimate(4500, 100000))
+assert(link:value(profit) == unitEstimate(-1, 20) and reads > 0)
+assert(purchased:visible() == 2 and not purchased:value(profit))
+checkHeader(purchased, 1, "vendor", amount(50))
+checkDetail(purchased, 2, "Test-Alpha", "", 0.25, 0.78, 0.92)
+ns.SaveRecord(104, nil)
 
 ns.SaveRecord(101, 1450, "craft", now)
 ns.SaveRecord(102, 19, "craft", now)
 ns.RefreshTooltips()
-assert(bag:NumLines() == 6 and bag:value(last) == amount(1450) and bag:value(profit) == estimate(103050, 1450))
-assert(bag:value(made) == "")
-nameColor = hint.color
-assert(nameColor[1] == 1 and nameColor[2] == 1 and nameColor[3] == 1)
+assert(bag:NumLines() == 6 and bag:value(last) == amount(1450))
+checkProfit(bag, 6, unitEstimate(103050, 1450))
+checkDetail(bag, 4, " ", made)
 ns.SaveRecord(101, 1450, "craft", now, "Smith", "UNKNOWN")
 ns.RefreshTooltips()
-nameColor = hint.color
-assert(bag:value(made) == "Smith" and nameColor[1] == 1 and nameColor[2] == 1 and nameColor[3] == 1)
+checkDetail(bag, 4, "Smith", made)
 GetClassColor = nil
 ns.SaveRecord(101, 1450, "craft", now, "Smith", "MAGE")
 ns.RefreshTooltips()
-assert(bag:value(made) == "Smith" and hint.color[1] == 1)
+checkDetail(bag, 4, "Smith", made)
 assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
 assert(link:value("Mail") == "Attachment" and link:value("Unrelated line") == "19c")
-assert(link:value(profit) == estimate(0, 19))
-assert(comparison:value(profit) == estimate(0, 19))
-local color = comparison:GetRightLine(3).color
-assert(color[1] == color[2] and color[2] == color[3])
+assert(link:value(profit) == unitEstimate(0, 19))
+checkProfit(comparison, 3, unitEstimate(0, 19))
 prices[102] = nil
 ns.RefreshTooltips()
 assert(comparison:visible() == 2 and not comparison:value(profit))
 prices[102] = 23
 ns.RefreshTooltips()
-assert(comparison:value(profit) == estimate(2, 19) and comparison:GetRightLine(3).color[2] == 1)
+checkProfit(comparison, 3, unitEstimate(2, 19))
 
 shifted = false
 ns.RefreshTooltips()
@@ -212,17 +246,19 @@ assert(bag:visible() == 5 and not bag:value(profit))
 assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
 assert(comparison:visible() == 2 and link:visible() == 5)
 assert(hint.text == ns.Text.shiftHint)
+checkHeader(bag, 3, "craft", "Smith " .. badge(0) .. " " .. amount(1450))
 local before = reads
 LastCostSettings.shiftDetails = false
 ns.RefreshTooltips()
 assert(not hint.shown and comparison:visible() == 1)
 shifted = true
 ns.RefreshTooltips()
-assert(comparison:visible() == 1 and comparison:value(label(0)) == amount(19))
+assert(comparison:visible() == 1)
+checkHeader(comparison, 1, "craft", badge(0) .. " " .. amount(19))
 assert(reads == before and not hint.shown)
 LastCostSettings.shiftDetails = true
 ns.RefreshTooltips()
-checkLabelColors(comparison)
+checkHeader(comparison, 1, "craft", amount(19))
 assert(comparison:visible() == 3 and bag:NumLines() == 6 and bag:visible() == 6)
 assert(link:NumLines() == 6 and comparison:NumLines() == 3)
 
@@ -237,11 +273,11 @@ assert(bag:GetLeftLine(2).shown and bag:GetLeftLine(2).text == " ")
 for _, dateValue in ipairs({ 1e25, 0, 0/0, "unknown", hidden }) do
     ns.batches[101].date = dateValue
     ns.RefreshTooltips()
-    assert(bag:visible() == 5 and not bag:value(made) and bag:value(last) == amount(1))
+    assert(bag:visible() == 5 and bag:value(last) == amount(1))
 end
 ns.batches[101].date = nil
 ns.RefreshTooltips()
-assert(bag:visible() == 5 and not bag:value(made))
+assert(bag:visible() == 5)
 local reused = bag:GetLeftLine(4)
 assert(reused.text == profit and reused.color[1] == 1 and reused.color[2] == 1 and reused.color[3] == 1)
 assert(reused.font == normalFont and hint.font == normalFont)
@@ -313,7 +349,7 @@ local function update()
     return bars:visible()
 end
 local function expectTotal(value, count)
-    assert(bars:value(profit) == both(estimate(50, 248), value, count), bars:value(profit))
+    checkProfit(bars, 3, marked(both(estimate(50, 248), value, count), "+"))
 end
 bars.processing = source
 onItem(bars, bars.data)
@@ -327,29 +363,29 @@ contents[0][1].hyperlink = "|cffffffff|Hitem:2841|h[Bronze Bar]|h|r"
 assert(update() == 3, "Link colors must not change the bag total")
 expectTotal("+<1408>", 28)
 contents[0][1].hyperlink = "item:2841::::::::::::1"
-assert(update() == 3 and bars:value(last) == amount(248) and bars:value(profit) == estimate(50, 248))
+assert(update() == 3 and bars:value(last) == amount(248) and bars:value(profit) == unitEstimate(50, 248))
 bars.data.hyperlink, contents[0][1].hyperlink = nil, nil
 local maxCost = 2^53 - 1
 ns.SaveRecord(2841, maxCost, "craft", now)
 assert(update() == 3 and bars:value(last) == amount(maxCost), "Omit imprecise totals")
-assert(bars:value(profit) == estimate(298 - maxCost, maxCost))
+assert(bars:value(profit) == unitEstimate(298 - maxCost, maxCost))
 ns.SaveRecord(2841, 248, "craft", now)
 
 contents[5] = {}
 assert(update() == 3)
 expectTotal("+<704>", 14)
 contents[0][1].stackCount = 1
-assert(update() == 3 and bars:value(profit) == estimate(50, 248))
+assert(update() == 3 and bars:value(profit) == unitEstimate(50, 248))
 contents[5][1] = { itemID = 2841, stackCount = 1 }
 prices[2841] = 262
-assert(update() == 3 and bars:value(profit):find(estimate(0, 248), 1, true))
-assert(bars:value(profit):find(ns.WithUnit("+<1>", 2), 1, true))
-assert(bars:value(profit):match("|cff%x%xff%x%x%+<1>") and bars:value(profit):sub(-2) == "|r")
-local neutral = bars:GetRightLine(3).color
-assert(neutral[1] == neutral[2] and neutral[2] == neutral[3])
+assert(update() == 3)
+checkProfit(bars, 3, marked(both(estimate(0, 248), "+<1>", 2), "+"))
 prices[2841] = 261
-assert(update() == 3 and bars:value(profit) == both(estimate(-1, 248), "-<1>", 2))
-assert(bars:GetRightLine(3).color[1] == 1)
+assert(update() == 3)
+checkProfit(bars, 3, marked(both(estimate(-1, 248), "-<1>", 2), "-"))
+prices[2841] = maxCost
+assert(update() == 3 and bars:value(last) == both(amount(248), "<496>", 2))
+assert(bars:value(profit) == unitEstimate(ns.SaleResult(maxCost, 248, 1), 248))
 
 prices[2841] = 314
 contents[0][1].stackCount = 14
@@ -367,12 +403,12 @@ for _, info in ipairs({
     expectTotal("+<754>", 15)
 end
 contents[0], contents[5] = {}, {}
-assert(update() == 3 and bars:value(profit) == estimate(50, 248))
+assert(update() == 3 and bars:value(profit) == unitEstimate(50, 248))
 prices[2841] = nil
 assert(update() == 2 and not bars:value(profit) and bars:value(last) == amount(248))
 shifted = false
 prices[2841] = 314
-assert(update() == 2 and bars:value(label(0)) == amount(248))
+assert(update() == 2 and bars:value(last) == badge(0) .. " " .. amount(248))
 
 local bear = "|cnIQ2:|Hitem:8211:::::::101:14:1485::1:1:12722:1:28:5239:::::|h[Wild Leather Vest of the Bear]|h|r"
 local eagle = "|cnIQ2:|Hitem:8211:::::::102:14:1485::1:1:12718:1:28:5239:::::|h[Wild Leather Vest of the Eagle]|h|r"
@@ -394,9 +430,9 @@ contents[0] = {
 }
 contents[5] = { { itemID = 8211, hyperlink = anotherBear, stackCount = 1 } }
 source = { getterName = "GetBagItem", getterArgs = { 0, 1 } }
-local bearUnit = estimate(140, 1000)
-local bearTotal = both(bearUnit, "+<280>", 2)
-local eagleUnit = estimate(-145, 1000)
+local bearUnit = unitEstimate(140, 1000)
+local bearTotal = marked(both(estimate(140, 1000), "+<280>", 2), "+")
+local eagleUnit = unitEstimate(-145, 1000)
 bars:replace({ id = 8211, hyperlink = bear })
 assert(bars:visible() == 2)
 shifted = true
