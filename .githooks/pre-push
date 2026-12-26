@@ -11,7 +11,7 @@ while read -r local_ref tip remote_ref base; do
     echo "Check out the tagged commit before pushing $remote_ref." >&2
     exit 1
   fi
-  changes=$(git status --porcelain -- LastCraftCost scripts tests package.json package-lock.json)
+  changes=$(git status --porcelain -- LastCost scripts tests package.json package-lock.json)
   if [ -n "$changes" ]; then
     echo "Cannot check $remote_ref with uncommitted changes to addon or test files." >&2
     exit 1

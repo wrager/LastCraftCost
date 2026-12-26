@@ -67,6 +67,6 @@ assert(not ns.GetBatch(2841))
 realm, shifted = "Alpha", true
 fire("PLAYER_ENTERING_WORLD")
 assert(tooltipProfit() == ns.FormatPercent(50, 248) .. ", " .. ns.WithUnit("+50"))
-LastCraftCostSettings.priority = "TradeSkillMaster"
+LastCostSettings.priority = "TradeSkillMaster"
 assert(tooltipProfit() == ns.FormatPercent(-20, 248) .. ", " .. ns.WithUnit("-20"))
 assert(ns.GetBatch(2841).cost == 248)

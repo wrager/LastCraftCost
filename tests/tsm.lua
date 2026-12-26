@@ -13,7 +13,7 @@ NUM_TOTAL_EQUIPPED_BAG_SLOTS, MAXIMUM_BID_PRICE = 0, 1000000
 BROWSE, BUYOUT = "Browse", "Buyout"
 AUCTION_HOUSE_BUYOUT_LABEL = "Buyout Price"
 AUCTION_HOUSE_QUANTITY_LABEL, AUCTION_STACK_SIZE = "Quantity", "Stack Size"
-LastCraftCostSettings = { tsmUI = true }
+LastCostSettings = { tsmUI = true }
 ns.OpenMarket("Test")
 ns.SaveBatch(2841, 248)
 ns.SaveBatch(8211, 1000)
@@ -40,7 +40,7 @@ TSM_API = {
     IsUIVisible = function(key) assert(key == "AUCTION") return true end,
     GetItemName = function(item) return names[item] end,
     GetCustomPriceValue = function(source, item) assert(source == "DBMinBuyout") return prices[item] end,
-    RegisterGroupItemCallback = function(tag, fn) assert(tag == "LastCraftCost" and not changed) changed = fn end,
+    RegisterGroupItemCallback = function(tag, fn) assert(tag == "LastCost" and not changed) changed = fn end,
     ParseMoneyString = function(value)
         local silver, copper = value:match("^(%d+)s (%d+)c$")
         assert(silver and copper)
@@ -381,10 +381,10 @@ do
     field(details, AUCTION_HOUSE_QUANTITY_LABEL, "1")
     adapter.tick()
     assert(not panel.hidden and mark(bag) == "+")
-    LastCraftCostSettings.tsmUI = false
+    LastCostSettings.tsmUI = false
     adapter.tick()
     assert(not adapter.isAvailable() and panel.hidden and not mark(bag))
 end
-LastCraftCostSettings.tsmUI = true
+LastCostSettings.tsmUI = true
 TSM_API.GetItemName = nil
 assert(not adapter.isAvailable() and ns.HasTSM(), "A price-only API must not start the UI observer")

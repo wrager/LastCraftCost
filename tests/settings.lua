@@ -2,16 +2,16 @@ local addonName, ns = ...
 local category, controls = {}, {}
 local onEvent, options, hint, checkbox, details, registrations, pending
 local saved = { [2841] = { cost = 248 } }
-LastCraftCostDB = { ["3:Alpha Alliance"] = saved }
-LastCraftCostSettings = { priority = "bad", tsmUI = "bad" }
+LastCostDB = { ["3:Alpha Alliance"] = saved }
+LastCostSettings = { priority = "bad", tsmUI = "bad" }
 ns.InitSettings()
-assert(LastCraftCostSettings.priority == "Auctionator" and LastCraftCostSettings.tsmUI == true)
-assert(LastCraftCostSettings.shiftDetails == true)
-LastCraftCostSettings.shiftDetails = "invalid"
+assert(LastCostSettings.priority == "Auctionator" and LastCostSettings.tsmUI == true)
+assert(LastCostSettings.shiftDetails == true)
+LastCostSettings.shiftDetails = "invalid"
 ns.InitSettings()
-assert(LastCraftCostSettings.shiftDetails == true)
-LastCraftCostSettings.shiftDetails = false
-LastCraftCostSettings.priority, LastCraftCostSettings.tsmUI = "TradeSkillMaster", false
+assert(LastCostSettings.shiftDetails == true)
+LastCostSettings.shiftDetails = false
+LastCostSettings.priority, LastCostSettings.tsmUI = "TradeSkillMaster", false
 
 Settings = {}
 function Settings.RegisterVerticalLayoutCategory(name)
@@ -20,7 +20,7 @@ function Settings.RegisterVerticalLayoutCategory(name)
     return category
 end
 function Settings.RegisterAddOnSetting(parent, variable, key, db, kind, label, default)
-    assert(parent == category and variable == addonName .. "_" .. key and db == LastCraftCostSettings)
+    assert(parent == category and variable == addonName .. "_" .. key and db == LastCostSettings)
     if key == "priority" then
         assert(kind == "string" and default == "Auctionator" and label == ns.Text.pricePriority)
     elseif key == "shiftDetails" then
@@ -97,9 +97,9 @@ function ns.TSMAdapter.tick() error("DOM layout changed") end
 loadEvents(addonName, ns)
 fire("PLAYER_LOGIN")
 ns.RegisterSettings()
-assert(registrations and LastCraftCostSettings.priority == "TradeSkillMaster" and LastCraftCostSettings.tsmUI == false)
+assert(registrations and LastCostSettings.priority == "TradeSkillMaster" and LastCostSettings.tsmUI == false)
 assert(registeredControls.dropdown == controls.priority and checkbox == controls.tsmUI)
-assert(details and details == controls.shiftDetails and LastCraftCostSettings.shiftDetails == false)
+assert(details and details == controls.shiftDetails and LastCostSettings.shiftDetails == false)
 assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive)
 fire("PLAYER_ENTERING_WORLD")
 fire("AUCTION_HOUSE_SHOW")
@@ -122,7 +122,7 @@ pending()
 assert(hint() == ns.Text.pricePriorityHint and forecast.profit == -20)
 pending = nil
 details:SetValue(true)
-assert(pending and LastCraftCostSettings.shiftDetails and not LastCraftCostSettings.tsmUI)
+assert(pending and LastCostSettings.shiftDetails and not LastCostSettings.tsmUI)
 pending()
 assert(forecast.profit == -20)
 local choices = options()
@@ -154,4 +154,4 @@ fire("AUCTION_HOUSE_CLOSED")
 checkbox:SetValue(false)
 checkbox:SetValue(true)
 assert(not visible and not running)
-assert(LastCraftCostDB["3:Alpha Alliance"] == saved and saved[2841].cost == 248)
+assert(LastCostDB["3:Alpha Alliance"] == saved and saved[2841].cost == 248)

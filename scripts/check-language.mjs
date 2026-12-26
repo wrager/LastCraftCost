@@ -7,6 +7,7 @@ const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const objectId = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const blobs = new Map();
 const legacyBaseline = "7cb4523e5d9fe533798c2c192ee9eb049735b857";
+const preRename = "ff1736f21c647a5ec9e55ead7b44456749524667";
 
 function git(args, input) {
   const result = spawnSync("git", ["--no-replace-objects", ...args], {
@@ -46,7 +47,7 @@ function readObjects(ids, type, visit) {
   }
 }
 
-function checkGitSnapshot(listing, revision) {
+function checkGitSnapshot(listing, history) {
   const entries = new Map();
   for (const entry of utf8.decode(listing).split("\0")) {
     if (!entry) continue;
@@ -69,7 +70,7 @@ function checkGitSnapshot(listing, revision) {
   readObjects(missing, "blob", (id, bytes) => blobs.set(id, Buffer.from(bytes)));
   const files = new Map();
   for (const [path, id] of entries) files.set(path, blobs.get(id));
-  checkSnapshot(files, revision);
+  checkSnapshot(files, history);
 }
 
 function checkWorktree() {
@@ -104,9 +105,9 @@ function checkHistory(ref, base) {
     const previous = git(["cat-file", "--batch-check=%(objectname)"], base + "^{commit}\n").toString().trim();
     if (objectId.test(previous)) revisions.push("^" + previous);
   }
-  if (git(["cat-file", "--batch-check=%(objecttype)"], legacyBaseline + "^{commit}\n").toString().trim() === "commit") {
-    revisions.push("^" + legacyBaseline);
-  }
+  const hasCommit = id => git(["cat-file", "--batch-check=%(objecttype)"], id + "^{commit}\n").toString().trim() === "commit";
+  if (hasCommit(legacyBaseline)) revisions.push("^" + legacyBaseline);
+  const preRenameHistory = new Set(hasCommit(preRename) ? git(["rev-list", preRename, "--"]).toString().trim().split("\n") : []);
   const ids = git(["rev-list", ...revisions, "--"]).toString().split("\n").filter(Boolean);
   readObjects(ids, "commit", (id, bytes) => {
     withContext("commit " + id, () => {
@@ -114,7 +115,10 @@ function checkHistory(ref, base) {
       if (separator < 0) throw new Error("Invalid commit header");
       checkText(utf8.decode(bytes.subarray(separator + 2)));
     });
-    withContext(id, () => checkGitSnapshot(git(["ls-tree", "-rz", "--full-tree", id]), id), " ");
+    withContext(id, () => checkGitSnapshot(git(["ls-tree", "-rz", "--full-tree", id]), {
+      revision: id,
+      beforeRename: preRenameHistory.has(id),
+    }), " ");
   });
 }
 

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { modulesFor, parseToc } from "../scripts/toc.mjs";
 
-const manifest = parseToc(readFileSync("LastCraftCost/LastCraftCost.toc", "utf8"));
+const manifest = parseToc(readFileSync("LastCost/LastCost.toc", "utf8"));
 
 test("Forever loads the complete addon in dependency order", () => {
   assert.deepEqual(modulesFor(manifest, "camelot"), [

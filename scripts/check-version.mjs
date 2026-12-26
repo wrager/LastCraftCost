@@ -7,7 +7,7 @@ const baseline = {
     tree: "42e07ba91088cf86ec9527dbb575bab71b10fbc2",
   },
 };
-const toc = "LastCraftCost/LastCraftCost.toc";
+const toc = "LastCost/LastCost.toc";
 const staged = process.argv[2] === "--staged";
 const git = (...args) => execFileSync("git", ["--no-replace-objects", ...args], { encoding: "utf8" });
 const read = path => staged ? git("show", ":" + path) : readFileSync(path, "utf8");
@@ -42,6 +42,14 @@ function releaseTags(...args) {
   return git("tag", ...args).split(/\r?\n/).filter(tag => tag.startsWith("v") && validVersion.test(tag.slice(1)));
 }
 
+function resolveTree(ref, addon = "LastCost") {
+  try {
+    return git("rev-parse", "--verify", "--quiet", ref + ":" + addon).trim();
+  } catch (error) {
+    if (error.status !== 1) throw error;
+  }
+}
+
 function checkVersion() {
   const metadata = process.argv[2] === "--metadata";
   if (process.argv.length !== (staged || metadata ? 3 : 2)) {
@@ -55,19 +63,20 @@ function checkVersion() {
   const order = compareVersions(version, latest);
   if (order < 0) throw new Error("Version " + version + " is older than v" + latest + ".");
 
-  const tree = staged ? git("write-tree", "--prefix=LastCraftCost/") : git("rev-parse", "HEAD:LastCraftCost");
-  const dirty = !staged && git("status", "--porcelain", "--untracked-files=all", "--", "LastCraftCost");
   function requireTree(ref, expected) {
-    if (dirty || tree.trim() !== expected) {
+    const tree = staged ? git("write-tree", "--prefix=LastCost/").trim() : resolveTree("HEAD");
+    const dirty = !staged && git("status", "--porcelain", "--untracked-files=all", "--", "LastCost", "LastCraftCost");
+    if (!tree || dirty || tree !== expected) {
       throw new Error("Version " + version + " is already frozen at " + ref +
-        ", but files in LastCraftCost/ changed. Bump version in package.json, package-lock.json and " + toc + ".");
+        ", but files in LastCost/ changed. Bump version in package.json, package-lock.json and " + toc + ".");
     }
   }
   const original = baseline[version];
   if (original) requireTree(original.commit, original.tree);
   for (const tag of releaseTags("--list")) {
     if (compareVersions(version, tag.slice(1)) === 0) {
-      requireTree(tag, git("rev-parse", "refs/tags/" + tag + ":LastCraftCost").trim());
+      const ref = "refs/tags/" + tag;
+      requireTree(tag, resolveTree(ref) ?? resolveTree(ref, "LastCraftCost"));
     }
   }
 }

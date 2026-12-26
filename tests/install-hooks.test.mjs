@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const installer = fileURLToPath(new URL("../scripts/install-hooks.mjs", import.meta.url));
 
 test("hook installation respects worktree overrides and can be repeated", t => {
-  const cwd = mkdtempSync(join(tmpdir(), "lastcraftcost-hooks-"));
+  const cwd = mkdtempSync(join(tmpdir(), "lastcost-hooks-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^git_/i.test(key)));
   env.GIT_CONFIG_NOSYSTEM = "1";

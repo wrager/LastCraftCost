@@ -2,10 +2,10 @@ local _, ns = ...
 local SCHEMA_VERSION = 1
 
 function ns.InitStore()
-    if type(LastCraftCostDB) ~= "table" then
-        LastCraftCostDB = { version = SCHEMA_VERSION }
-    elseif not ns.ItemID(LastCraftCostDB.version) then
-        LastCraftCostDB.version = SCHEMA_VERSION
+    if type(LastCostDB) ~= "table" then
+        LastCostDB = { version = SCHEMA_VERSION }
+    elseif not ns.ItemID(LastCostDB.version) then
+        LastCostDB.version = SCHEMA_VERSION
     end
 end
 
@@ -23,8 +23,8 @@ function ns.OpenMarket(market)
         ns.batches = nil
         return
     end
-    if type(LastCraftCostDB[market]) ~= "table" then LastCraftCostDB[market] = {} end
-    local batches = LastCraftCostDB[market]
+    if type(LastCostDB[market]) ~= "table" then LastCostDB[market] = {} end
+    local batches = LastCostDB[market]
     if batches == ns.batches then return end
     for key, batch in pairs(batches) do
         if ns.ItemID(key) and batchCost(batch) then

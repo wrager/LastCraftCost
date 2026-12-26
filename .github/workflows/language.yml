@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   language:
-    name: LastCraftCost language
+    name: LastCost language
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

@@ -84,13 +84,13 @@ Settings = {
         error("Settings unavailable")
     end,
 }
-LastCraftCostDB = { untouched = true }
-local saved = LastCraftCostDB
+LastCostDB = { untouched = true }
+local saved = LastCostDB
 loadEvents(addonName, ns)
 assert(not events.UI_ERROR_MESSAGE, "Generic errors must not cancel a craft request")
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
-assert(registered == addonName and LastCraftCostSettings.tsmUI and LastCraftCostSettings.shiftDetails)
+assert(registered == addonName and LastCostSettings.tsmUI and LastCostSettings.shiftDetails)
 fire("PLAYER_ENTERING_WORLD")
 local availabilityChecks, available = 0, ns.TSMAdapter.isAvailable
 function ns.TSMAdapter.isAvailable()
@@ -102,7 +102,7 @@ fire("AUCTION_HOUSE_CLOSED")
 fire("BAG_UPDATE_DELAYED")
 fire("UNIT_SPELLCAST_SUCCEEDED", "player", "inactive", 101)
 assert(attachments == 0 and #queue == 0 and not ns.batches)
-assert(LastCraftCostDB == saved and saved.untouched and not saved.version)
+assert(LastCostDB == saved and saved.untouched and not saved.version)
 Auctionator = source
 Auctionator.Constants = { IsForever = true }
 for _, failed in ipairs({ "create", "subscribe" }) do
@@ -123,7 +123,7 @@ assert(not ns.IsAdapterDegraded() and onPrice == ns.ScheduleRefresh)
 tick()
 assert(availabilityChecks == 0, "An auction closed before activation must stay closed")
 ns.TSMAdapter.isAvailable = available
-assert(LastCraftCostDB.version == 1)
+assert(LastCostDB.version == 1)
 assert(not current and reads == 0)
 ns.SaveBatch(101, 15000, 1)
 fire("BAG_UPDATE_DELAYED")
@@ -163,7 +163,7 @@ fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
 fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
 assert(refreshes == previous + 4 and sellingRefreshes == previous and #queue == 0)
 
-local realm = LastCraftCostDB["3:Alpha Alliance"]
+local realm = LastCostDB["3:Alpha Alliance"]
 assert(realm == ns.batches)
 faction = nil
 fire("PLAYER_ENTERING_WORLD")

@@ -226,7 +226,7 @@ assert(ns.AuctionPrice(8211, eagle) == 900 and lastQuote == eagleKey)
 assert(TSM_API.GetCustomPriceValue("DBAltMinBuyout", "i:2847") == 100)
 assert(not ns.AuctionPrice(2847) and not ns.ReagentPrice(2847))
 
-LastCraftCostSettings = { priority = "TradeSkillMaster" }
+LastCostSettings = { priority = "TradeSkillMaster" }
 Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 60 end } } }
 assert(ns.AuctionPrice(8211) == 900)
 assert(ns.AuctionPrice(2847) == 60 and ns.ReagentPrice(2847) == 60)

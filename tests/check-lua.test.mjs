@@ -7,10 +7,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("../scripts/check-lua.mjs", import.meta.url));
-const toc = "LastCraftCost/LastCraftCost.toc";
+const toc = "LastCost/LastCost.toc";
 
 function check(t, files, error) {
-  const cwd = mkdtempSync(join(tmpdir(), "lastcraftcost-lua-"));
+  const cwd = mkdtempSync(join(tmpdir(), "lastcost-lua-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, "tests"));
   for (const [path, text] of Object.entries({ [toc]: "UI/Events.lua", ...files })) {
@@ -26,14 +26,14 @@ function check(t, files, error) {
 
 test("Lua 5.1 compiles addon and test files without executing them or restricting names and length", t => {
   check(t, {
-    "LastCraftCost/Core/Service.lua": 'local _, ns = ...\nns.Helper = { Item = 2841, label = "Generated with 3 bars" }',
-    "LastCraftCost/UI/TradeSkillMaster.lua": "\n".repeat(300) + 'error("do not run")',
+    "LastCost/Core/Service.lua": 'local _, ns = ...\nns.Helper = { Item = 2841, label = "Generated with 3 bars" }',
+    "LastCost/UI/TradeSkillMaster.lua": "\n".repeat(300) + 'error("do not run")',
     "tests/nested/sample.lua": "return CreateFrame()",
   });
 });
 
 test("Lua syntax errors identify the addon or test file and line", t => {
-  check(t, { "LastCraftCost/UI/Widgets.lua": "local x =" }, /Widgets\.lua:1/);
+  check(t, { "LastCost/UI/Widgets.lua": "local x =" }, /Widgets\.lua:1/);
   check(t, { "tests/nested/sample.lua": "return 1 // 2" }, /sample\.lua:1/);
 });
 

@@ -6,7 +6,7 @@ import { unzipSync, zipSync } from "fflate";
 import { checkIcon } from "./language-policy.mjs";
 import { parseToc } from "./toc.mjs";
 
-const addon = "LastCraftCost";
+const addon = "LastCost";
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
@@ -31,7 +31,7 @@ function archiveFiles() {
   const lines = manifest.split(/\r?\n/);
   const fields = {
     Version: version, Interface: "16001", "X-License": "MIT",
-    IconTexture: "Interface\\AddOns\\LastCraftCost\\Icon",
+    IconTexture: "Interface\\AddOns\\LastCost\\Icon",
   };
   for (const [key, value] of Object.entries(fields)) {
     const prefix = "## " + key + ":";

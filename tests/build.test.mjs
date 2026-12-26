@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { unzipSync } from "fflate";
 
 const script = fileURLToPath(new URL("../scripts/build.mjs", import.meta.url));
-const addon = "LastCraftCost";
+const addon = "LastCost";
 const toc = addon + "/" + addon + ".toc";
 
 test("the packager keeps the repository license and excludes unrelated root files", () => {
@@ -18,12 +18,12 @@ test("the packager keeps the repository license and excludes unrelated root file
     .split("\0").filter(Boolean).map(path => path.split("/")[0]);
   const ignored = new Set([...metadata.split(/^ignore:\s*$/m)[1].matchAll(/^  - (\S+)$/gm)].map(match => match[1]));
   assert.deepEqual(ignored, new Set([...roots.filter(path => path !== addon && path !== "LICENSE"), "dist", "node_modules"]));
-  assert.match(metadata, /^  LastCraftCost\/LastCraftCost: LastCraftCost$/m);
+  assert.match(metadata, /^  LastCost\/LastCost: LastCost$/m);
   assert.doesNotMatch(metadata, /^license-output:/m);
 });
 
 function project(t) {
-  const root = mkdtempSync(join(tmpdir(), "lastcraftcost-build-"));
+  const root = mkdtempSync(join(tmpdir(), "lastcost-build-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const path of [addon, "package.json", "LICENSE"]) {
     cpSync(path, join(root, path), { recursive: true });

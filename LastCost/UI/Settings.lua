@@ -16,27 +16,27 @@ local function priceHint()
 end
 
 function ns.InitSettings()
-    if type(LastCraftCostSettings) ~= "table" then LastCraftCostSettings = {} end
-    if LastCraftCostSettings.priority ~= "TradeSkillMaster" then
-        LastCraftCostSettings.priority = "Auctionator"
+    if type(LastCostSettings) ~= "table" then LastCostSettings = {} end
+    if LastCostSettings.priority ~= "TradeSkillMaster" then
+        LastCostSettings.priority = "Auctionator"
     end
-    if type(LastCraftCostSettings.tsmUI) ~= "boolean" then LastCraftCostSettings.tsmUI = true end
-    if type(LastCraftCostSettings.shiftDetails) ~= "boolean" then LastCraftCostSettings.shiftDetails = true end
+    if type(LastCostSettings.tsmUI) ~= "boolean" then LastCostSettings.tsmUI = true end
+    if type(LastCostSettings.shiftDetails) ~= "boolean" then LastCostSettings.shiftDetails = true end
 end
 
 function ns.RegisterSettings()
     if registered or not Settings then return end
     local category = Settings.RegisterVerticalLayoutCategory(addonName)
     local priority = Settings.RegisterAddOnSetting(category, addonName .. "_priority", "priority",
-        LastCraftCostSettings, "string", ns.Text.pricePriority, "Auctionator")
+        LastCostSettings, "string", ns.Text.pricePriority, "Auctionator")
     priority:SetValueChangedCallback(ns.ScheduleRefresh)
     Settings.RegisterInitializer(category, Settings.CreateDropdownInitializer(priority, priceSources, priceHint))
     local overlay = Settings.RegisterAddOnSetting(category, addonName .. "_tsmUI", "tsmUI",
-        LastCraftCostSettings, "boolean", ns.Text.tsmUI, true)
+        LastCostSettings, "boolean", ns.Text.tsmUI, true)
     overlay:SetValueChangedCallback(ns.OnTSMUISettingChanged)
     Settings.RegisterInitializer(category, Settings.CreateCheckboxInitializer(overlay, nil, ns.Text.tsmUIHint))
     local details = Settings.RegisterAddOnSetting(category, addonName .. "_shiftDetails", "shiftDetails",
-        LastCraftCostSettings, "boolean", ns.Text.shiftDetails, true)
+        LastCostSettings, "boolean", ns.Text.shiftDetails, true)
     details:SetValueChangedCallback(ns.ScheduleRefresh)
     Settings.RegisterInitializer(category, Settings.CreateCheckboxInitializer(details))
     Settings.RegisterAddOnCategory(category)

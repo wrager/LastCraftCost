@@ -5,11 +5,11 @@ import { modulesFor, parseToc } from "./toc.mjs";
 
 const lua = await Lua.create();
 try {
-  const toc = readFileSync("LastCraftCost/LastCraftCost.toc", "utf8");
+  const toc = readFileSync("LastCost/LastCost.toc", "utf8");
   const modules = modulesFor(parseToc(toc), "camelot");
   if (modules.at(-1) !== "UI/Events.lua") throw new Error("Forever must load UI/Events.lua last");
 
-  for (const directory of ["LastCraftCost", "tests"]) {
+  for (const directory of ["LastCost", "tests"]) {
     for (const file of readdirSync(directory, { recursive: true })) {
       if (!file.endsWith(".lua")) continue;
       const path = join(directory, file);

@@ -15,9 +15,9 @@ for _, ts in ipairs({ 1e30, 4102444801, math.huge, 0 / 0, -1, 0, "bad", 1, 2, 3,
 end
 assert(ns.CraftAge(4102444800) and ns.CraftDate(4102444800))
 
-LastCraftCostDB = "corrupt"
+LastCostDB = "corrupt"
 ns.InitStore()
-assert(LastCraftCostDB.version == 1)
+assert(LastCostDB.version == 1)
 local key, item = "3:Alpha Alliance", 2841
 local valid = { complete = true, cost = 248, date = 1e30, extra = "kept" }
 local market = {
@@ -33,9 +33,9 @@ local other = { [item] = { complete = true, cost = 10 } }
 market["2841"] = { cost = 100 }
 market[7] = { cost = 11.5 }
 market[8] = { cost = 20, crafter = {}, crafterClass = true }
-LastCraftCostDB = { version = 0 / 0, [key] = market, other = other, metadata = "kept" }
+LastCostDB = { version = 0 / 0, [key] = market, other = other, metadata = "kept" }
 ns.OpenMarket(key)
-assert(LastCraftCostDB.version == 1 and LastCraftCostDB.metadata == "kept")
+assert(LastCostDB.version == 1 and LastCostDB.metadata == "kept")
 assert(ns.batches == market and other[item].complete)
 for i = 1, 7 do assert(market[i] == nil) end
 assert(not market["2841"] and market[8].cost == 20 and not market[8].crafter and not market[8].crafterClass)
@@ -64,13 +64,13 @@ assert(batch.cost == 130 and not batch.date and not batch.crafter and not batch.
 ns.OpenMarket("")
 ns.SaveBatch(item, 24)
 assert(not ns.GetBatch(item) and ns.batches == nil and market[item] == batch)
-LastCraftCostDB.version = 2
+LastCostDB.version = 2
 ns.OpenMarket("other")
-assert(LastCraftCostDB.version == 2 and LastCraftCostDB.metadata == "kept")
+assert(LastCostDB.version == 2 and LastCostDB.metadata == "kept")
 assert(ns.GetBatch(item).cost == 10 and market[item] == batch)
 for _, timestamp in ipairs({ 0 / 0, math.huge, -1, 0, 4 }) do
     ns.SaveBatch(item, 100, timestamp)
     assert(ns.GetBatch(item).cost == 100 and ns.GetBatch(item).date == nil, "Invalid timestamp " .. tostring(timestamp))
 end
 ns.OpenMarket("version")
-assert(LastCraftCostDB.version == 2 and ns.batches == nil, "A market must not replace the schema version")
+assert(LastCostDB.version == 2 and ns.batches == nil, "A market must not replace the schema version")

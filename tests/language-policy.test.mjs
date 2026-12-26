@@ -4,8 +4,8 @@ import test from "node:test";
 import { checkSnapshot, checkText } from "../scripts/language-policy.mjs";
 
 const sample = "\u0442\u0435\u0441\u0442";
-const locale = "LastCraftCost/Core/Locale.lua";
-const toc = "LastCraftCost/LastCraftCost.toc";
+const locale = "LastCost/Core/Locale.lua";
+const toc = "LastCost/LastCost.toc";
 const read = path => readFileSync(path, "utf8");
 const catalog = read(locale);
 const unit = catalog.match(/ruRU = \{\s+.*unit = "([^"]+)"/)[1];
@@ -63,7 +63,7 @@ test("price priority labels and hints follow the locale script", () => {
     const setting = field + ' = "' + sample + '",';
     check(locale, "local locales = {\nruRU = {\n" + setting + "\n},\n}");
     assert.throws(() => check(locale, "local locales = {\nfrFR = {\n" + setting + "\n},\n}"), /ASCII/);
-    assert.throws(() => check("LastCraftCost/UI/Settings.lua", setting), /ASCII/);
+    assert.throws(() => check("LastCost/UI/Settings.lua", setting), /ASCII/);
   }
 });
 
@@ -78,8 +78,31 @@ test("only the Core locale path permits the catalog and Chinese punctuation", ()
   const text = 'local locales = {\nzhCN = {\nnewHint = "\u6c49\u3001\uff0c",\n},\n}';
   check(locale, text);
   for (const content of [text, "return {}"]) {
-    assert.throws(() => check("LastCraftCost/Locale.lua", content), /Core\/Locale\.lua/);
+    assert.throws(() => check("LastCost/Locale.lua", content), /Use LastCost\/Core\/Locale\.lua/);
   }
+});
+
+test("old addon paths and localization exemptions are limited to pre-rename history", () => {
+  const files = new Map([
+    ["LastCraftCost/Icon.tga", readFileSync("LastCost/Icon.tga")],
+    ["LastCraftCost/Core/Locale.lua", Buffer.from(catalog)],
+    ["LastCraftCost/LastCraftCost.toc", readFileSync(toc)],
+    ["LastCraftCost/UI/Settings.lua", Buffer.from("return {}\n")],
+  ]);
+  checkSnapshot(files, { revision: "ff1736f21c647a5ec9e55ead7b44456749524667", beforeRename: true });
+  for (const [path, bytes] of [...files, ["LastCraftCost", Buffer.from("return {}\n")]]) {
+    assert.throws(() => checkSnapshot(new Map([[path, bytes]])), /Use LastCost\/ instead of LastCraftCost\//);
+  }
+  files.set("LastCraftCost/UI/Settings.lua", Buffer.from(sample));
+  assert.throws(() => checkSnapshot(files, { beforeRename: true }), /ASCII/);
+});
+
+test("the historical flat locale is allowed only at its original commit", () => {
+  const files = new Map([["LastCraftCost/Locale.lua", Buffer.from(catalog)]]);
+  const revision = "7e299f9b2a1a4ca3e35f0609f431066e839c8d21";
+  checkSnapshot(files, { revision, beforeRename: true });
+  assert.throws(() => checkSnapshot(files, { beforeRename: true }), /Use LastCost\/Core\/Locale\.lua/);
+  assert.throws(() => checkSnapshot(files, { revision }), /Use LastCost\/ instead of LastCraftCost\//);
 });
 
 test("locale errors point to the original line in comments and literals", () => {
@@ -123,7 +146,7 @@ test("only PNG screenshots with a header are accepted in docs/images", () => {
 });
 
 test("the image exemption requires the expected TGA layout and path", () => {
-  const icon = "LastCraftCost/Icon.tga";
+  const icon = "LastCost/Icon.tga";
   const bytes = readFileSync(icon);
   check(icon, bytes);
   assert.throws(() => check("other.tga", bytes));

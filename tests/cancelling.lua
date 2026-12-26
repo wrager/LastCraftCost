@@ -102,7 +102,7 @@ a.rowData.itemLink = "item:999"
 listing:UpdateTable()
 assert(not mark(a), "A mismatched link must not fall back to another item's price")
 
-LastCraftCostSettings = { priority = "TradeSkillMaster" }
+LastCostSettings = { priority = "TradeSkillMaster" }
 TSM_API = { GetCustomPriceValue = function() return 314 end }
 prices[bronze.itemLink] = 240
 a.rowData, b.rowData = bronze, secondLot

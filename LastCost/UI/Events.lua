@@ -34,7 +34,7 @@ end
 
 function ns.OnTSMUISettingChanged()
     trippedAdapters[tsm.name] = nil
-    if LastCraftCostSettings.tsmUI then
+    if LastCostSettings.tsmUI then
         startTSM()
     else
         stopTicker()

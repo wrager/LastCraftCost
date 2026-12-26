@@ -133,7 +133,7 @@ assert(ns.GetQuote(id).profit == -18)
 ah[id] = 100
 assert(ns.GetQuote(id).profit == 20)
 
-LastCraftCostSettings = { priority = "TradeSkillMaster" }
+LastCostSettings = { priority = "TradeSkillMaster" }
 tsm.DBMinBuyout["i:2841"] = 21.5
 assert(ns.AuctionPrice(id) == 100 and ns.ReagentPrice(id) == 80)
 tsm.DBMinBuyout["i:2841"] = 60
@@ -165,7 +165,7 @@ TSM_API.GetCustomPriceValue = function(source)
 end
 assert(ns.ReagentPrice(id) == 39 and ns.AuctionPrice(id) == 100)
 TSM_API.GetCustomPriceValue = getPrice
-LastCraftCostSettings.priority = "Auctionator"
+LastCostSettings.priority = "Auctionator"
 tsm.DBMinBuyout["i:2841"], tsm.vendorBuy["i:2841"] = 300, 200
 api.GetAuctionPriceByItemID = function() error("Database unavailable") end
 assert(ns.ReagentPrice(id) == 10 and ns.AuctionPrice(id) == 300)

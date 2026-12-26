@@ -1,8 +1,8 @@
-package-as: LastCraftCost
+package-as: LastCost
 enable-nolib-creation: no
 
 move-folders:
-  LastCraftCost/LastCraftCost: LastCraftCost
+  LastCost/LastCost: LastCost
 
 ignore:
   - .github

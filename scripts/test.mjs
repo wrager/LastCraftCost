@@ -10,16 +10,16 @@ const { values, positionals: selected } = parseArgs({
   options: { client: { type: "string", default: "camelot" }, list: { type: "boolean" } },
   allowPositionals: true,
 });
-const addon = "LastCraftCost";
+const addon = "LastCost";
 const read = file => readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 const toc = read(join(addon, addon + ".toc"));
 const manifest = parseToc(toc);
 const modules = modulesFor(manifest, values.client);
 assert.match(toc, /^## Interface: 16001$/m);
-assert.match(toc, /^## Title: LastCraftCost$/m);
+assert.match(toc, /^## Title: LastCost$/m);
 assert.doesNotMatch(toc, /^## (?:RequiredDeps|Dependencies):/m);
 assert.match(toc, /^## OptionalDeps: Auctionator, TradeSkillMaster$/m);
-assert.match(toc, /^## SavedVariables: LastCraftCostDB, LastCraftCostSettings$/m);
+assert.match(toc, /^## SavedVariables: LastCostDB, LastCostSettings$/m);
 const files = readdirSync(addon, { recursive: true }).filter(path => path.endsWith(".lua"));
 assert.deepEqual(manifest.map(entry => entry.path).sort(), files.map(path => path.replaceAll(sep, "/")).sort());
 if (values.list) {
@@ -125,7 +125,7 @@ async function run(suite, locale) {
       function GetLocale() return clientLocale end
       local leak
       local function writeGlobal(_, key, value)
-        if key ~= "LastCraftCostDB" and (isolated or key ~= "LastCraftCostSettings") then
+        if key ~= "LastCostDB" and (isolated or key ~= "LastCostSettings") then
           leak = leak or "Global leak: " .. tostring(key)
           error(leak, 2)
         end
@@ -182,7 +182,7 @@ async function run(suite, locale) {
     } else if (suite === "workflow") {
       const chunks = modules.map(file => "(function(...)\n" + read(join(addon, file)) + "\nend)(...);");
       lua.ctx.addonSource = chunks.join("\n");
-      await lua.doString('loadAddon = compileAddon(addonSource, "@LastCraftCost")');
+      await lua.doString('loadAddon = compileAddon(addonSource, "@LastCost")');
     } else {
       for (const file of modules.slice(0, -1)) {
         if (isolated && !file.startsWith("Core/")) continue;

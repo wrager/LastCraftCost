@@ -138,7 +138,7 @@ local function showCraft(tip, rows)
         tip:AddLine(" ")
         rows.spacer = tip:GetLeftLine(tip:NumLines())
     end
-    local enabled = not LastCraftCostSettings or LastCraftCostSettings.shiftDetails ~= false
+    local enabled = not LastCostSettings or LastCostSettings.shiftDetails ~= false
     if not enabled or not IsShiftKeyDown() then
         writeRow(tip, rows, 1, ns.CraftAge(craft.date) or ns.Text.lastCraft, ns.WithUnit(money(cost)))
         if not enabled then return 1 end

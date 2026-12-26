@@ -3,7 +3,7 @@ function GetMoneyString(amount, separateThousands)
     return "<" .. amount .. ">"
 end
 local addonName, ns = ...
-assert(addonName == "LastCraftCost")
+assert(addonName == "LastCost")
 
 ns.AttachTooltips()
 local onItem
@@ -213,14 +213,14 @@ assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
 assert(comparison:visible() == 2 and link:visible() == 5)
 assert(hint.text == ns.Text.shiftHint)
 local before = reads
-LastCraftCostSettings.shiftDetails = false
+LastCostSettings.shiftDetails = false
 ns.RefreshTooltips()
 assert(not hint.shown and comparison:visible() == 1)
 shifted = true
 ns.RefreshTooltips()
 assert(comparison:visible() == 1 and comparison:value(label(0)) == amount(19))
 assert(reads == before and not hint.shown)
-LastCraftCostSettings.shiftDetails = true
+LastCostSettings.shiftDetails = true
 ns.RefreshTooltips()
 checkLabelColors(comparison)
 assert(comparison:visible() == 3 and bag:NumLines() == 6 and bag:visible() == 6)

@@ -127,7 +127,7 @@ local function showSale(root, id, price, count)
 end
 
 function ns.CanWatchTSM()
-    if LastCraftCostSettings and LastCraftCostSettings.tsmUI == false then return false end
+    if LastCostSettings and LastCostSettings.tsmUI == false then return false end
     return ns.HasTSM() and type(TSM_API.IsUIVisible) == "function" and type(TSM_API.GetItemName) == "function"
         and type(TSM_API.ParseMoneyString) == "function"
 end

@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: LastCraftCost
-## IconTexture: Interface\AddOns\LastCraftCost\Icon
+## Title: LastCost
+## IconTexture: Interface\AddOns\LastCost\Icon
 ## Notes: Shows the material cost of your last craft and estimated auction profit. Requires Auctionator or TradeSkillMaster.
 ## Notes-ruRU: Показывает себестоимость последнего изготовления и ожидаемую прибыль на аукционе. Требуется Auctionator или TradeSkillMaster.
 ## Notes-deDE: Zeigt die Materialkosten der letzten Herstellung und den erwarteten Auktionsgewinn. Erfordert Auctionator oder TradeSkillMaster.
@@ -28,7 +28,7 @@
 ## X-License: MIT
 ## Version: 0.3.0
 ## OptionalDeps: Auctionator, TradeSkillMaster
-## SavedVariables: LastCraftCostDB, LastCraftCostSettings
+## SavedVariables: LastCostDB, LastCostSettings
 
 Core\Guard.lua
 Core\Mainline\Variants.lua [AllowLoadGameType mainline]
