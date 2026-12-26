@@ -10,8 +10,8 @@ local function money(value)
 end
 
 local function makeDisplay(anchor, title)
-    local function label(font)
-        local text = anchor:CreateFontString(nil, "OVERLAY", font or "GameFontNormalSmall")
+    local function label()
+        local text = anchor:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         if text.SetWordWrap then text:SetWordWrap(false) end
         return text
     end
@@ -21,7 +21,7 @@ local function makeDisplay(anchor, title)
     costValue:SetTextColor(1, 1, 1)
     local totalCost, totalProfit, percent
     if title then
-        totalCost, totalProfit, percent = label(), label(), label("GameFontNormalLarge")
+        totalCost, totalProfit, percent = label(), label(), label()
         totalCost:SetTextColor(1, 1, 1)
         percent:SetPoint("RIGHT", anchor, "RIGHT", titleRight, 0)
     else

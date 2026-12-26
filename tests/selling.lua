@@ -19,7 +19,7 @@ function title.Text:SetWidth(width) self.width = width end
 function title.Text:CanWordWrap() return self.wrapped ~= false end
 function title.Text:GetUnboundedStringWidth() return self:GetStringWidth() end
 for _, label in ipairs(title.labels) do
-    assert(label.font == (label == percent and "GameFontNormalLarge" or "GameFontNormalSmall") and label.wrapped == false)
+    assert(label.font == "GameFontNormalSmall" and label.wrapped == false)
 end
 local function checkColumns()
     assert(percent.point[1] == "RIGHT" and percent.point[2] == title and percent.point[3] == "RIGHT")
