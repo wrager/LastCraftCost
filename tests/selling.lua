@@ -71,7 +71,7 @@ local copper = {
     itemLink = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r",
     itemCount = 2, locations = { slot, {} },
 }
-ns.SaveBatch(2847, 1450)
+ns.SaveRecord(2847, 1450)
 prices[copper.itemLink] = 2000
 first:SetItemInfo(copper)
 form.itemInfo = { itemID = copper.itemID, itemLink = copper.itemLink, location = slot, count = 2 }
@@ -167,16 +167,16 @@ prices[copper.itemLink] = nil
 ns.RefreshSelling()
 assert(list.hidden and equal.hidden and not profit.hidden)
 prices[copper.itemLink] = 2000
-ns.SaveBatch(2847, nil)
+ns.SaveRecord(2847, nil)
 ns.RefreshSelling()
 assert(list.hidden and equal.hidden and profit.hidden)
-ns.SaveBatch(2847, 100000)
+ns.SaveRecord(2847, 100000)
 prices[copper.itemLink] = 110000
 form.Price:input("GoldBox", 100000)
 ns.RefreshSelling()
 assert(greenUp() and profit.text == "-<5000>" .. one)
 assert(profit.color[1] == 1 and form.Price:GetAmount() == 100000)
-ns.SaveBatch(2847, 95000)
+ns.SaveRecord(2847, 95000)
 prices[copper.itemLink] = 100000
 ns.RefreshSelling()
 assert(profit.text == "= <0>" .. one)
@@ -191,17 +191,17 @@ local currency = C_CurrencyInfo
 C_CurrencyInfo = nil
 form.Price:input("CopperBox", 100001)
 assert(profit.text == "= <fallback:0>" .. one)
-ns.SaveBatch(2847, 10000000)
+ns.SaveRecord(2847, 10000000)
 form:Update()
 assert(cost.text == "<fallback:10000000>" .. one)
 C_CurrencyInfo = currency
-ns.SaveBatch(2847, 95000)
-ns.SaveBatch(118, nil)
+ns.SaveRecord(2847, 95000)
+ns.SaveRecord(118, nil)
 ns.RefreshSelling()
 assert(second.labels[1].hidden and second.textures[1].hidden)
 ns.RefreshSelling({ SaleItemFrame = { Price = {} }, BagListing = { View = {} } })
 
-ns.SaveBatch(2841, 248, 1800000000)
+ns.SaveRecord(2841, 248, "craft", 1800000000)
 form.itemInfo = { itemID = 2841, itemLink = "item:2841", count = 95 }
 form:UpdateSalesPrice(314, 10)
 assert(cost.text == "<248>" .. one and profit.text == "+<50>" .. one)
@@ -243,11 +243,11 @@ assert(totalCost.hidden and totalProfit.hidden and percent.hidden)
 form.itemInfo = sword
 form:UpdateSalesPrice(1000000)
 assert(cost.text == "<1000000>" .. one and not profit.hidden)
-ns.SaveBatch(sword.itemID, nil)
+ns.SaveRecord(sword.itemID, nil)
 ns.RefreshSelling()
 assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden)
 
-ns.SaveBatch(sword.itemID, 1000000)
+ns.SaveRecord(sword.itemID, 1000000)
 title.Text:SetText(string.rep("W", 110))
 ns.RefreshSelling()
 assert(not profit.hidden and greenUp())

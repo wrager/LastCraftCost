@@ -27,7 +27,7 @@ first:SetItemInfo(info)
 form.itemInfo = Auctionator.Groups.Utilities.ToPostingItem(info)
 assert(form.itemInfo.location == info.locations[1] and form.itemInfo.count == 2)
 assert(form.itemInfo.itemLevel == 11)
-ns.SaveBatch(2847, 1450)
+ns.SaveRecord(2847, 1450)
 Auctionator.Database:SetPrice("2847", 2000)
 AuctionatorSellingFrame = tab
 ns.WatchSelling()

@@ -18,6 +18,22 @@ function ns.ReadableTable(value)
     end
 end
 
+function ns.CurrentPlayer()
+    local player = GetUnitName and ns.Readable(GetUnitName("player", true))
+    if type(player) ~= "string" or player == "" then
+        player = UnitName and ns.Readable(UnitName("player"))
+        if type(player) ~= "string" or player == "" then player = nil end
+    end
+    local class = UnitClass and ns.Readable(select(2, UnitClass("player")))
+    if type(class) ~= "string" or class == "" then class = nil end
+    return player, class
+end
+
+function ns.ShortName(fullName)
+    fullName = ns.Readable(fullName)
+    if type(fullName) == "string" then return fullName:match("^([^%s%-]+)") end
+end
+
 function ns.ItemID(value)
     value = ns.Readable(value)
     if type(value) == "number" and value > 0 and value < 2147483648 and value == math.floor(value) then

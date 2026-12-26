@@ -66,8 +66,8 @@ end
 function view:IsVisible() return true end
 function ns.ScheduleRefresh() ns.RefreshSelling() end
 ns.OpenMarket("Selling")
-ns.SaveBatch(25, 1000000)
-ns.SaveBatch(118, 10000)
+ns.SaveRecord(25, 1000000)
+ns.SaveRecord(118, 10000)
 
 function cancellingTab()
     ScrollBoxListMixin = { Event = { OnDataRangeChanged = "range" } }

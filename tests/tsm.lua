@@ -15,8 +15,8 @@ AUCTION_HOUSE_BUYOUT_LABEL = "Buyout Price"
 AUCTION_HOUSE_QUANTITY_LABEL, AUCTION_STACK_SIZE = "Quantity", "Stack Size"
 LastCostSettings = { tsmUI = true }
 ns.OpenMarket("Test")
-ns.SaveBatch(2841, 248)
-ns.SaveBatch(8211, 1000)
+ns.SaveRecord(2841, 248)
+ns.SaveRecord(8211, 1000)
 function InCombatLockdown() return combat end
 function canaccesstable(value) return not value.private end
 C_Container = {

@@ -1,8 +1,8 @@
 local _, ns = ...
 local bronze, sword = 2841, 2847
 ns.OpenMarket("Test")
-ns.SaveBatch(bronze, 248)
-ns.SaveBatch(sword, 1450)
+ns.SaveRecord(bronze, 248)
+ns.SaveRecord(sword, 1450)
 local inCombat = true
 function InCombatLockdown() return inCombat end
 

@@ -9,6 +9,7 @@ test("Forever loads the complete addon in dependency order", () => {
   assert.deepEqual(modulesFor(manifest, "camelot"), [
     "Core/Guard.lua", "Core/Mainline/Variants.lua", "Core/Locale.lua", "Core/Store.lua",
     "Core/Quote.lua", "Core/Prices.lua", "Core/Forever/Market.lua", "Core/Mainline/Crafts.lua",
+    "Core/Mainline/Merchant.lua", "Core/ModernAH/Purchases.lua",
     "UI/Widgets.lua", "UI/Mainline/Tooltips.lua", "UI/Settings.lua", "UI/ModernAH/Blizzard.lua",
     "UI/ModernAH/Auctionator.lua", "UI/TradeSkillMasterBags.lua", "UI/TradeSkillMaster.lua", "UI/Events.lua",
   ]);
@@ -20,6 +21,8 @@ test("other clients load only matching modules and cannot start the Forever addo
     assert.ok(files.includes("Core/Prices.lua"));
     assert.ok(!files.includes("Core/Forever/Market.lua") && !files.includes("UI/Events.lua"));
     assert.equal(files.includes("Core/Mainline/Crafts.lua"), client === "standard");
+    assert.equal(files.includes("Core/Mainline/Merchant.lua"), client === "standard");
+    assert.equal(files.includes("Core/ModernAH/Purchases.lua"), client === "standard" || client === "mists");
     assert.equal(files.includes("UI/ModernAH/Blizzard.lua"), client === "standard" || client === "mists");
   }
 });

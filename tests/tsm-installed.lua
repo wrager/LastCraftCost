@@ -175,7 +175,7 @@ assert(login())
 assert(not TSM_API.GetCustomPriceValue("DBMinBuyout", "i:2841"))
 assert(not ns.AuctionPrice(2320) and ns.ReagentPrice(2320) == 10)
 ns.OpenMarket("Test")
-ns.SaveBatch(2841, 248)
+ns.SaveRecord(2841, 248)
 assert(not ns.GetQuote(2841))
 assert(ns.SaleResult(TSM_API.ParseMoneyString(colored), ns.CostAndThreshold(2841), 14) == 704)
 local adapter = ns.TSMAdapter
@@ -526,7 +526,7 @@ function ns.ShowMarker(button, quote, inRow)
     assert(button == row and inRow)
     marker = quote
 end
-ns.SaveBatch(2847, 50)
+ns.SaveRecord(2847, 50)
 assert(adapter.isAvailable())
 adapter.open()
 assert(marker and marker.price == 60 and marker.mark == "+")
@@ -580,7 +580,7 @@ end
 quality = nil
 slots[1] = { itemID = 8211, hyperlink = bear, stackCount = 1, isBound = false }
 slots[2] = { itemID = 8211, hyperlink = eagle, stackCount = 1, isBound = false }
-ns.SaveBatch(8211, 1000)
+ns.SaveRecord(8211, 1000)
 assert(TSM_API.GetGroupPathByItem(levelKey) == "Armor")
 for _, key in ipairs({ bearKey, eagleKey }) do
     assert(modules["Item.ItemString"].ToLevel(key) == "i:8211", "The Forever sample has no item level data")

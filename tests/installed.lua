@@ -68,7 +68,7 @@ db:SetPrice(tostring(reagent), 11000)
 assert(ns.ReagentPrice(reagent) == 11000)
 
 ns.OpenMarket("Test")
-ns.SaveBatch(item, 15000, 123)
+ns.SaveRecord(item, 15000, "craft", 123)
 local quote
 Auctionator.API.v1.RegisterForDBUpdate(addonName, function()
     quote = ns.GetQuote(item)
@@ -174,7 +174,7 @@ local function login()
     assert(not ns.IsAdapterDegraded())
 end
 login()
-ns.SaveBatch(8211, 1000)
+ns.SaveRecord(8211, 1000)
 assert(ns.GetQuote(8211, bear).profit == -145)
 loaded = true
 assert(ns.GetQuote(8211, bear).profit == -145, "The vest loaded before Auctionator's suffixes")

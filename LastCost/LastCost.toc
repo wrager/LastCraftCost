@@ -38,6 +38,8 @@ Core\Quote.lua
 Core\Prices.lua
 Core\Forever\Market.lua [AllowLoadGameType camelot][ExcludeLoadGameType classic, standard]
 Core\Mainline\Crafts.lua [AllowLoadGameType mainline]
+Core\Mainline\Merchant.lua [AllowLoadGameType mainline]
+Core\ModernAH\Purchases.lua [AllowLoadGameType mists, mainline]
 UI\Widgets.lua
 UI\Mainline\Tooltips.lua [AllowLoadGameType mainline]
 UI\Settings.lua

@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local category, controls = {}, {}
 local onEvent, options, hint, checkbox, details, registrations, pending
-local saved = { [2841] = { cost = 248 } }
+local saved = { [2841] = { cost = 248, source = "vendor" } }
 LastCostDB = { ["3:Alpha Alliance"] = saved }
 LastCostSettings = { priority = "bad", tsmUI = "bad" }
 ns.InitSettings()
@@ -101,10 +101,15 @@ assert(registrations and LastCostSettings.priority == "TradeSkillMaster" and Las
 assert(registeredControls.dropdown == controls.priority and checkbox == controls.tsmUI)
 assert(details and details == controls.shiftDetails and LastCostSettings.shiftDetails == false)
 assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive)
+assert(not ns.batches)
 fire("PLAYER_ENTERING_WORLD")
+assert(ns.GetRecord(2841) == saved[2841] and ns.QuoteAt(2841, 314).profit == 50)
 fire("AUCTION_HOUSE_SHOW")
 checkbox:SetValue(true)
-assert(not running and not visible and not pending)
+assert(not running and not visible and pending)
+pending()
+pending = nil
+assert(not forecast, "Automatic market quotes require a pricing addon")
 TSM_API = {
     GetCustomPriceValue = function() return 240 end,
     IsUIVisible = function() return true end,

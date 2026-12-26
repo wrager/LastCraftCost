@@ -28,7 +28,7 @@ function row:SetAlpha(alpha) self.alpha = alpha end
 local key = { itemID = 2841, itemSuffix = 0, itemLevel = 0, battlePetSpeciesID = 0 }
 row:Populate({ id = 91, itemKey = key, itemLink = "item:2841", price = 314, quantity = 14 }, 1)
 Auctionator.Database:SetPrice("2841", 314)
-ns.SaveBatch(2841, 248)
+ns.SaveRecord(2841, 248)
 ns.RefreshSelling()
 local arrow = assert(row.textures[1], "Missing indicator on the Auctionator row")
 assert(not arrow.hidden and arrow.coords[3] == 1)

@@ -188,14 +188,26 @@ async function run(suite, locale) {
         if (isolated && !file.startsWith("Core/")) continue;
         await chunk(file, read(join(addon, file)), true);
       }
-      if (["tsm", "tsm-installed", "blizzard", "selling", "cancelling"].includes(suite)) {
+      if (["tsm", "tsm-installed", "blizzard", "selling", "cancelling", "purchases"].includes(suite)) {
         await lua.doString(`
+          local events, onEvent = {}
           function CreateFrame(kind)
             assert(kind == "Frame")
             return {
-              SetScript = function(_, name, fn) assert(name == "OnEvent" and type(fn) == "function") end,
-              RegisterEvent = function(_, name) assert(type(name) == "string") end,
+              SetScript = function(_, name, fn)
+                assert(name == "OnEvent" and type(fn) == "function")
+                onEvent = fn
+              end,
+              RegisterEvent = function(_, name)
+                assert(type(name) == "string" and not events[name])
+                events[name] = true
+              end,
             }
+          end
+          function fireAddonEvent(name, ...)
+            if not events[name] then return false end
+            onEvent(nil, name, ...)
+            return true
           end
         `);
         await chunk(modules.at(-1), read(join(addon, modules.at(-1))), true);

@@ -86,20 +86,20 @@ e.UNIT_SPELLCAST_SUCCEEDED("player", "unrelated", 1)
 assert(not batch())
 assert(success("first"))
 assert(cost() == 29, "A successful craft immediately records the unit cost from the recipe")
-assert(batch().date == now and batch().crafter == "First Smith")
-assert(batch().crafterClass == "WARRIOR")
+assert(batch().date == now and batch().player == "First Smith")
+assert(batch().class == "WARRIOR" and batch().source == "craft")
 for key in pairs(batch()) do
-    assert(key == "cost" or key == "date" or key == "crafter" or key == "crafterClass")
+    assert(key == "cost" or key == "date" or key == "player" or key == "class" or key == "source")
 end
 
 crafter, surname, class = "Second", nil, "MAGE"
 ah[2] = 5
 assert(not success("first"))
-assert(cost() == 29 and batch().crafter == "First Smith", "A duplicate success event must leave the cost unchanged")
+assert(cost() == 29 and batch().player == "First Smith", "A duplicate success event must leave the cost unchanged")
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
 assert(success("second"))
-assert(batch().crafterClass == "MAGE")
-assert(cost() == 25 and batch().crafter == "Second" and batch().date == now, "The latest successful craft replaces the previous one")
+assert(batch().class == "MAGE")
+assert(cost() == 25 and batch().player == "Second" and batch().date == now, "The latest successful craft replaces the previous one")
 ah[2] = 9
 assert(cost() == 25, "A new scan must leave the previous craft cost unchanged")
 
@@ -237,7 +237,7 @@ function issecretvalue(value) return value == secret end
 function canaccesstable(value) return value ~= blocked and value ~= closed end
 local original = plan
 for _, field in ipairs({ "plan", "output", "slots", "slot", "required", "options", "first" }) do
-    ns.SaveBatch(item, 40)
+    ns.SaveRecord(item, 40)
     local options = field == "options" and closed or { field == "first" and closed or { itemID = 2 } }
     local slot = { required = field == "required" and secret or true, quantityRequired = 1, reagents = options }
     plan = field == "plan" and closed or {
@@ -262,7 +262,7 @@ begin(recipe, 1, blocked)
 e.UNIT_SPELLCAST_INTERRUPTED("player", "blocked-cancel", recipe)
 assert(batch() == saved, "An interrupted craft with unreadable choices must keep the previous estimate")
 for index, selection in ipairs({ blocked, secret }) do
-    ns.SaveBatch(item, 40)
+    ns.SaveRecord(item, 40)
     begin(recipe, 1, selection)
     assert(cost() == 40, "An unreadable selection must leave the previous estimate intact until success")
     success("blocked-selection-" .. index)
@@ -315,6 +315,7 @@ plan.quantityMin, plan.quantityMax = 1, 2
 success("without-begin")
 assert(cost() == 20, "Divide 29c by 1.5 and round only the result")
 plan.quantityMax = nil
+ns.SaveRecord(item, 40, "vendor")
 craft("unknown-output")
 assert(batch() == nil)
 plan.quantityMin, plan.quantityMax = 2, 1

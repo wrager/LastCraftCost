@@ -128,7 +128,7 @@ local named = "|cnITEM_EPIC_COLOR:" .. uncolored .. "|r"
 assert(ns.AuctionPrice(2847, named) == 1300 and tsmReads == before, "Preserve the item string for named colors")
 assert(not ns.AuctionPrice(id, uncolored))
 ns.OpenMarket("Test")
-ns.SaveBatch(id, 75)
+ns.SaveRecord(id, 75)
 assert(ns.GetQuote(id).profit == -18)
 ah[id] = 100
 assert(ns.GetQuote(id).profit == 20)

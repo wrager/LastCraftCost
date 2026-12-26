@@ -13,7 +13,7 @@ function ns.FormatProfit(amount, mark, moneyText, suffix)
 end
 
 function ns.CostAndThreshold(itemID)
-    local _, cost = ns.GetBatch(itemID)
+    local _, cost = ns.GetRecord(itemID)
     if cost then return cost, ns.ValidPrice(cost + math.ceil(cost / (AH_FEE_DIVISOR - 1))) end
 end
 

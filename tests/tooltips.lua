@@ -35,8 +35,8 @@ NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
 local hidden = {}
 issecretvalue = function(value) return value == hidden end
 ns.OpenMarket("Test")
-ns.SaveBatch(101, 100000, now, "Test Smith", "MAGE")
-ns.SaveBatch(102, 20, now - 3 * 86400)
+ns.SaveRecord(101, 100000, "craft", now, "Test Smith", "MAGE")
+ns.SaveRecord(102, 20, "craft", now - 3 * 86400)
 local prices, reads = { [101] = 110000, [102] = 21 }, 0
 Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, id)
@@ -178,19 +178,19 @@ assert(bag:visible() == 6 and bag:value(last) == amount(100000))
 assert(bag:value(profit) == estimate(4500, 100000) and bag:GetRightLine(6).color[2] == 1)
 assert(link:value(profit) == estimate(-1, 20) and reads > 0)
 
-ns.SaveBatch(101, 1450, now)
-ns.SaveBatch(102, 19, now)
+ns.SaveRecord(101, 1450, "craft", now)
+ns.SaveRecord(102, 19, "craft", now)
 ns.RefreshTooltips()
 assert(bag:NumLines() == 6 and bag:value(last) == amount(1450) and bag:value(profit) == estimate(103050, 1450))
 assert(bag:value(made) == "")
 nameColor = hint.color
 assert(nameColor[1] == 1 and nameColor[2] == 1 and nameColor[3] == 1)
-ns.SaveBatch(101, 1450, now, "Smith", "UNKNOWN")
+ns.SaveRecord(101, 1450, "craft", now, "Smith", "UNKNOWN")
 ns.RefreshTooltips()
 nameColor = hint.color
 assert(bag:value(made) == "Smith" and nameColor[1] == 1 and nameColor[2] == 1 and nameColor[3] == 1)
 GetClassColor = nil
-ns.SaveBatch(101, 1450, now, "Smith", "MAGE")
+ns.SaveRecord(101, 1450, "craft", now, "Smith", "MAGE")
 ns.RefreshTooltips()
 assert(bag:value(made) == "Smith" and hint.color[1] == 1)
 assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
@@ -226,11 +226,11 @@ checkLabelColors(comparison)
 assert(comparison:visible() == 3 and bag:NumLines() == 6 and bag:visible() == 6)
 assert(link:NumLines() == 6 and comparison:NumLines() == 3)
 
-ns.SaveBatch(101, nil)
+ns.SaveRecord(101, nil)
 ns.RefreshTooltips()
 assert(bag:visible() == 2 and bag:value("Seller") == "Banker")
 assert(not bag:GetLeftLine(2).shown)
-ns.SaveBatch(101, 1, now + 60)
+ns.SaveRecord(101, 1, "craft", now + 60)
 ns.RefreshTooltips()
 assert(bag:NumLines() == 6 and bag:value(last) == amount(1))
 assert(bag:GetLeftLine(2).shown and bag:GetLeftLine(2).text == " ")
@@ -245,22 +245,22 @@ assert(bag:visible() == 5 and not bag:value(made))
 local reused = bag:GetLeftLine(4)
 assert(reused.text == profit and reused.color[1] == 1 and reused.color[2] == 1 and reused.color[3] == 1)
 assert(reused.font == normalFont and hint.font == normalFont)
-ns.SaveBatch(101, 10000000)
+ns.SaveRecord(101, 10000000)
 ns.RefreshTooltips()
 assert(bag:value(last) == amount(10000000))
 
 comparison.shown = false
-ns.SaveBatch(102, nil)
+ns.SaveRecord(102, nil)
 ns.RefreshTooltips()
 assert(link:visible() == 2 and link:value("Mail") == "Attachment")
 assert(not comparison.shown and comparison:value(last) == amount(19))
-ns.SaveBatch(102, 20, now)
+ns.SaveRecord(102, 20, "craft", now)
 ns.RefreshTooltips()
 assert(link:NumLines() == 6 and link:value(last) == amount(20))
 
 bag:replace({ id = 103 })
 assert(bag:NumLines() == 0)
-ns.SaveBatch(103, 20, now)
+ns.SaveRecord(103, 20, "craft", now)
 ns.RefreshTooltips()
 assert(bag:value(last) == amount(20))
 bag:replace({ id = hidden, hyperlink = hidden })
@@ -302,7 +302,7 @@ local function both(unit, sum, count)
     return unit .. "    " .. ns.WithUnit(sum, count)
 end
 
-ns.SaveBatch(2841, 248, now)
+ns.SaveRecord(2841, 248, "craft", now)
 prices[2841] = 314
 local bars = tooltip({ id = 2841 })
 local source = { getterName = "GetBagItem", getterArgs = { 0, 1 } }
@@ -330,10 +330,10 @@ contents[0][1].hyperlink = "item:2841::::::::::::1"
 assert(update() == 3 and bars:value(last) == amount(248) and bars:value(profit) == estimate(50, 248))
 bars.data.hyperlink, contents[0][1].hyperlink = nil, nil
 local maxCost = 2^53 - 1
-ns.SaveBatch(2841, maxCost, now)
+ns.SaveRecord(2841, maxCost, "craft", now)
 assert(update() == 3 and bars:value(last) == amount(maxCost), "Omit imprecise totals")
 assert(bars:value(profit) == estimate(298 - maxCost, maxCost))
-ns.SaveBatch(2841, 248, now)
+ns.SaveRecord(2841, 248, "craft", now)
 
 contents[5] = {}
 assert(update() == 3)
@@ -381,7 +381,7 @@ C_Item = {}
 function C_Item.GetItemInfoInstant(id)
     return id, nil, nil, id == 8211 and "INVTYPE_CHEST" or ""
 end
-ns.SaveBatch(8211, 1000, now)
+ns.SaveRecord(8211, 1000, "craft", now)
 prices[8211], prices[bear], prices[eagle] = 900, 1200, 900
 Auctionator.API.v1.GetAuctionPriceByItemLink = function(caller, itemLink)
     assert(shifted and caller == addonName)

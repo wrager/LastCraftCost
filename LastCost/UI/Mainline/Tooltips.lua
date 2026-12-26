@@ -132,7 +132,7 @@ local function signed(amount, mark)
 end
 
 local function showCraft(tip, rows)
-    local craft, cost = ns.GetBatch(rows.itemID)
+    local craft, cost = ns.GetRecord(rows.itemID)
     if not craft then return 0 end
     if #rows == 0 and tip:NumLines() > 0 and tip.AddLine then
         tip:AddLine(" ")
@@ -163,8 +163,8 @@ local function showCraft(tip, rows)
     if dateText then
         count = count + 1
         local r, g, b
-        if craft.crafterClass and GetClassColor then r, g, b = GetClassColor(craft.crafterClass) end
-        local detail = writeRow(tip, rows, count, dateText, craft.crafter or "", r, g, b)
+        if craft.class and GetClassColor then r, g, b = GetClassColor(craft.class) end
+        local detail = writeRow(tip, rows, count, dateText, craft.player or "", r, g, b)
         smallFont(detail)
         detail.left:SetTextColor(0.65, 0.65, 0.65)
         if detail.rightFont then detail.right:SetTextColor(r or 1, g or 1, b or 1) end

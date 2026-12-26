@@ -40,9 +40,12 @@ end
 function GetCurrentRegion() return region end
 local faction = "Alliance"
 function UnitFactionGroup() return faction end
-function GetNormalizedRealmName() return "Alpha" end
+function GetNormalizedRealmName() return "Beta" end
+local realms = {}
+function GetAutoCompleteRealms() return realms end
 local attachments = 0
 function ns.AttachCrafts() attachments = attachments + 1 end
+function ns.AttachTooltips() error("Tooltip processor unavailable") end
 local sellingReady, sellingRefreshes = false, 0
 local adapter = ns.AuctionatorAdapter
 function adapter.attach()
@@ -87,22 +90,33 @@ Settings = {
 LastCostDB = { untouched = true }
 local saved = LastCostDB
 loadEvents(addonName, ns)
-assert(not events.UI_ERROR_MESSAGE, "Generic errors must not cancel a craft request")
+assert(events.UI_ERROR_MESSAGE, "Generic errors must reset pending auction buyouts")
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
 assert(registered == addonName and LastCostSettings.tsmUI and LastCostSettings.shiftDetails)
-fire("PLAYER_ENTERING_WORLD")
+assert(attachments == 1 and saved.version == 1 and not ns.batches and #queue == 0,
+    "Login must initialize the store and hooks before opening a market or refreshing")
+assert(not saved["3:Beta Alliance"], "Login must not create a market using the fallback realm")
 local availabilityChecks, available = 0, ns.TSMAdapter.isAvailable
 function ns.TSMAdapter.isAvailable()
     availabilityChecks = availabilityChecks + 1
     return available()
 end
 fire("AUCTION_HOUSE_SHOW")
+fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
+assert(availabilityChecks == 0 and #queue == 0, "Pre-world auction events must wait to start the overlay and refresh")
+fire("AUCTION_HOUSE_CLOSED")
+realms = { "Beta", "Alpha" }
+fire("PLAYER_ENTERING_WORLD")
+assert(ns.batches and ns.batches == saved["3:Alpha Alliance"] and not saved["3:Beta Alliance"])
+fire("AUCTION_HOUSE_SHOW")
 fire("AUCTION_HOUSE_CLOSED")
 fire("BAG_UPDATE_DELAYED")
 fire("UNIT_SPELLCAST_SUCCEEDED", "player", "inactive", 101)
-assert(attachments == 0 and #queue == 0 and not ns.batches)
-assert(LastCostDB == saved and saved.untouched and not saved.version)
+assert(attachments == 1 and ns.batches and #queue == 1)
+assert(LastCostDB == saved and saved.untouched and saved.version == 1)
+tick()
+local standaloneRefreshes = refreshes
 Auctionator = source
 Auctionator.Constants = { IsForever = true }
 for _, failed in ipairs({ "create", "subscribe" }) do
@@ -117,15 +131,14 @@ for _, failed in ipairs({ "create", "subscribe" }) do
     onPrice = nil
 end
 Item = nil
-function ns.AttachTooltips() error("Tooltip processor unavailable") end
 fire("ADDON_LOADED", "Auctionator")
 assert(not ns.IsAdapterDegraded() and onPrice == ns.ScheduleRefresh)
 tick()
-assert(availabilityChecks == 0, "An auction closed before activation must stay closed")
+assert(availabilityChecks == 1, "Loading Auctionator must leave the auction house closed")
 ns.TSMAdapter.isAvailable = available
 assert(LastCostDB.version == 1)
 assert(not current and reads == 0)
-ns.SaveBatch(101, 15000, 1)
+ns.SaveRecord(101, 15000, "craft", 1)
 fire("BAG_UPDATE_DELAYED")
 tick()
 assert(current.profit == -1700 and reads == 1)
@@ -136,7 +149,7 @@ fire("COMMODITY_SEARCH_RESULTS_UPDATED")
 fire("AUCTION_HOUSE_AUCTION_CREATED")
 fire("BAG_UPDATE_DELAYED")
 tick()
-assert(current.mark == "+" and reads == 2 and refreshes == 3)
+assert(current.mark == "+" and reads == 2 and refreshes == standaloneRefreshes + 3)
 region = 1
 fire("PLAYER_ENTERING_WORLD")
 tick()
@@ -152,7 +165,7 @@ assert(attachments == 1 and current.mark == "+" and reads == 3)
 fire("AUCTION_HOUSE_SHOW")
 fire("BAG_UPDATE_DELAYED")
 tick()
-assert(sellingRefreshes == refreshes)
+assert(sellingRefreshes == refreshes - standaloneRefreshes)
 
 local previous = refreshes
 fire("MODIFIER_STATE_CHANGED", "LCTRL", 1)
@@ -161,7 +174,7 @@ fire("MODIFIER_STATE_CHANGED", "RSHIFT", 1)
 fire("MODIFIER_STATE_CHANGED", "RSHIFT", 0)
 fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
 fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
-assert(refreshes == previous + 4 and sellingRefreshes == previous and #queue == 0)
+assert(refreshes == previous + 4 and sellingRefreshes == previous - standaloneRefreshes and #queue == 0)
 
 local realm = LastCostDB["3:Alpha Alliance"]
 assert(realm == ns.batches)
@@ -191,8 +204,8 @@ assert(#queue == 0, "Failed crafts must not refresh auction windows")
 
 local vest = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local loaded, tooltip, marker, sellingMarker = false
-ns.SaveBatch(8211, 1000)
-ns.SaveBatch(8212, nil)
+ns.SaveRecord(8211, 1000)
+ns.SaveRecord(8212, nil)
 function Auctionator.API.v1.GetAuctionPriceByItemLink(caller, link)
     assert(caller == addonName and link == vest)
     return loaded and 1200 or 900
@@ -253,7 +266,7 @@ price = 1300
 fire("TRADE_SKILL_CRAFT_BEGIN", 101)
 fire("UNIT_SPELLCAST_SUCCEEDED", "player", "after-failure", 101)
 tick()
-assert(ns.GetBatch(8211).cost == 1300 and tooltip.profit == -160 and marker == "-" and sellingMarker == "-")
+assert(ns.GetRecord(8211).cost == 1300 and tooltip.profit == -160 and marker == "-" and sellingMarker == "-")
 
 function ns.RefreshTooltips() error("Tooltip unavailable") end
 price = 1000

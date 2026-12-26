@@ -5,7 +5,7 @@ local function quote() return ns.GetQuote(id) end
 assert(not quote())
 ns.OpenMarket("Test")
 assert(not quote())
-ns.SaveBatch(id, 15000)
+ns.SaveRecord(id, 15000)
 Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, item)
         assert(caller == addonName and item == id)
@@ -21,15 +21,15 @@ for _, row in ipairs({
     assert(q.mark == row[2] and q.profit == row[3], price)
     assert(q.price == price and q.cost == 15000 and q.threshold == 15790)
 end
-ns.SaveBatch(id, 19)
+ns.SaveRecord(id, 19)
 price = 21
 assert(quote().threshold == 20 and quote().profit == 0 and quote().mark == "=")
-ns.SaveBatch(id, 20)
+ns.SaveRecord(id, 20)
 assert(quote().threshold == 22 and quote().profit == -1 and quote().mark == "-")
-ns.SaveBatch(id, nil)
+ns.SaveRecord(id, nil)
 assert(not quote() and not ns.CostAndThreshold(id))
-ns.SaveBatch(id, 20)
-local batch = ns.GetBatch(id)
+ns.SaveRecord(id, 20)
+local batch = ns.GetRecord(id)
 
 local secret = {}
 issecretvalue = function(value) return value == secret end
@@ -67,7 +67,7 @@ assert(not quote() and cost == 20 and threshold == 22)
 price, reads = 23, 0
 local q = quote()
 assert(q.mark == "+" and q.profit == 1 and reads == 1)
-ns.SaveBatch(id, nil)
+ns.SaveRecord(id, nil)
 assert(not quote())
 
 assert(ns.FormatProfit(704, "+", tostring, "total") == "+704 total")
@@ -77,7 +77,7 @@ assert(ns.FormatProfit(0, "=", tostring) == "= 0")
 local largeProfit, largeMark = ns.SaleResult(99999999940, 94999999943, 4999)
 assert(largeProfit == 0 and largeMark == "=", "Large sale at break-even returned " .. largeProfit)
 assert(not ns.SaleResult(maximum, 1, 2) and not ns.SaleResult(1, maximum, 2))
-ns.SaveBatch(id, maximum)
+ns.SaveRecord(id, maximum)
 local largeCost, largeThreshold = ns.CostAndThreshold(id)
 assert(largeCost == maximum and not largeThreshold, "Keep the cost when the threshold exceeds exact copper")
 

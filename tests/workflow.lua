@@ -60,13 +60,13 @@ fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD")
 craft(2659, 1, {})
 fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 2659)
-assert(ns.GetBatch(2841).cost == 248)
+assert(ns.GetRecord(2841).cost == 248)
 character, realm = "Banker", "Beta"
 fire("PLAYER_ENTERING_WORLD")
-assert(not ns.GetBatch(2841))
+assert(not ns.GetRecord(2841))
 realm, shifted = "Alpha", true
 fire("PLAYER_ENTERING_WORLD")
 assert(tooltipProfit() == ns.FormatPercent(50, 248) .. ", " .. ns.WithUnit("+50"))
 LastCostSettings.priority = "TradeSkillMaster"
 assert(tooltipProfit() == ns.FormatPercent(-20, 248) .. ", " .. ns.WithUnit("-20"))
-assert(ns.GetBatch(2841).cost == 248)
+assert(ns.GetRecord(2841).cost == 248)

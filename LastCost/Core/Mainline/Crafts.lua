@@ -134,7 +134,7 @@ function events.UNIT_SPELLCAST_START(unit, guid, id)
 end
 
 function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
-    if unit ~= "player" or not ns.batches then return end
+    if unit ~= "player" then return end
     id, guid = ns.ItemID(id), ns.Readable(guid)
     if not id or guid and guid == lastGUID then return end
     if failure and failure.id == id then failure = nil end
@@ -145,16 +145,22 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
         activeRecipe = recipe(id)
     end
     if not activeRecipe then return end
+    local craft = activeRecipe
     lastGUID = guid
-    local cost = unitCost(activeRecipe)
-    local _, class = UnitClass("player")
-    ns.SaveBatch(activeRecipe.output, cost, time(), ns.Readable(GetUnitName and GetUnitName("player", true)), ns.Readable(class))
-    activeRecipe.guid = nil
-    activeRecipe.remaining = activeRecipe.remaining - 1
-    if activeRecipe.remaining > 0 then
-        activeRecipe.inSeries = true
+    craft.guid = nil
+    craft.remaining = craft.remaining - 1
+    if craft.remaining > 0 then
+        craft.inSeries = true
     else
         activeRecipe = nil
+    end
+    if not ns.HasPrices() then return end
+    local cost = unitCost(craft)
+    if cost then
+        local player, class = ns.CurrentPlayer()
+        ns.SaveRecord(craft.output, cost, "craft", time(), player, class)
+    else
+        ns.SaveRecord(craft.output, nil)
     end
     return true
 end
